@@ -245,6 +245,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 27. **Shared floor grid:** all floors use the same 18 × 12 cell grid (54 × 36 m), so stair positions line up by coordinate. It may grow later if a floor needs more room.
 28. **Interior lighting:** temporary flat ambient light in `Main` until Phase 5, which adds ceiling lamps (with a layout character) together with the night lighting.
 29. **Doors are open doorways** until the keys/keycards phase (§11 Q7).
+30. **Wide corridors (11 Oct 2026):** corridors are at least **2 cells (6 m)** wide, so they feel large and leave room for barricades and other obstacles. Short connecting passages and doorways between rooms are unaffected. B2's 1-cell corridors are revised to match in Phase 4.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
