@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 1 closed** (first-person controller tested in `Sandbox_Player`). Next: Phase 2 plan (modular kit, no ProBuilder).
+> **Last updated:** 11 October 2026, **Phase 2 closed** (modular kit tested in `Sandbox_Kit`). Next: Phase 3 plan (FloorLayout format and BuildingBuilder; needs §11 Q3, the layout legend).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -236,6 +236,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 20. **Crouch is a toggle on C.** Pressing C while crouched stands up only if there is headroom; otherwise the player stays crouched. No jumping or sprinting while crouched.
 21. **Keyboard and mouse only.** Gamepad, touch, joystick and XR bindings and control schemes were removed from the input actions (Phase 1). Controller support can be added later only if the developer asks.
 22. **No sliding on steep slopes.** The CharacterController refuses to walk up slopes over the 45° limit, but the player does not slide down them and can jump up them. The developer chose to keep this (Phase 1). **Level design consequence:** do not leave reachable steep surfaces (rubble, terrain, roof edges) the player must not climb; block them with walls or colliders instead.
+23. **One slab for floor and ceiling.** `Floor_Slab` is the floor of a storey, the ceiling of the storey below, and the roof above the top storey. There is no separate ceiling piece.
+24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** at the same grid position on every storey, entered from their local −Z edge. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
+25. **Exterior windows have glass and prison bars.**
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -445,6 +448,10 @@ Assets/
 - GPU Resident Drawer disabled in `Assets/Settings/PC_RPAsset.asset` (§3 item 19). Developer confirmed the Console is clean afterward.
 - Commit: **"Phase 0: package cleanup, disable GPU Resident Drawer, add CLAUDE.md"**.
 
+### 7.2 Unverified or pending 🟡
+
+None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets → Open C# Project opens VS Code.
+
 ### 7.3 Phase 1 (first-person controller) ✅ closed
 Approved plan: input reader, CharacterController-based controller, config asset, cursor lock, one-click editor setup, `Sandbox_Player` scene.
 
@@ -467,9 +474,22 @@ Tests (developer play-test in `Sandbox_Player`, 11 Oct 2026; Editor.log: no comp
 - Sprint felt too slow at 6.5 m/s, raised to 7.5 m/s (developer to confirm the feel; tune in `PlayerMovementConfig.asset`).
 - 50° ramp: not walkable, but no sliding and climbable by jumping. Kept by decision (§3 item 22).
 
-### 7.2 Unverified or pending 🟡
+### 7.4 Phase 2 (modular architecture kit) ✅ closed
+Approved plan: config-generated kit prefabs (no ProBuilder), a one-click kit generator, and a `Sandbox_Kit` test building.
 
-None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets → Open C# Project opens VS Code.
+Created or modified so far:
+- `Scripts/Environment/BuildingConfig.cs` (`BreakOut08.Environment`): ScriptableObject with every architecture dimension. Defaults: cell 3 m, floor height 4 m, slab 0.3 m, wall 0.2 m (wall height 3.7 m), door 1.2 × 2.2 m with 0.08 m frame, window 1.5 × 1.5 m at 1.0 m sill with 4 bars, cell door 1.0 m, bar spacing 0.15 m and thickness 0.04 m, 20 steps per floor, 0.3 m step run, 0.25 m step thickness, railing 1.0 m with a 2.0 m invisible blocker, building origin (0, 0, 0). Derived: wall height, step rise, flight run, stair landing depth (1.4 m).
+- `Scripts/Editor/ArchitectureKitBuilder.cs`: menu **BreakOut08 → Phase 2 → Build Architecture Kit**. Creates `Config/BuildingConfig.asset` and `Materials/Architecture/` (Concrete_Floor, Concrete_Wall, Metal_Dark, Glass) only if missing; **overwrites** the 10 prefabs in `Prefabs/Architecture/` every run. Kit prefabs must not be edited by hand. Piece conventions are documented at the top of the file.
+- `Scripts/Editor/KitSandboxMenu.cs`: menu **BreakOut08 → Phase 2 → Build Kit Sandbox**. Creates `Scenes/Sandbox_Kit.unity` (three storeys of the same 4 × 4 cell plan: two rooms, corridor, closed and open cells, windows, stair core; roof; ground; flat ambient light; player). Never overwrites the scene.
+- `Scripts/Editor/BlockoutGeometry.cs`: shared editor helpers (box, invisible blocker, group, Lit and transparent materials, folder creation).
+- `Scripts/Editor/PlayerSetupMenu.cs` (modified): now uses `BlockoutGeometry`; behaviour unchanged.
+
+Also done:
+- Both menus run; created `Config/BuildingConfig.asset`, `Materials/Architecture/*.mat`, the 10 prefabs in `Prefabs/Architecture/`, and `Scenes/Sandbox_Kit.unity` (not in Build Settings; test scene only).
+
+Tests (developer play-test in `Sandbox_Kit`, 11 Oct 2026; Editor.log: no compile errors):
+- Passed: no gaps or flickering; all doorways passable; closed cell blocks, open cell enterable; windows see-through and blocking; stairs smooth up and down across three storeys; top-storey railings block, including jumps; changing Door Width and rebuilding the kit updated every doorway in the scene (reset to 1.2 m afterward).
+- Glass looks like glass from outside but almost invisible from inside. Expected with this lighting: the exterior face is lit by the directional light, the interior face only by dim ambient, and the material is 18% opaque. Acceptable for the night setting (the player should see out); tune the alpha of `Materials/Architecture/Glass` Base Color later if needed.
 
 ---
 
@@ -482,14 +502,15 @@ None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets �
   - `Assets/_Project/Input/InputSystem_Actions.inputactions` (configured in Phase 1, §7.3). **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
 
 - Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
+- Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No architecture kit, floor layouts, building, terrain, ocean, or sky setup.
+- No floor layouts, building, terrain, ocean, or sky setup.
 - No timer, clocks, UI, or Game Over screen.
 - No prefabs, materials, or imported assets.
 
 ### Immediate next tasks
-1. **Present the Phase 2 plan** (modular kit) for approval. ProBuilder is not used.
+1. **Decide the `FloorLayout` legend and format** (§11 Q3), then present the Phase 3 plan (builder + B2) for approval.
 
 ---
 
@@ -520,7 +541,7 @@ These are designs, not yet implemented.
   - The final legend is decided in Phase 3.
 
 **Modular prison architecture:**
-- Grid-snapped architecture prefabs: floor, wall, wall with door, wall with window, ceiling, stair, door frame, cell.
+- Grid-snapped architecture prefabs (Phase 2): `Floor_Slab`, `Wall_Solid`, `Wall_Door` (with frame), `Wall_Window`, `Wall_CellBars`, `Wall_CellBars_Open`, `Wall_Corner`, `Stair_Core_Bottom`, `Stair_Core`, `Stair_Core_Top`.
 - Built from simple geometry with colliders first; meshes can be swapped for better art later without changing the layouts.
 - **Stair cores sit at fixed grid positions shared by all floors**, so every floor connects vertically and expansion to eight floors needs no restructuring.
 - The building lives in the single connected `Main` scene, one root per floor: `Building/Floor_B2`, `Floor_B1`, and so on.

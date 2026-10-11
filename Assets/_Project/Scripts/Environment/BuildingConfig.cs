@@ -1,0 +1,91 @@
+using UnityEngine;
+
+namespace BreakOut08.Environment
+{
+    /// <summary>
+    /// Dimensions of the modular prison architecture. The architecture kit prefabs are generated
+    /// from these values (BreakOut08 > Phase 2 > Build Architecture Kit). Lives in _Project/Config.
+    /// </summary>
+    [CreateAssetMenu(fileName = "BuildingConfig", menuName = "BreakOut08/Building Config")]
+    public class BuildingConfig : ScriptableObject
+    {
+        [Header("Grid (m)")]
+        [SerializeField, Min(1f)] private float cellSize = 3f;
+        [Tooltip("Distance from one floor surface to the next.")]
+        [SerializeField, Min(2.5f)] private float floorHeight = 4f;
+        [SerializeField, Min(0.05f)] private float slabThickness = 0.3f;
+        [SerializeField, Min(0.05f)] private float wallThickness = 0.2f;
+        [Tooltip("World position of grid cell (0, 0) on the lowest floor (B2).")]
+        [SerializeField] private Vector3 buildingOrigin = Vector3.zero;
+
+        [Header("Doors (m)")]
+        [SerializeField, Min(0.8f)] private float doorWidth = 1.2f;
+        [SerializeField, Min(2f)] private float doorHeight = 2.2f;
+        [SerializeField, Min(0.01f)] private float doorFrameWidth = 0.08f;
+
+        [Header("Windows (m)")]
+        [SerializeField, Min(0.3f)] private float windowWidth = 1.5f;
+        [SerializeField, Min(0.3f)] private float windowHeight = 1.5f;
+        [SerializeField, Min(0f)] private float windowSillHeight = 1f;
+        [SerializeField, Min(0)] private int windowBarCount = 4;
+
+        [Header("Cell bars (m)")]
+        [SerializeField, Min(0.8f)] private float cellDoorWidth = 1f;
+        [Tooltip("Centre-to-centre distance between bars. Keep the gap well below the player's width.")]
+        [SerializeField, Min(0.08f)] private float barSpacing = 0.15f;
+        [SerializeField, Min(0.01f)] private float barThickness = 0.04f;
+
+        [Header("Stairs")]
+        [Tooltip("Steps between two floors, split over two flights. Must be even.")]
+        [SerializeField, Min(2)] private int stepsPerFloor = 20;
+        [SerializeField, Min(0.2f)] private float stepRun = 0.3f;
+        [Tooltip("Thickness of each step below its top surface.")]
+        [SerializeField, Min(0.05f)] private float stairThickness = 0.25f;
+        [SerializeField, Min(0.5f)] private float railingHeight = 1f;
+        [Tooltip("Height of the invisible collider on railings, so the player cannot jump over them.")]
+        [SerializeField, Min(1f)] private float railingBlockHeight = 2f;
+
+        public float CellSize => cellSize;
+        public float FloorHeight => floorHeight;
+        public float SlabThickness => slabThickness;
+        public float WallThickness => wallThickness;
+        public Vector3 BuildingOrigin => buildingOrigin;
+        public float DoorWidth => doorWidth;
+        public float DoorHeight => doorHeight;
+        public float DoorFrameWidth => doorFrameWidth;
+        public float WindowWidth => windowWidth;
+        public float WindowHeight => windowHeight;
+        public float WindowSillHeight => windowSillHeight;
+        public int WindowBarCount => windowBarCount;
+        public float CellDoorWidth => cellDoorWidth;
+        public float BarSpacing => barSpacing;
+        public float BarThickness => barThickness;
+        public int StepsPerFloor => stepsPerFloor;
+        public float StepRun => stepRun;
+        public float StairThickness => stairThickness;
+        public float RailingHeight => railingHeight;
+        public float RailingBlockHeight => railingBlockHeight;
+
+        /// <summary>Wall height between the top of one slab and the underside of the next.</summary>
+        public float WallHeight => floorHeight - slabThickness;
+        public float StepRise => floorHeight / stepsPerFloor;
+        /// <summary>Horizontal length of one flight (half of the steps between two floors).</summary>
+        public float FlightRun => stepsPerFloor / 2 * stepRun;
+        /// <summary>Depth of the floor landing and the mid landing in the 2 x 2 cell stair core.</summary>
+        public float StairLandingDepth => (2f * cellSize - wallThickness - FlightRun) * 0.5f;
+
+        private void OnValidate()
+        {
+            if (stepsPerFloor % 2 != 0)
+                stepsPerFloor++;
+
+            float maxOpeningHeight = WallHeight - 0.1f;
+            doorWidth = Mathf.Min(doorWidth, cellSize - 2f * doorFrameWidth - 2f * wallThickness);
+            doorHeight = Mathf.Min(doorHeight, maxOpeningHeight - doorFrameWidth);
+            windowWidth = Mathf.Min(windowWidth, cellSize - 2f * wallThickness);
+            windowSillHeight = Mathf.Min(windowSillHeight, maxOpeningHeight - windowHeight);
+            cellDoorWidth = Mathf.Min(cellDoorWidth, cellSize * 0.5f);
+            barThickness = Mathf.Min(barThickness, barSpacing * 0.5f);
+        }
+    }
+}

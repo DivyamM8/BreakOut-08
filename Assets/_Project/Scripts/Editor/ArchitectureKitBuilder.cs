@@ -1,0 +1,321 @@
+using BreakOut08.Environment;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BreakOut08.Editor
+{
+    /// <summary>
+    /// Generates the modular architecture kit prefabs from BuildingConfig.
+    /// The prefabs are generated output and are overwritten on every run: change BuildingConfig, not the prefabs.
+    /// The config and the materials are only created when missing, so edits to them are kept.
+    ///
+    /// Conventions (y = 0 is the floor surface of the storey a piece belongs to):
+    /// - Floor_Slab: pivot at the cell centre; the slab hangs below y = 0. It is also the ceiling of the storey below.
+    /// - Wall pieces: pivot at the middle of a cell edge; the wall runs along local X; local +Z is the exterior side.
+    /// - Wall_Corner: pivot at a grid vertex; placed wherever walls end.
+    /// - Stair cores: 2 x 2 cells, pivot at the core's minimum (x, z) grid corner, entered from the local -Z edge.
+    ///   Each core climbs from its own storey to the next. Use Stair_Core_Bottom on the lowest storey,
+    ///   Stair_Core on the storeys in between, and Stair_Core_Top on the highest storey.
+    /// </summary>
+    public static class ArchitectureKitBuilder
+    {
+        public const string ConfigPath = "Assets/_Project/Config/BuildingConfig.asset";
+        public const string PrefabFolder = "Assets/_Project/Prefabs/Architecture";
+        private const string MaterialFolder = "Assets/_Project/Materials/Architecture";
+
+        public const string FloorSlab = "Floor_Slab";
+        public const string WallSolid = "Wall_Solid";
+        public const string WallDoor = "Wall_Door";
+        public const string WallWindow = "Wall_Window";
+        public const string WallCellBars = "Wall_CellBars";
+        public const string WallCellBarsOpen = "Wall_CellBars_Open";
+        public const string WallCorner = "Wall_Corner";
+        public const string StairCoreBottom = "Stair_Core_Bottom";
+        public const string StairCore = "Stair_Core";
+        public const string StairCoreTop = "Stair_Core_Top";
+
+        private const float FrameProtrusion = 0.02f;
+        private const float OverlapInset = 0.01f;
+        private const float RailSize = 0.04f;
+        private const float PostSize = 0.06f;
+        private const float MaxRailingPostSpacing = 1.2f;
+        private const float MaxComfortableStepRise = 0.3f;
+
+        private enum StairVariant { Bottom, Middle, Top }
+
+        private sealed class KitMaterials
+        {
+            public Material Floor;
+            public Material Wall;
+            public Material Metal;
+            public Material Glass;
+        }
+
+        [MenuItem("BreakOut08/Phase 2/Build Architecture Kit")]
+        public static void BuildKit()
+        {
+            BuildingConfig config = GetOrCreateConfig();
+            if (config.StairLandingDepth < 0.9f)
+            {
+                Debug.LogError($"[ArchitectureKit] Stair landings would be only {config.StairLandingDepth:0.00} m deep. " +
+                               "Reduce Steps Per Floor or Step Run, or increase Cell Size, in BuildingConfig.");
+                return;
+            }
+            if (config.StepRise > MaxComfortableStepRise)
+                Debug.LogWarning($"[ArchitectureKit] Step rise is {config.StepRise:0.00} m; the player can only walk up {MaxComfortableStepRise} m steps.");
+
+            KitMaterials materials = GetOrCreateMaterials();
+            BlockoutGeometry.EnsureFolder(PrefabFolder);
+
+            SavePiece(FloorSlab, root => BuildFloorSlab(root, config, materials));
+            SavePiece(WallSolid, root => BuildWallSolid(root, config, materials));
+            SavePiece(WallDoor, root => BuildWallDoor(root, config, materials));
+            SavePiece(WallWindow, root => BuildWallWindow(root, config, materials));
+            SavePiece(WallCellBars, root => BuildCellBars(root, config, materials, false));
+            SavePiece(WallCellBarsOpen, root => BuildCellBars(root, config, materials, true));
+            SavePiece(WallCorner, root => BuildWallCorner(root, config, materials));
+            SavePiece(StairCoreBottom, root => BuildStairCore(root, config, materials, StairVariant.Bottom));
+            SavePiece(StairCore, root => BuildStairCore(root, config, materials, StairVariant.Middle));
+            SavePiece(StairCoreTop, root => BuildStairCore(root, config, materials, StairVariant.Top));
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ArchitectureKit] Built 10 kit prefabs in {PrefabFolder}");
+        }
+
+        public static GameObject LoadPiece(string pieceName)
+        {
+            return AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{pieceName}.prefab");
+        }
+
+        public static BuildingConfig GetOrCreateConfig()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<BuildingConfig>(ConfigPath);
+            if (config != null)
+                return config;
+
+            config = ScriptableObject.CreateInstance<BuildingConfig>();
+            AssetDatabase.CreateAsset(config, ConfigPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ArchitectureKit] Created {ConfigPath}");
+            return config;
+        }
+
+        private static KitMaterials GetOrCreateMaterials()
+        {
+            return new KitMaterials
+            {
+                Floor = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Concrete_Floor", new Color(0.33f, 0.33f, 0.35f), 0f, 0.15f),
+                Wall = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Concrete_Wall", new Color(0.52f, 0.5f, 0.47f), 0f, 0.1f),
+                Metal = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Metal_Dark", new Color(0.2f, 0.21f, 0.22f), 0.8f, 0.45f),
+                Glass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, "Glass", new Color(0.65f, 0.75f, 0.8f, 0.18f), 0.9f),
+            };
+        }
+
+        private static void SavePiece(string pieceName, System.Action<Transform> build)
+        {
+            var root = new GameObject(pieceName);
+            try
+            {
+                build(root.transform);
+                PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{pieceName}.prefab");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void BuildFloorSlab(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            BlockoutGeometry.Box(root, "Slab", new Vector3(-half, -config.SlabThickness, -half), new Vector3(half, 0f, half), materials.Floor);
+        }
+
+        private static void BuildWallSolid(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.WallThickness * 0.5f;
+            BlockoutGeometry.Box(root, "Wall", new Vector3(-half, 0f, -halfThickness), new Vector3(half, config.WallHeight, halfThickness), materials.Wall);
+        }
+
+        private static void BuildWallDoor(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.WallThickness * 0.5f;
+            float halfDoor = config.DoorWidth * 0.5f;
+            float doorHeight = config.DoorHeight;
+            float frame = config.DoorFrameWidth;
+            float frameDepth = halfThickness + FrameProtrusion;
+
+            BlockoutGeometry.Box(root, "Segment_Left", new Vector3(-half, 0f, -halfThickness), new Vector3(-halfDoor, doorHeight, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Segment_Right", new Vector3(halfDoor, 0f, -halfThickness), new Vector3(half, doorHeight, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Above_Door", new Vector3(-half, doorHeight, -halfThickness), new Vector3(half, config.WallHeight, halfThickness), materials.Wall);
+
+            // The frame is visual only and sits a centimetre inside the opening so its faces never overlap the wall's.
+            Transform frameGroup = BlockoutGeometry.Group(root, "Frame");
+            BlockoutGeometry.Box(frameGroup, "Jamb_Left", new Vector3(-halfDoor - frame, 0f, -frameDepth), new Vector3(-halfDoor + OverlapInset, doorHeight - OverlapInset, frameDepth), materials.Metal, false);
+            BlockoutGeometry.Box(frameGroup, "Jamb_Right", new Vector3(halfDoor - OverlapInset, 0f, -frameDepth), new Vector3(halfDoor + frame, doorHeight - OverlapInset, frameDepth), materials.Metal, false);
+            BlockoutGeometry.Box(frameGroup, "Head", new Vector3(-halfDoor - frame, doorHeight - OverlapInset, -frameDepth), new Vector3(halfDoor + frame, doorHeight + frame, frameDepth), materials.Metal, false);
+        }
+
+        private static void BuildWallWindow(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.WallThickness * 0.5f;
+            float halfWindow = config.WindowWidth * 0.5f;
+            float sill = config.WindowSillHeight;
+            float top = sill + config.WindowHeight;
+
+            BlockoutGeometry.Box(root, "Segment_Left", new Vector3(-half, 0f, -halfThickness), new Vector3(-halfWindow, config.WallHeight, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Segment_Right", new Vector3(halfWindow, 0f, -halfThickness), new Vector3(half, config.WallHeight, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Below_Window", new Vector3(-halfWindow, 0f, -halfThickness), new Vector3(halfWindow, sill, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Above_Window", new Vector3(-halfWindow, top, -halfThickness), new Vector3(halfWindow, config.WallHeight, halfThickness), materials.Wall);
+
+            // Glass on the exterior side blocks the player; bars on the interior side are visual only.
+            GameObject glass = BlockoutGeometry.Box(root, "Glass", new Vector3(-halfWindow, sill, 0.02f), new Vector3(halfWindow, top, 0.04f), materials.Glass);
+            glass.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Transform bars = BlockoutGeometry.Group(root, "Bars");
+            float halfBar = config.BarThickness * 0.5f;
+            const float barsZ = -0.03f;
+            for (int i = 1; i <= config.WindowBarCount; i++)
+            {
+                float x = -halfWindow + config.WindowWidth * i / (config.WindowBarCount + 1);
+                BlockoutGeometry.Box(bars, $"Bar_{i}", new Vector3(x - halfBar, sill, barsZ - halfBar), new Vector3(x + halfBar, top, barsZ + halfBar), materials.Metal, false);
+            }
+        }
+
+        private static void BuildCellBars(Transform root, BuildingConfig config, KitMaterials materials, bool doorOpen)
+        {
+            float half = config.CellSize * 0.5f;
+            float height = config.WallHeight;
+            float doorHeight = config.DoorHeight;
+            float doorCentre = config.CellSize * 0.25f;
+            float doorMin = doorCentre - config.CellDoorWidth * 0.5f;
+            float doorMax = doorCentre + config.CellDoorWidth * 0.5f;
+            float halfBar = config.BarThickness * 0.5f;
+            float halfStile = PostSize * 0.5f;
+            float railDepth = halfStile + OverlapInset;
+            const float railHeight = 0.06f;
+            const float midRailY = 1f;
+
+            // Vertical bars block the player; an open door leaves bars only above the door head.
+            Transform bars = BlockoutGeometry.Group(root, "Bars");
+            int barCount = Mathf.FloorToInt(config.CellSize / config.BarSpacing);
+            float firstX = -half + (config.CellSize - (barCount - 1) * config.BarSpacing) * 0.5f;
+            for (int i = 0; i < barCount; i++)
+            {
+                float x = firstX + i * config.BarSpacing;
+                if (Mathf.Abs(x - doorMin) < halfStile + halfBar || Mathf.Abs(x - doorMax) < halfStile + halfBar)
+                    continue;
+
+                bool inDoorway = x > doorMin && x < doorMax;
+                float bottom = doorOpen && inDoorway ? doorHeight + railHeight : 0f;
+                BlockoutGeometry.Box(bars, $"Bar_{i:00}", new Vector3(x - halfBar, bottom, -halfBar), new Vector3(x + halfBar, height, halfBar), materials.Metal);
+            }
+
+            BlockoutGeometry.Box(root, "Door_Stile_Left", new Vector3(doorMin - halfStile, 0f, -halfStile), new Vector3(doorMin + halfStile, doorHeight, halfStile), materials.Metal);
+            BlockoutGeometry.Box(root, "Door_Stile_Right", new Vector3(doorMax - halfStile, 0f, -halfStile), new Vector3(doorMax + halfStile, doorHeight, halfStile), materials.Metal);
+
+            Transform rails = BlockoutGeometry.Group(root, "Rails");
+            BlockoutGeometry.Box(rails, "Rail_Top", new Vector3(-half, height - railHeight, -railDepth), new Vector3(half, height, railDepth), materials.Metal, false);
+            BlockoutGeometry.Box(rails, "Rail_DoorHead", new Vector3(-half, doorHeight, -railDepth), new Vector3(half, doorHeight + railHeight, railDepth), materials.Metal, false);
+            if (doorOpen)
+            {
+                BlockoutGeometry.Box(rails, "Rail_Middle_Left", new Vector3(-half, midRailY, -railDepth), new Vector3(doorMin - halfStile, midRailY + railHeight, railDepth), materials.Metal, false);
+                BlockoutGeometry.Box(rails, "Rail_Middle_Right", new Vector3(doorMax + halfStile, midRailY, -railDepth), new Vector3(half, midRailY + railHeight, railDepth), materials.Metal, false);
+            }
+            else
+            {
+                BlockoutGeometry.Box(rails, "Rail_Middle", new Vector3(-half, midRailY, -railDepth), new Vector3(half, midRailY + railHeight, railDepth), materials.Metal, false);
+            }
+        }
+
+        private static void BuildWallCorner(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            // Slightly thicker than the walls so the post's faces never overlap a wall face.
+            float halfPost = config.WallThickness * 0.5f + OverlapInset;
+            BlockoutGeometry.Box(root, "Post", new Vector3(-halfPost, 0f, -halfPost), new Vector3(halfPost, config.WallHeight, halfPost), materials.Wall);
+        }
+
+        private static void BuildStairCore(Transform root, BuildingConfig config, KitMaterials materials, StairVariant variant)
+        {
+            float cell = config.CellSize;
+            float size = 2f * cell;
+            float halfThickness = config.WallThickness * 0.5f;
+            float slab = config.SlabThickness;
+            float landingEnd = halfThickness + config.StairLandingDepth;
+            float flightEnd = landingEnd + config.FlightRun;
+            float midHeight = config.FloorHeight * 0.5f;
+            float centreWallMin = cell - halfThickness;
+            float centreWallMax = cell + halfThickness;
+
+            if (variant == StairVariant.Bottom)
+                BlockoutGeometry.Box(root, "Floor", new Vector3(0f, -slab, 0f), new Vector3(size, 0f, size), materials.Floor);
+            else
+                BlockoutGeometry.Box(root, "Floor_Landing", new Vector3(0f, -slab, 0f), new Vector3(size, 0f, landingEnd), materials.Floor);
+
+            if (variant == StairVariant.Top)
+            {
+                // No stairs up: cover the stairwell except where the flight from below arrives, and rail its open edges.
+                BlockoutGeometry.Box(root, "Floor_Left", new Vector3(0f, -slab, landingEnd), new Vector3(centreWallMin, 0f, size), materials.Floor);
+                BlockoutGeometry.Box(root, "Floor_Back", new Vector3(centreWallMin, -slab, flightEnd), new Vector3(size, 0f, size), materials.Floor);
+                Railing(root, "Railing_Side", new Vector3(cell, 0f, landingEnd), new Vector3(cell, 0f, flightEnd), config, materials.Metal);
+                float backZ = flightEnd + PostSize;
+                Railing(root, "Railing_Back", new Vector3(cell + 0.15f, 0f, backZ), new Vector3(size - halfThickness - PostSize, 0f, backZ), config, materials.Metal);
+                return;
+            }
+
+            int stepsPerFlight = config.StepsPerFloor / 2;
+            float rise = config.StepRise;
+            float run = config.StepRun;
+            float underside = config.StairThickness;
+
+            // First flight climbs along +Z on the left half, from the floor landing to the mid landing.
+            Transform flightOne = BlockoutGeometry.Group(root, "Flight_1");
+            for (int i = 0; i < stepsPerFlight; i++)
+            {
+                float z = landingEnd + run * i;
+                float top = rise * (i + 1);
+                BlockoutGeometry.Box(flightOne, $"Step_{i + 1:00}", new Vector3(halfThickness, top - rise - underside, z), new Vector3(centreWallMin, top, z + run), materials.Floor);
+            }
+
+            BlockoutGeometry.Box(root, "Mid_Landing", new Vector3(0f, midHeight - slab, flightEnd), new Vector3(size, midHeight, size), materials.Floor);
+
+            // Second flight climbs back along -Z on the right half, arriving on the next storey's floor landing.
+            Transform flightTwo = BlockoutGeometry.Group(root, "Flight_2");
+            for (int i = 0; i < stepsPerFlight; i++)
+            {
+                float z = flightEnd - run * i;
+                float top = midHeight + rise * (i + 1);
+                BlockoutGeometry.Box(flightTwo, $"Step_{i + 1:00}", new Vector3(centreWallMax, top - rise - underside, z - run), new Vector3(size - halfThickness, top, z), materials.Floor);
+            }
+
+            BlockoutGeometry.Box(root, "Centre_Wall", new Vector3(centreWallMin, 0f, landingEnd), new Vector3(centreWallMax, config.FloorHeight, flightEnd), materials.Wall);
+        }
+
+        /// <summary>Builds an axis-aligned railing between two points on the floor, with an invisible blocker above it.</summary>
+        private static void Railing(Transform parent, string railingName, Vector3 from, Vector3 to, BuildingConfig config, Material material)
+        {
+            Transform railing = BlockoutGeometry.Group(parent, railingName);
+            float height = config.RailingHeight;
+            float halfPost = PostSize * 0.5f;
+            float halfRail = RailSize * 0.5f;
+
+            int segments = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, to) / MaxRailingPostSpacing));
+            for (int i = 0; i <= segments; i++)
+            {
+                Vector3 point = Vector3.Lerp(from, to, (float)i / segments);
+                BlockoutGeometry.Box(railing, $"Post_{i}", point + new Vector3(-halfPost, 0f, -halfPost), point + new Vector3(halfPost, height + OverlapInset, halfPost), material, false);
+            }
+
+            Vector3 railExtent = new Vector3(halfRail, 0f, halfRail);
+            BlockoutGeometry.Box(railing, "Rail_Top", from - railExtent + Vector3.up * (height - RailSize), to + railExtent + Vector3.up * height, material, false);
+            BlockoutGeometry.Box(railing, "Rail_Middle", from - railExtent + Vector3.up * (height * 0.5f - halfRail), to + railExtent + Vector3.up * (height * 0.5f + halfRail), material, false);
+
+            Vector3 blockerExtent = new Vector3(0.05f, 0f, 0.05f);
+            BlockoutGeometry.InvisibleBlocker(railing, "Blocker", from - blockerExtent, to + blockerExtent + Vector3.up * config.RailingBlockHeight);
+        }
+    }
+}

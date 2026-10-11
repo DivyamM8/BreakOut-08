@@ -15,9 +15,7 @@ namespace BreakOut08.Editor
         private const string ConfigPath = "Assets/_Project/Config/PlayerMovementConfig.asset";
         private const string PrefabPath = "Assets/_Project/Prefabs/Player/Player.prefab";
         private const string ScenePath = "Assets/_Project/Scenes/Sandbox_Player.unity";
-        private const string MaterialsParent = "Assets/_Project/Materials";
-        private const string MaterialsFolder = MaterialsParent + "/Sandbox";
-        private const string LitShaderName = "Universal Render Pipeline/Lit";
+        private const string MaterialsFolder = "Assets/_Project/Materials/Sandbox";
 
         [MenuItem("BreakOut08/Phase 1/Build Player and Sandbox")]
         private static void BuildPlayerAndSandbox()
@@ -104,9 +102,9 @@ namespace BreakOut08.Editor
             sun.shadows = LightShadows.Soft;
             lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
-            Material floorMaterial = GetOrCreateMaterial("Sandbox_Floor", new Color(0.25f, 0.25f, 0.27f));
-            Material wallMaterial = GetOrCreateMaterial("Sandbox_Wall", new Color(0.45f, 0.45f, 0.48f));
-            Material obstacleMaterial = GetOrCreateMaterial("Sandbox_Obstacle", new Color(0.55f, 0.62f, 0.7f));
+            Material floorMaterial = BlockoutGeometry.GetOrCreateLitMaterial(MaterialsFolder, "Sandbox_Floor", new Color(0.25f, 0.25f, 0.27f));
+            Material wallMaterial = BlockoutGeometry.GetOrCreateLitMaterial(MaterialsFolder, "Sandbox_Wall", new Color(0.45f, 0.45f, 0.48f));
+            Material obstacleMaterial = BlockoutGeometry.GetOrCreateLitMaterial(MaterialsFolder, "Sandbox_Obstacle", new Color(0.55f, 0.62f, 0.7f));
 
             Transform course = new GameObject("Sandbox").transform;
             BuildCourse(course, floorMaterial, wallMaterial, obstacleMaterial);
@@ -124,18 +122,18 @@ namespace BreakOut08.Editor
             const float wallThickness = 0.3f;
 
             // 40 x 40 m floor (top surface at y = 0) surrounded by walls.
-            Box(parent, "Floor", new Vector3(-20f, -1f, -20f), new Vector3(20f, 0f, 20f), floor);
-            Box(parent, "Wall_North", new Vector3(-20.3f, 0f, 20f), new Vector3(20.3f, wallHeight, 20.3f), wall);
-            Box(parent, "Wall_South", new Vector3(-20.3f, 0f, -20.3f), new Vector3(20.3f, wallHeight, -20f), wall);
-            Box(parent, "Wall_East", new Vector3(20f, 0f, -20f), new Vector3(20.3f, wallHeight, 20f), wall);
-            Box(parent, "Wall_West", new Vector3(-20.3f, 0f, -20f), new Vector3(-20f, wallHeight, 20f), wall);
+            BlockoutGeometry.Box(parent, "Floor", new Vector3(-20f, -1f, -20f), new Vector3(20f, 0f, 20f), floor);
+            BlockoutGeometry.Box(parent, "Wall_North", new Vector3(-20.3f, 0f, 20f), new Vector3(20.3f, wallHeight, 20.3f), wall);
+            BlockoutGeometry.Box(parent, "Wall_South", new Vector3(-20.3f, 0f, -20.3f), new Vector3(20.3f, wallHeight, -20f), wall);
+            BlockoutGeometry.Box(parent, "Wall_East", new Vector3(20f, 0f, -20f), new Vector3(20.3f, wallHeight, 20f), wall);
+            BlockoutGeometry.Box(parent, "Wall_West", new Vector3(-20.3f, 0f, -20f), new Vector3(-20f, wallHeight, 20f), wall);
 
             // Single steps: 0.1-0.3 m are walked up automatically, 0.4 m needs a jump.
             float[] stepHeights = { 0.1f, 0.2f, 0.3f, 0.4f };
             for (int i = 0; i < stepHeights.Length; i++)
             {
                 float x = -17f + 3f * i;
-                Box(parent, $"Step_{stepHeights[i]:0.0}m", new Vector3(x, 0f, -10f), new Vector3(x + 2f, stepHeights[i], -8f), obstacle);
+                BlockoutGeometry.Box(parent, $"Step_{stepHeights[i]:0.0}m", new Vector3(x, 0f, -10f), new Vector3(x + 2f, stepHeights[i], -8f), obstacle);
             }
 
             // Jump boxes: 0.5 and 0.9 m can be jumped onto, 1.2 m cannot.
@@ -143,7 +141,7 @@ namespace BreakOut08.Editor
             for (int i = 0; i < boxHeights.Length; i++)
             {
                 float x = -4f + 3f * i;
-                Box(parent, $"JumpBox_{boxHeights[i]:0.0}m", new Vector3(x, 0f, -10f), new Vector3(x + 2f, boxHeights[i], -8f), obstacle);
+                BlockoutGeometry.Box(parent, $"JumpBox_{boxHeights[i]:0.0}m", new Vector3(x, 0f, -10f), new Vector3(x + 2f, boxHeights[i], -8f), obstacle);
             }
 
             // Ramps: 20° and 40° are walkable, 50° is steeper than the slope limit.
@@ -157,36 +155,25 @@ namespace BreakOut08.Editor
             for (int i = 0; i < 20; i++)
             {
                 float z = -4f + 0.3f * i;
-                Box(stairs, $"Stair_{i + 1:00}", new Vector3(4f, 0f, z), new Vector3(6f, 0.2f * (i + 1), z + 0.3f), obstacle);
+                BlockoutGeometry.Box(stairs, $"Stair_{i + 1:00}", new Vector3(4f, 0f, z), new Vector3(6f, 0.2f * (i + 1), z + 0.3f), obstacle);
             }
-            Box(stairs, "Landing", new Vector3(4f, 0f, 2f), new Vector3(8f, 4f, 6f), wall);
+            BlockoutGeometry.Box(stairs, "Landing", new Vector3(4f, 0f, 2f), new Vector3(8f, 4f, 6f), wall);
 
             // Crouch tunnel: 1.3 m clearance, too low to stand in.
             Transform tunnel = new GameObject("CrouchTunnel").transform;
             tunnel.SetParent(parent, false);
-            Box(tunnel, "Side_Left", new Vector3(11f, 0f, -4f), new Vector3(11.3f, 1.5f, 4f), wall);
-            Box(tunnel, "Side_Right", new Vector3(13f, 0f, -4f), new Vector3(13.3f, 1.5f, 4f), wall);
-            Box(tunnel, "Ceiling", new Vector3(11f, 1.3f, -4f), new Vector3(13.3f, 1.5f, 4f), wall);
+            BlockoutGeometry.Box(tunnel, "Side_Left", new Vector3(11f, 0f, -4f), new Vector3(11.3f, 1.5f, 4f), wall);
+            BlockoutGeometry.Box(tunnel, "Side_Right", new Vector3(13f, 0f, -4f), new Vector3(13.3f, 1.5f, 4f), wall);
+            BlockoutGeometry.Box(tunnel, "Ceiling", new Vector3(11f, 1.3f, -4f), new Vector3(13.3f, 1.5f, 4f), wall);
 
             // Wall with a 1.2 m and a 0.9 m wide doorway.
             Transform doorways = new GameObject("DoorwayWall").transform;
             doorways.SetParent(parent, false);
-            Box(doorways, "Segment_West", new Vector3(-20f, 0f, 12f), new Vector3(-6.6f, wallHeight, 12f + wallThickness), wall);
-            Box(doorways, "Lintel_1.2m", new Vector3(-6.6f, 2.2f, 12f), new Vector3(-5.4f, wallHeight, 12f + wallThickness), wall);
-            Box(doorways, "Segment_Middle", new Vector3(-5.4f, 0f, 12f), new Vector3(5.55f, wallHeight, 12f + wallThickness), wall);
-            Box(doorways, "Lintel_0.9m", new Vector3(5.55f, 2.1f, 12f), new Vector3(6.45f, wallHeight, 12f + wallThickness), wall);
-            Box(doorways, "Segment_East", new Vector3(6.45f, 0f, 12f), new Vector3(20f, wallHeight, 12f + wallThickness), wall);
-        }
-
-        private static void Box(Transform parent, string name, Vector3 min, Vector3 max, Material material)
-        {
-            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = name;
-            box.transform.SetParent(parent, false);
-            box.transform.localPosition = (min + max) * 0.5f;
-            box.transform.localScale = max - min;
-            box.GetComponent<MeshRenderer>().sharedMaterial = material;
-            box.isStatic = true;
+            BlockoutGeometry.Box(doorways, "Segment_West", new Vector3(-20f, 0f, 12f), new Vector3(-6.6f, wallHeight, 12f + wallThickness), wall);
+            BlockoutGeometry.Box(doorways, "Lintel_1.2m", new Vector3(-6.6f, 2.2f, 12f), new Vector3(-5.4f, wallHeight, 12f + wallThickness), wall);
+            BlockoutGeometry.Box(doorways, "Segment_Middle", new Vector3(-5.4f, 0f, 12f), new Vector3(5.55f, wallHeight, 12f + wallThickness), wall);
+            BlockoutGeometry.Box(doorways, "Lintel_0.9m", new Vector3(5.55f, 2.1f, 12f), new Vector3(6.45f, wallHeight, 12f + wallThickness), wall);
+            BlockoutGeometry.Box(doorways, "Segment_East", new Vector3(6.45f, 0f, 12f), new Vector3(20f, wallHeight, 12f + wallThickness), wall);
         }
 
         private static void Ramp(Transform parent, string name, float centerX, float startZ, float angle, float length, Material material)
@@ -202,22 +189,6 @@ namespace BreakOut08.Editor
             ramp.transform.localScale = new Vector3(3f, thickness, length);
             ramp.GetComponent<MeshRenderer>().sharedMaterial = material;
             ramp.isStatic = true;
-        }
-
-        private static Material GetOrCreateMaterial(string name, Color color)
-        {
-            string path = $"{MaterialsFolder}/{name}.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null)
-                return material;
-
-            if (!AssetDatabase.IsValidFolder(MaterialsFolder))
-                AssetDatabase.CreateFolder(MaterialsParent, "Sandbox");
-
-            material = new Material(Shader.Find(LitShaderName));
-            material.SetColor("_BaseColor", color);
-            AssetDatabase.CreateAsset(material, path);
-            return material;
         }
     }
 }
