@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, Phase 0 closing (package cleanup resolved by Unity with 0 compile errors; GPU Resident Drawer disabled in `PC_RPAsset`).
+> **Last updated:** 11 October 2026, **Phase 0 closed**. Next: Phase 1 plan (awaiting approval).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -442,9 +442,9 @@ Assets/
 - GPU Resident Drawer disabled in `Assets/Settings/PC_RPAsset.asset` (§3 item 19). Developer confirmed the Console is clean afterward.
 - Commit: **"Phase 0: package cleanup, disable GPU Resident Drawer, add CLAUDE.md"**.
 
-### 7.2 Unverified or pending 🟡 (must be finished to close Phase 0)
+### 7.2 Unverified or pending 🟡
 
-1. Developer confirms in Unity that **Assets → Open C# Project** opens VS Code.
+None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets → Open C# Project opens VS Code.
 
 ---
 
@@ -463,8 +463,7 @@ Assets/
 - No prefabs, materials, or imported assets.
 
 ### Immediate next tasks
-1. **Close Phase 0:** the only remaining item is §7.2 (Open C# Project check).
-2. **Present the Phase 1 plan** (First-Person Player Controller) for approval: scope, file list, and test procedure. Do not write code before approval.
+1. **Present the Phase 1 plan** (First-Person Player Controller) for approval: scope, file list, and test procedure. Do not write code before approval.
    - Planned for Phase 1: move `Assets/InputSystem_Actions.inputactions` into `Assets/_Project/Input/` and configure it with the bindings in §2.5. Do not keep two input-action assets.
    - Because it is the project-wide actions asset, move it **inside Unity** (Project window drag, or `AssetDatabase.MoveAsset`) so its GUID and `.meta` file move with it. Do not move it with the shell or `git mv` alone. Afterward, confirm Project Settings → Input System Package still shows it.
 
@@ -598,7 +597,7 @@ These are designs, not yet implemented.
 - [x] `git ls-files | grep -cE '^(Library|Temp|Logs|UserSettings)/'` prints `0`.
 - [x] Package cleanup and `CLAUDE.md` committed; `git status` is clean.
 - [x] VS Code is the External Script Editor.
-- [ ] Assets → Open C# Project opens VS Code.
+- [x] Assets → Open C# Project opens VS Code (developer confirmed).
 - [x] Windows Build Support (Mono) is installed.
 - [x] Claude Code in VS Code is opened on `~/UnityProjects/Breakout08` and can read this `CLAUDE.md`.
 - [ ] Review §11 and answer at least question 2 (ProBuilder) before Phase 2.
