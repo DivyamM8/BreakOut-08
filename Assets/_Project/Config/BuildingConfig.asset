@@ -32,3 +32,5 @@ MonoBehaviour:
   stairThickness: 0.25
   railingHeight: 1
   railingBlockHeight: 2
+  floors:
+  - {fileID: 11400000, guid: fc734a8fd00b4b1cbb74b8e991d055e0, type: 2}

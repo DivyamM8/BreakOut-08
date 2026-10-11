@@ -1,0 +1,663 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
+using BreakOut08.Environment;
+using BreakOut08.Player;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace BreakOut08.Editor
+{
+    /// <summary>
+    /// Builds every floor listed in BuildingConfig from its text layout into the open scene.
+    /// Only the "Building" root is cleared and rebuilt; hand-placed objects belong under "Level" and are never touched.
+    /// The layouts are validated first; if anything is wrong, nothing in the scene changes.
+    /// </summary>
+    public static class BuildingBuilder
+    {
+        private const string BuildingRootName = "Building";
+        private const string LevelRootName = "Level";
+        private const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
+        private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Player/Player.prefab";
+        private const string TemplateCameraName = "Main Camera";
+
+        private enum Side { South, North, West, East }
+
+        private static readonly Side[] AllSides = { Side.South, Side.North, Side.West, Side.East };
+
+        private sealed class StairBlock
+        {
+            public Vector2Int Min;
+            public Side? Entry;
+        }
+
+        private sealed class FloorPlan
+        {
+            public FloorLayout Layout;
+            public FloorGrid Grid;
+            public readonly List<StairBlock> StairsUp = new List<StairBlock>();
+            public readonly List<StairBlock> StairsArriving = new List<StairBlock>();
+            public readonly HashSet<Vector2Int> SpawnRoom = new HashSet<Vector2Int>();
+        }
+
+        [MenuItem("BreakOut08/Phase 3/Prepare Main Scene")]
+        private static void PrepareMainScene()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.path != MainScenePath)
+            {
+                EditorUtility.DisplayDialog("Prepare Main Scene", $"Open {MainScenePath} first.", "OK");
+                return;
+            }
+
+            // The player prefab has its own camera, so the template camera would only add a second one.
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == TemplateCameraName && root.GetComponent<Camera>() != null)
+                {
+                    Object.DestroyImmediate(root);
+                    Debug.Log($"[BuildingBuilder] Removed the template '{TemplateCameraName}' from {scene.path}.");
+                }
+            }
+
+            // Temporary test lighting: the interior has no lamps until Phase 5.
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.45f, 0.45f, 0.48f);
+
+            GetOrCreateRoot(scene, BuildingRootName);
+            GetOrCreateRoot(scene, LevelRootName);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[BuildingBuilder] Prepared {scene.path}.");
+        }
+
+        [MenuItem("BreakOut08/Build Building")]
+        public static void BuildBuilding()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(scene.path))
+            {
+                Debug.LogError("[BuildingBuilder] Save the open scene before building into it.");
+                return;
+            }
+
+            BuildingConfig config = ArchitectureKitBuilder.GetOrCreateConfig();
+            var errors = new List<string>();
+            var warnings = new List<string>();
+            List<FloorPlan> plans = ReadFloors(config, errors, warnings);
+
+            foreach (string warning in warnings)
+                Debug.LogWarning($"[BuildingBuilder] {warning}");
+            if (errors.Count > 0)
+            {
+                foreach (string error in errors)
+                    Debug.LogError($"[BuildingBuilder] {error}");
+                Debug.LogError("[BuildingBuilder] Build cancelled; the scene was not changed.");
+                return;
+            }
+
+            if (ArchitectureKitBuilder.LoadPiece(ArchitectureKitBuilder.StairCoreTop) == null)
+                ArchitectureKitBuilder.BuildKit();
+
+            Transform building = GetOrCreateRoot(scene, BuildingRootName);
+            GetOrCreateRoot(scene, LevelRootName);
+            for (int i = building.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(building.GetChild(i).gameObject);
+            building.SetPositionAndRotation(config.BuildingOrigin, Quaternion.identity);
+
+            var signature = new StringBuilder();
+            for (int i = 0; i < plans.Count; i++)
+                BuildFloor(building, config, plans, i, signature);
+
+            EnsurePlayer(scene, building);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+
+            int objectCount = signature.ToString().Split('\n').Length - 1;
+            Debug.Log($"[BuildingBuilder] Built {plans.Count} floor(s), {objectCount} pieces and markers, into {scene.path}. " +
+                      $"Layout signature: {Fnv1a(signature.ToString()):X8}");
+        }
+
+        // ---------------------------------------------------------------- Reading and validation
+
+        private static List<FloorPlan> ReadFloors(BuildingConfig config, List<string> errors, List<string> warnings)
+        {
+            var plans = new List<FloorPlan>();
+            if (config.Floors.Count == 0)
+            {
+                errors.Add("BuildingConfig has no floors. Add FloorLayout assets to its Floors list (bottom to top).");
+                return plans;
+            }
+
+            var ids = new HashSet<string>();
+            for (int i = 0; i < config.Floors.Count; i++)
+            {
+                FloorLayout layout = config.Floors[i];
+                if (layout == null || layout.LayoutText == null)
+                {
+                    errors.Add($"Floor {i} in BuildingConfig has no FloorLayout, or its FloorLayout has no layout text.");
+                    continue;
+                }
+                if (!ids.Add(layout.FloorId))
+                    errors.Add($"Floor ID '{layout.FloorId}' is used by more than one floor.");
+
+                FloorGrid grid = FloorLayoutParser.Parse(layout.LayoutText.text, layout.LayoutText.name, errors);
+                if (grid != null)
+                    plans.Add(new FloorPlan { Layout = layout, Grid = grid });
+            }
+            if (errors.Count > 0)
+                return plans;
+
+            FloorGrid first = plans[0].Grid;
+            foreach (FloorPlan plan in plans)
+            {
+                if (plan.Grid.Width != first.Width || plan.Grid.Depth != first.Depth)
+                    errors.Add($"{plan.Layout.FloorId} is {plan.Grid.Width} x {plan.Grid.Depth} cells but {plans[0].Layout.FloorId} is " +
+                               $"{first.Width} x {first.Depth}. All floors must use the same grid size.");
+            }
+            if (errors.Count > 0)
+                return plans;
+
+            foreach (FloorPlan plan in plans)
+                ValidateFloor(plan, errors, warnings);
+            if (errors.Count > 0)
+                return plans;
+
+            ValidateStairs(plans, errors, warnings);
+            ValidateSpawn(plans, errors, warnings);
+            return plans;
+        }
+
+        private static void ValidateFloor(FloorPlan plan, List<string> errors, List<string> warnings)
+        {
+            FloorGrid grid = plan.Grid;
+            string id = plan.Layout.FloorId;
+            plan.StairsUp.AddRange(FindStairBlocks(grid, FloorLayoutParser.StairUp, id, errors));
+            plan.StairsArriving.AddRange(FindStairBlocks(grid, FloorLayoutParser.StairArrival, id, errors));
+
+            for (int zLine = 0; zLine <= grid.Depth; zLine++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    CheckEdge(plan, grid.EdgesAlongX[x, zLine], grid.IsInside(x, zLine - 1), grid.IsInside(x, zLine),
+                        $"between cells ({x}, {zLine - 1}) and ({x}, {zLine})", warnings);
+                }
+            }
+            for (int xLine = 0; xLine <= grid.Width; xLine++)
+            {
+                for (int z = 0; z < grid.Depth; z++)
+                {
+                    CheckEdge(plan, grid.EdgesAlongZ[xLine, z], grid.IsInside(xLine - 1, z), grid.IsInside(xLine, z),
+                        $"between cells ({xLine - 1}, {z}) and ({xLine}, {z})", warnings);
+                }
+            }
+        }
+
+        private static void CheckEdge(FloorPlan plan, char edge, bool insideA, bool insideB, string where, List<string> warnings)
+        {
+            string id = plan.Layout.FloorId;
+            if (edge == FloorLayoutParser.Open && insideA != insideB)
+                warnings.Add($"{id}: open edge to the outside {where}; the player can walk off the floor there.");
+            if (edge == FloorLayoutParser.Window && plan.Layout.Underground)
+                warnings.Add($"{id}: window {where} on an underground floor.");
+        }
+
+        private static List<StairBlock> FindStairBlocks(FloorGrid grid, char marker, string floorId, List<string> errors)
+        {
+            var blocks = new List<StairBlock>();
+            var visited = new bool[grid.Width, grid.Depth];
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    if (visited[x, z] || grid.Cells[x, z] != marker)
+                        continue;
+
+                    List<Vector2Int> cells = FloodFill(grid, new Vector2Int(x, z), visited, (current, next) => grid.Cell(next.x, next.y) == marker);
+                    Vector2Int min = cells[0];
+                    foreach (Vector2Int cell in cells)
+                        min = Vector2Int.Min(min, cell);
+
+                    bool isSquare = cells.Count == 4 && cells.TrueForAll(c => c.x - min.x <= 1 && c.y - min.y <= 1);
+                    if (!isSquare)
+                    {
+                        errors.Add($"{floorId}: the '{marker}' cells at ({x}, {z}) must form exactly one 2 x 2 block.");
+                        continue;
+                    }
+
+                    bool interiorOpen = grid.EdgesAlongX[min.x, min.y + 1] == FloorLayoutParser.Open
+                                        && grid.EdgesAlongX[min.x + 1, min.y + 1] == FloorLayoutParser.Open
+                                        && grid.EdgesAlongZ[min.x + 1, min.y] == FloorLayoutParser.Open
+                                        && grid.EdgesAlongZ[min.x + 1, min.y + 1] == FloorLayoutParser.Open;
+                    if (!interiorOpen)
+                    {
+                        errors.Add($"{floorId}: the '{marker}' block at ({min.x}, {min.y}) must have no walls inside it.");
+                        continue;
+                    }
+
+                    Side? entry = null;
+                    string problem = null;
+                    foreach (Side side in AllSides)
+                    {
+                        GetBlockSideEdges(grid, min, side, out char first, out char second);
+                        if (first == FloorLayoutParser.Open || second == FloorLayoutParser.Open)
+                        {
+                            problem = $"its {side} side has an open edge; enclose it with walls and doorways";
+                            break;
+                        }
+                        if (FloorLayoutParser.IsDoor(first) || FloorLayoutParser.IsDoor(second))
+                        {
+                            if (entry.HasValue)
+                            {
+                                problem = $"it has doorways on more than one side ({entry.Value} and {side}); use one side only";
+                                break;
+                            }
+                            entry = side;
+                        }
+                    }
+
+                    if (problem != null)
+                        errors.Add($"{floorId}: the '{marker}' block at ({min.x}, {min.y}) is invalid: {problem}.");
+                    else
+                        blocks.Add(new StairBlock { Min = min, Entry = entry });
+                }
+            }
+            return blocks;
+        }
+
+        private static void ValidateStairs(List<FloorPlan> plans, List<string> errors, List<string> warnings)
+        {
+            for (int i = 0; i < plans.Count; i++)
+            {
+                string id = plans[i].Layout.FloorId;
+                foreach (StairBlock up in plans[i].StairsUp)
+                {
+                    if (!up.Entry.HasValue)
+                    {
+                        errors.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) needs a doorway on one side.");
+                        continue;
+                    }
+                    if (i == plans.Count - 1)
+                    {
+                        warnings.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) ends at the ceiling until the floor above is added.");
+                        continue;
+                    }
+
+                    StairBlock arrival = plans[i + 1].StairsArriving.Find(block => block.Min == up.Min);
+                    string nextId = plans[i + 1].Layout.FloorId;
+                    if (arrival == null)
+                        errors.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) needs a 'V' block at the same cells on {nextId}.");
+                    else if (arrival.Entry.HasValue && arrival.Entry != up.Entry)
+                        errors.Add($"{nextId}: the doorway of the 'V' block at ({up.Min.x}, {up.Min.y}) must be on the {up.Entry} side, like the stair below it.");
+                }
+
+                foreach (StairBlock arrival in plans[i].StairsArriving)
+                {
+                    if (i == 0 || plans[i - 1].StairsUp.Find(block => block.Min == arrival.Min) == null)
+                        errors.Add($"{id}: the 'V' block at ({arrival.Min.x}, {arrival.Min.y}) has no 'U' block below it.");
+                }
+            }
+        }
+
+        private static void ValidateSpawn(List<FloorPlan> plans, List<string> errors, List<string> warnings)
+        {
+            int spawnCount = 0;
+            foreach (FloorPlan plan in plans)
+            {
+                FloorGrid grid = plan.Grid;
+                for (int z = 0; z < grid.Depth; z++)
+                {
+                    for (int x = 0; x < grid.Width; x++)
+                    {
+                        if (grid.Cells[x, z] != FloorLayoutParser.Spawn)
+                            continue;
+                        spawnCount++;
+                        var visited = new bool[grid.Width, grid.Depth];
+                        List<Vector2Int> room = FloodFill(grid, new Vector2Int(x, z), visited,
+                            (current, next) => grid.IsInside(next.x, next.y) && EdgeBetween(grid, current, next) == FloorLayoutParser.Open);
+                        plan.SpawnRoom.UnionWith(room);
+                    }
+                }
+
+                int exitCount = 0;
+                foreach ((Vector2Int a, Vector2Int b) in ExitEdges(grid))
+                {
+                    exitCount++;
+                    if (plan.SpawnRoom.Contains(a) == plan.SpawnRoom.Contains(b))
+                        errors.Add($"{plan.Layout.FloorId}: the 'E' exit between cells ({a.x}, {a.y}) and ({b.x}, {b.y}) must lead out of the spawn room.");
+                }
+                if (plan.SpawnRoom.Count > 0 && exitCount == 0)
+                    warnings.Add($"{plan.Layout.FloorId}: the spawn room has no 'E' exit, so the countdown start has no marker.");
+            }
+
+            if (spawnCount > 1)
+                errors.Add($"There are {spawnCount} 'P' spawn cells; the building needs exactly one.");
+            else if (spawnCount == 0)
+                warnings.Add("No floor has a 'P' spawn cell.");
+        }
+
+        // ---------------------------------------------------------------- Construction
+
+        private static void BuildFloor(Transform building, BuildingConfig config, List<FloorPlan> plans, int index, StringBuilder signature)
+        {
+            FloorPlan plan = plans[index];
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+
+            Transform floor = BlockoutGeometry.Group(building, $"Floor_{plan.Layout.FloorId}");
+            floor.localPosition = new Vector3(0f, index * config.FloorHeight, 0f);
+
+            Transform slabs = BlockoutGeometry.Group(floor, "Floor");
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    char contents = grid.Cells[x, z];
+                    if (contents == FloorLayoutParser.Outside || contents == FloorLayoutParser.StairUp || contents == FloorLayoutParser.StairArrival)
+                        continue;
+                    Place(slabs, ArchitectureKitBuilder.FloorSlab, CellCentre(x, z, cell), 0f, signature);
+                }
+            }
+
+            Transform stairs = BlockoutGeometry.Group(floor, "Stairs");
+            foreach (StairBlock up in plan.StairsUp)
+                PlaceStair(stairs, ArchitectureKitBuilder.StairCoreBottom, up.Min, up.Entry.Value, cell, signature);
+            foreach (StairBlock arrival in plan.StairsArriving)
+            {
+                Side entry = plans[index - 1].StairsUp.Find(block => block.Min == arrival.Min).Entry.Value;
+                PlaceStair(stairs, ArchitectureKitBuilder.StairCoreTop, arrival.Min, entry, cell, signature);
+            }
+
+            BuildWalls(floor, grid, cell, signature);
+            BuildCeiling(floor, config, plans, index, signature);
+            BuildMarkers(floor, plan, cell, signature);
+        }
+
+        private static void BuildWalls(Transform floor, FloorGrid grid, float cell, StringBuilder signature)
+        {
+            Transform walls = BlockoutGeometry.Group(floor, "Walls");
+            var vertices = new HashSet<Vector2Int>();
+
+            // Walls face their exterior side (local +Z) toward the outside where there is one.
+            for (int zLine = 0; zLine <= grid.Depth; zLine++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    char edge = grid.EdgesAlongX[x, zLine];
+                    if (edge == FloorLayoutParser.Open)
+                        continue;
+                    float rotation = grid.IsInside(x, zLine) && !grid.IsInside(x, zLine - 1) ? 180f : 0f;
+                    Place(walls, PieceFor(edge), new Vector3((x + 0.5f) * cell, 0f, zLine * cell), rotation, signature);
+                    vertices.Add(new Vector2Int(x, zLine));
+                    vertices.Add(new Vector2Int(x + 1, zLine));
+                }
+            }
+            for (int xLine = 0; xLine <= grid.Width; xLine++)
+            {
+                for (int z = 0; z < grid.Depth; z++)
+                {
+                    char edge = grid.EdgesAlongZ[xLine, z];
+                    if (edge == FloorLayoutParser.Open)
+                        continue;
+                    float rotation = grid.IsInside(xLine, z) && !grid.IsInside(xLine - 1, z) ? 270f : 90f;
+                    Place(walls, PieceFor(edge), new Vector3(xLine * cell, 0f, (z + 0.5f) * cell), rotation, signature);
+                    vertices.Add(new Vector2Int(xLine, z));
+                    vertices.Add(new Vector2Int(xLine, z + 1));
+                }
+            }
+
+            var sortedVertices = new List<Vector2Int>(vertices);
+            sortedVertices.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            Transform corners = BlockoutGeometry.Group(floor, "Corners");
+            foreach (Vector2Int vertex in sortedVertices)
+                Place(corners, ArchitectureKitBuilder.WallCorner, new Vector3(vertex.x * cell, 0f, vertex.y * cell), 0f, signature);
+        }
+
+        /// <summary>Adds roof slabs over every cell that has no floor above it.</summary>
+        private static void BuildCeiling(Transform floor, BuildingConfig config, List<FloorPlan> plans, int index, StringBuilder signature)
+        {
+            FloorGrid grid = plans[index].Grid;
+            FloorGrid above = index + 1 < plans.Count ? plans[index + 1].Grid : null;
+            Transform ceiling = BlockoutGeometry.Group(floor, "Ceiling");
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    if (!grid.IsInside(x, z) || (above != null && above.IsInside(x, z)))
+                        continue;
+                    Place(ceiling, ArchitectureKitBuilder.FloorSlab, CellCentre(x, z, config.CellSize) + Vector3.up * config.FloorHeight, 0f, signature);
+                }
+            }
+        }
+
+        private static void BuildMarkers(Transform floor, FloorPlan plan, float cell, StringBuilder signature)
+        {
+            FloorGrid grid = plan.Grid;
+            Transform markers = BlockoutGeometry.Group(floor, "Markers");
+
+            Vector3? firstExit = null;
+            foreach ((Vector2Int a, Vector2Int b) in ExitEdges(grid))
+            {
+                // a and b are neighbouring cells; the marker faces from the spawn room to the outside.
+                Vector2Int inside = plan.SpawnRoom.Contains(a) ? a : b;
+                Vector2Int outside = inside == a ? b : a;
+                Vector3 position = (CellCentre(a.x, a.y, cell) + CellCentre(b.x, b.y, cell)) * 0.5f;
+                Vector3 outward = CellCentre(outside.x, outside.y, cell) - CellCentre(inside.x, inside.y, cell);
+                AddMarker(markers, LayoutMarkerType.TimerStart, position, Quaternion.LookRotation(outward), signature);
+                if (!firstExit.HasValue)
+                    firstExit = position;
+            }
+
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    Vector3 centre = CellCentre(x, z, cell);
+                    switch (grid.Cells[x, z])
+                    {
+                        case FloorLayoutParser.Spawn:
+                            Quaternion facing = firstExit.HasValue ? Quaternion.LookRotation(firstExit.Value - centre) : Quaternion.identity;
+                            AddMarker(markers, LayoutMarkerType.PlayerSpawn, centre, facing, signature);
+                            break;
+                        case FloorLayoutParser.WeaponArea:
+                            AddMarker(markers, LayoutMarkerType.WeaponSelection, centre, Quaternion.identity, signature);
+                            break;
+                        case FloorLayoutParser.Clock:
+                            AddMarker(markers, LayoutMarkerType.WallClock, centre, Quaternion.identity, signature);
+                            break;
+                    }
+                }
+            }
+        }
+
+        private static void EnsurePlayer(Scene scene, Transform building)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.GetComponentInChildren<FirstPersonController>(true) != null)
+                    return;
+            }
+
+            LayoutMarker spawn = null;
+            foreach (LayoutMarker marker in building.GetComponentsInChildren<LayoutMarker>())
+            {
+                if (marker.Type == LayoutMarkerType.PlayerSpawn)
+                {
+                    spawn = marker;
+                    break;
+                }
+            }
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
+            if (spawn == null || prefab == null)
+                return;
+
+            var player = (GameObject)PrefabUtility.InstantiatePrefab(prefab, GetOrCreateRoot(scene, LevelRootName));
+            player.transform.SetPositionAndRotation(spawn.transform.position + Vector3.up * 0.05f, spawn.transform.rotation);
+            Debug.Log("[BuildingBuilder] Placed the player at the spawn point under Level. Later rebuilds leave it where it is.");
+        }
+
+        // ---------------------------------------------------------------- Helpers
+
+        private static void Place(Transform parent, string pieceName, Vector3 localPosition, float rotationY, StringBuilder signature)
+        {
+            GameObject prefab = ArchitectureKitBuilder.LoadPiece(pieceName);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            instance.transform.SetLocalPositionAndRotation(localPosition, Quaternion.Euler(0f, rotationY, 0f));
+            AppendSignature(signature, parent, pieceName, localPosition, rotationY);
+        }
+
+        private static void PlaceStair(Transform parent, string pieceName, Vector2Int min, Side entry, float cell, StringBuilder signature)
+        {
+            // The core is entered from its local -Z side; rotate it so that side faces the doorway.
+            float rotation = entry switch
+            {
+                Side.South => 0f,
+                Side.North => 180f,
+                Side.West => 90f,
+                _ => 270f,
+            };
+            Vector3 centre = new Vector3((min.x + 1) * cell, 0f, (min.y + 1) * cell);
+            Vector3 pivot = centre + Quaternion.Euler(0f, rotation, 0f) * new Vector3(-cell, 0f, -cell);
+            Place(parent, pieceName, pivot, rotation, signature);
+        }
+
+        private static void AddMarker(Transform parent, LayoutMarkerType type, Vector3 localPosition, Quaternion rotation, StringBuilder signature)
+        {
+            var markerObject = new GameObject($"Marker_{type}");
+            markerObject.transform.SetParent(parent, false);
+            markerObject.transform.SetLocalPositionAndRotation(localPosition, rotation);
+            var marker = markerObject.AddComponent<LayoutMarker>();
+            var serialized = new SerializedObject(marker);
+            serialized.FindProperty("type").enumValueIndex = (int)type;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AppendSignature(signature, parent, markerObject.name, localPosition, rotation.eulerAngles.y);
+        }
+
+        private static void AppendSignature(StringBuilder signature, Transform parent, string itemName, Vector3 position, float rotationY)
+        {
+            signature.Append(parent.parent.name).Append('|').Append(itemName).Append('|')
+                .Append(position.ToString("F2", CultureInfo.InvariantCulture)).Append('|')
+                .Append(Mathf.RoundToInt(rotationY)).Append('\n');
+        }
+
+        private static string PieceFor(char edge)
+        {
+            switch (edge)
+            {
+                case FloorLayoutParser.Door:
+                case FloorLayoutParser.SpawnExit:
+                    return ArchitectureKitBuilder.WallDoor;
+                case FloorLayoutParser.Window:
+                    return ArchitectureKitBuilder.WallWindow;
+                case FloorLayoutParser.BarsClosed:
+                    return ArchitectureKitBuilder.WallCellBars;
+                case FloorLayoutParser.BarsOpen:
+                    return ArchitectureKitBuilder.WallCellBarsOpen;
+                default:
+                    return ArchitectureKitBuilder.WallSolid;
+            }
+        }
+
+        private static Vector3 CellCentre(int x, int z, float cell)
+        {
+            return new Vector3((x + 0.5f) * cell, 0f, (z + 0.5f) * cell);
+        }
+
+        private static void GetBlockSideEdges(FloorGrid grid, Vector2Int min, Side side, out char first, out char second)
+        {
+            switch (side)
+            {
+                case Side.South:
+                    first = grid.EdgesAlongX[min.x, min.y];
+                    second = grid.EdgesAlongX[min.x + 1, min.y];
+                    break;
+                case Side.North:
+                    first = grid.EdgesAlongX[min.x, min.y + 2];
+                    second = grid.EdgesAlongX[min.x + 1, min.y + 2];
+                    break;
+                case Side.West:
+                    first = grid.EdgesAlongZ[min.x, min.y];
+                    second = grid.EdgesAlongZ[min.x, min.y + 1];
+                    break;
+                default:
+                    first = grid.EdgesAlongZ[min.x + 2, min.y];
+                    second = grid.EdgesAlongZ[min.x + 2, min.y + 1];
+                    break;
+            }
+        }
+
+        /// <summary>The edge between two neighbouring cells.</summary>
+        private static char EdgeBetween(FloorGrid grid, Vector2Int a, Vector2Int b)
+        {
+            if (b.x == a.x + 1) return grid.EdgesAlongZ[b.x, a.y];
+            if (b.x == a.x - 1) return grid.EdgesAlongZ[a.x, a.y];
+            if (b.y == a.y + 1) return grid.EdgesAlongX[a.x, b.y];
+            return grid.EdgesAlongX[a.x, a.y];
+        }
+
+        /// <summary>Every 'E' edge, as the pair of cells on either side of it.</summary>
+        private static IEnumerable<(Vector2Int, Vector2Int)> ExitEdges(FloorGrid grid)
+        {
+            for (int zLine = 1; zLine < grid.Depth; zLine++)
+                for (int x = 0; x < grid.Width; x++)
+                    if (grid.EdgesAlongX[x, zLine] == FloorLayoutParser.SpawnExit)
+                        yield return (new Vector2Int(x, zLine - 1), new Vector2Int(x, zLine));
+            for (int xLine = 1; xLine < grid.Width; xLine++)
+                for (int z = 0; z < grid.Depth; z++)
+                    if (grid.EdgesAlongZ[xLine, z] == FloorLayoutParser.SpawnExit)
+                        yield return (new Vector2Int(xLine - 1, z), new Vector2Int(xLine, z));
+        }
+
+        private static List<Vector2Int> FloodFill(FloorGrid grid, Vector2Int start, bool[,] visited, System.Func<Vector2Int, Vector2Int, bool> canStep)
+        {
+            var result = new List<Vector2Int>();
+            var queue = new Queue<Vector2Int>();
+            visited[start.x, start.y] = true;
+            queue.Enqueue(start);
+            Vector2Int[] directions = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+            while (queue.Count > 0)
+            {
+                Vector2Int current = queue.Dequeue();
+                result.Add(current);
+                foreach (Vector2Int direction in directions)
+                {
+                    Vector2Int next = current + direction;
+                    if (next.x < 0 || next.y < 0 || next.x >= grid.Width || next.y >= grid.Depth || visited[next.x, next.y])
+                        continue;
+                    if (!canStep(current, next))
+                        continue;
+                    visited[next.x, next.y] = true;
+                    queue.Enqueue(next);
+                }
+            }
+            return result;
+        }
+
+        private static Transform GetOrCreateRoot(Scene scene, string rootName)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == rootName)
+                    return root.transform;
+            }
+            var created = new GameObject(rootName);
+            SceneManager.MoveGameObjectToScene(created, scene);
+            return created.transform;
+        }
+
+        private static uint Fnv1a(string text)
+        {
+            uint hash = 2166136261;
+            foreach (char character in text)
+            {
+                hash ^= character;
+                hash *= 16777619;
+            }
+            return hash;
+        }
+    }
+}

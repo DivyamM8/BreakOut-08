@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 2 closed** (modular kit tested in `Sandbox_Kit`). Next: Phase 3 plan (FloorLayout format and BuildingBuilder; needs §11 Q3, the layout legend).
+> **Last updated:** 11 October 2026, **Phase 3 closed** (B2 built into `Main` and play-tested). Next: Phase 4 plan (B1, G1, G2).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -242,6 +242,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** entered from their local −Z edge. **They are not stacked** (§2.4): a stair from floor N to N+1 is a `Stair_Core_Bottom` on floor N plus a `Stair_Core_Top` directly above it on floor N+1. `Stair_Core` (the stacked middle variant) is kept in the kit but is not currently used. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
 25. **Exterior windows have glass and prison bars.**
 26. **Pacing:** about 2–2.5 minutes per floor for a first-time player (§2.4). The countdown stays 20:00.
+27. **Shared floor grid:** all floors use the same 18 × 12 cell grid (54 × 36 m), so stair positions line up by coordinate. It may grow later if a floor needs more room.
+28. **Interior lighting:** temporary flat ambient light in `Main` until Phase 5, which adds ceiling lamps (with a layout character) together with the night lighting.
+29. **Doors are open doorways** until the keys/keycards phase (§11 Q7).
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -495,6 +498,32 @@ Tests (developer play-test in `Sandbox_Kit`, 11 Oct 2026; Editor.log: no compile
 - Passed: no gaps or flickering; all doorways passable; closed cell blocks, open cell enterable; windows see-through and blocking; stairs smooth up and down across three storeys; top-storey railings block, including jumps; changing Door Width and rebuilding the kit updated every doorway in the scene (reset to 1.2 m afterward).
 - Glass looks like glass from outside but almost invisible from inside. Expected with this lighting: the exterior face is lit by the directional light, the interior face only by dim ambient, and the material is 18% opaque. Acceptable for the night setting (the player should see out); tune the alpha of `Materials/Architecture/Glass` Base Color later if needed.
 
+### 7.5 Phase 3 (layout format, building builder, B2) ✅ closed
+Approved plan: text-grid floor layouts, a validated one-click builder that only rebuilds `Building`, and the B2 floor in `Main`.
+
+Created or modified so far:
+- `Scripts/Environment/FloorLayout.cs`: ScriptableObject per floor (`floorId`, `displayName`, `underground`, `layoutText`).
+- `Scripts/Environment/LayoutMarker.cs`: `LayoutMarker` component and `LayoutMarkerType` (PlayerSpawn, WeaponSelection, TimerStart, WallClock), with scene gizmos. Later phases find markers instead of hard-coding positions.
+- `Scripts/Environment/BuildingConfig.cs` (modified): ordered `floors` list (bottom to top).
+- `Scripts/Editor/FloorLayoutParser.cs`: parses the text grid; reports invalid characters with line and column.
+- `Scripts/Editor/BuildingBuilder.cs`:
+  - **BreakOut08 → Phase 3 → Prepare Main Scene** (one-time): removes the template Main Camera, sets temporary flat ambient light, creates the `Building` and `Level` roots, saves `Main`.
+  - **BreakOut08 → Build Building**: validates every layout (errors cancel the build without touching the scene), clears and rebuilds only `Building` (one `Floor_<ID>` per floor with Floor, Stairs, Walls, Corners, Ceiling, Markers groups), places the player under `Level` at the spawn marker if no player exists (never moves an existing one), saves the scene, and logs a layout signature (FNV-1a hash of every placement) for the rebuild-is-identical check.
+  - Stairs: `U` → `Stair_Core_Bottom`, `V` → `Stair_Core_Top`, rotated so the core's entry faces the doorway side. Roof slabs are added over cells with no floor above.
+- `Config/Floors/B2_HoldingBlock.txt` and `Config/Floors/B2.asset` (underground); `BuildingConfig.asset` now lists B2.
+- B2 layout: spawn room (SW, 3 × 3 cells, P facing the exit, R along the west wall), exit `E` into the south cell-block corridor (cells both sides, some open), janitor closet (east end), checkpoint (north), west and east halls, storage (west), north cell block, guard room, old stair (NW `U`, dead end once B1's pocket exists), real stairwell (NE `U`, via the east lobby). Five `K` clock spots. Main route about 75 m.
+
+Also done:
+- Prepare Main Scene run: template Main Camera removed, flat ambient set, `Building` and `Level` roots created. Build Building run: B2 built into `Main`; the player was placed under `Level`.
+
+Tests (11 Oct 2026):
+- Rebuild identical: three builds logged the same signature `49C60F48` (789 pieces and markers) in Editor.log.
+- Hand-placed cube under `Level` survived a rebuild (developer confirmed; cube then deleted).
+- Play-test (developer): every doorway passable, no gaps, stairs smooth; both stairs end at the ceiling as expected until B1 exists.
+- Console: only the two expected "stair ends at the ceiling" warnings. Two `NullReferenceException: SerializedObject of SerializedProperty has been Disposed` errors appeared once during the script reload; the stack trace is entirely inside Unity's `GameObjectInspector`/`SceneView` cleanup (no project code), and they did not recur. Treat as a harmless editor glitch.
+
+**Pacing baseline (B2, no enemies, walking, developer stopwatch):** spawn exit → real stairs **≈ 25 s** knowing the route; full exploration **≈ 1 min 10 s**. A first-time player will land between these. Reaching the 2–2.5 min target depends on enemies, doors and keys in later phases. If B2 still feels short then, enlarge it or lengthen the route. Recheck after the enemy phase.
+
 ---
 
 ## 8. Current project state
@@ -506,15 +535,16 @@ Tests (developer play-test in `Sandbox_Kit`, 11 Oct 2026; Editor.log: no compile
   - `Assets/_Project/Input/InputSystem_Actions.inputactions` (configured in Phase 1, §7.3). **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
 
 - Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
+- Phase 3: `Main.unity` contains `Building/Floor_B2` (generated from `Config/Floors/B2_HoldingBlock.txt`) and `Level/Player`. The template Main Camera is gone; flat ambient light is temporary.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No floor layouts, building, terrain, ocean, or sky setup.
+- Only B2 is built. No B1/G1/G2 layouts, terrain, ocean, or sky setup.
 - No timer, clocks, UI, or Game Over screen.
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Decide the `FloorLayout` legend and format** (§11 Q3), then present the Phase 3 plan (builder + B2) for approval.
+1. **Present the Phase 4 plan** (B1, G1, G2 layouts: stairs at new positions, B1 pocket for the B2 old stair, windows on G1/G2) for approval.
 
 ---
 
@@ -540,9 +570,12 @@ These are designs, not yet implemented.
 **Configuration (ScriptableObjects in `_Project/Config`):**
 - `GameRules`: countdown length, max HP, respawn count, and other tunable rules.
 - `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
-- `FloorLayout`: one per floor.
-  - 🔵 A character-grid text layout that is easy to read and edit, e.g. `#` wall, `.` floor, `D` door, `W` window, `S` stair, `C` cell, `P` spawn, `K` clock.
-  - The final legend is decided in Phase 3.
+- `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
+  - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
+  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall-clock spot, `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
+  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars. Corners (`+`) are ignored; posts are automatic.
+  - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
+  - The legend can grow in later phases (locked doors, supply spots, lights).
 
 **Modular prison architecture:**
 - Grid-snapped architecture prefabs (Phase 2): `Floor_Slab`, `Wall_Solid`, `Wall_Door` (with frame), `Wall_Window`, `Wall_CellBars`, `Wall_CellBars_Open`, `Wall_Corner`, `Stair_Core_Bottom`, `Stair_Core`, `Stair_Core_Top`.
@@ -623,7 +656,7 @@ These are designs, not yet implemented.
 |---|---|---|
 | 1 | Confirm the reconstructed story wording (§2.1) | Before environmental storytelling work |
 | ~~2~~ | ~~ProBuilder?~~ Resolved: not used (§4.2) | — |
-| 3 | Final `FloorLayout` legend and format | Phase 3 |
+| ~~3~~ | ~~FloorLayout legend and format~~ Resolved in Phase 3 (§9.2) | — |
 | 4 | Number and placement of wall clocks per floor (🔵 3–6) | Phase 6 |
 | 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
 | 6 | Form of weapon selection in the spawn room | Weapons phase |

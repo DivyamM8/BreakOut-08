@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BreakOut08.Environment
@@ -45,6 +46,10 @@ namespace BreakOut08.Environment
         [Tooltip("Height of the invisible collider on railings, so the player cannot jump over them.")]
         [SerializeField, Min(1f)] private float railingBlockHeight = 2f;
 
+        [Header("Floors")]
+        [Tooltip("Floor layouts from bottom (B2) to top. Built by BreakOut08 > Build Building.")]
+        [SerializeField] private List<FloorLayout> floors = new List<FloorLayout>();
+
         public float CellSize => cellSize;
         public float FloorHeight => floorHeight;
         public float SlabThickness => slabThickness;
@@ -65,6 +70,7 @@ namespace BreakOut08.Environment
         public float StairThickness => stairThickness;
         public float RailingHeight => railingHeight;
         public float RailingBlockHeight => railingBlockHeight;
+        public IReadOnlyList<FloorLayout> Floors => floors;
 
         /// <summary>Wall height between the top of one slab and the underside of the next.</summary>
         public float WallHeight => floorHeight - slabThickness;
