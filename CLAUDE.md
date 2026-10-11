@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 0 closed**. Next: Phase 1 plan (awaiting approval).
+> **Last updated:** 11 October 2026, **Phase 1 closed** (first-person controller tested in `Sandbox_Player`). Next: Phase 2 plan (needs the ProBuilder decision, §11 Q2).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -104,7 +104,7 @@
 | W A S D | Move |
 | Mouse | Look |
 | Space | Jump |
-| **C** | Crouch (changed from Ctrl) |
+| **C** | Crouch, **toggle** (changed from Ctrl) |
 | Shift | Sprint |
 | Left mouse | Shoot |
 | Right mouse | Aim |
@@ -233,6 +233,9 @@ These were explicitly agreed. Do not change them without the developer's approva
     - Windows builds are tested on the developer's separate Windows laptop.
 18. Development proceeds in explicit, approved phases. Never implement a future phase without authorization.
 19. **GPU Resident Drawer is disabled** in `PC_RPAsset` (`m_GPUResidentDrawerMode: 0`; `Mobile_RPAsset` already had it off). It is not supported on Fedora/Vulkan and logged a "raw buffer path" warning; disabling it keeps the Console clean and makes the Editor and Windows builds render the same way. Do not re-enable it without the developer's approval (11 Oct 2026).
+20. **Crouch is a toggle on C.** Pressing C while crouched stands up only if there is headroom; otherwise the player stays crouched. No jumping or sprinting while crouched.
+21. **Keyboard and mouse only.** Gamepad, touch, joystick and XR bindings and control schemes were removed from the input actions (Phase 1). Controller support can be added later only if the developer asks.
+22. **No sliding on steep slopes.** The CharacterController refuses to walk up slopes over the 45° limit, but the player does not slide down them and can jump up them. The developer chose to keep this (Phase 1). **Level design consequence:** do not leave reachable steep surfaces (rubble, terrain, roof edges) the player must not climb; block them with walls or colliders instead.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -242,7 +245,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 | Building grid cell | 3 m |
 | Floor-to-floor height | 4 m |
 | Player height (standing / crouched) | 1.8 m / 1.0 m |
-| Speeds (walk / sprint / crouch) | 4 / 6.5 / 2 m/s |
+| Speeds (walk / sprint / crouch) | 4 / **7.5** / 2 m/s (sprint raised from 6.5 after the Phase 1 play-test) |
 | Jump height | about 1 m |
 | Field of view | 75° |
 | Mouse sensitivity | Adjustable |
@@ -409,7 +412,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 ```
 Assets/
   _Project/
-    Art/  Config/  Input/  Materials/  Shaders/
+    Art/  Config/  Input/ (InputSystem_Actions, moved here in Phase 1)  Materials/  Shaders/
     Prefabs/   Architecture/  Player/  Props/  UI/
     Scenes/    Main.unity
     Scripts/   BreakOut08.Runtime.asmdef
@@ -417,7 +420,6 @@ Assets/
                Editor/  BreakOut08.Editor.asmdef
   Settings/    (URP template assets, left in place: PC and Mobile renderers and pipeline assets,
                 DefaultVolumeProfile, SampleSceneProfile, URP global settings)
-  InputSystem_Actions.inputactions   (template default input actions; see §8)
 ```
 
 - **Assembly definitions:**
@@ -442,6 +444,28 @@ Assets/
 - GPU Resident Drawer disabled in `Assets/Settings/PC_RPAsset.asset` (§3 item 19). Developer confirmed the Console is clean afterward.
 - Commit: **"Phase 0: package cleanup, disable GPU Resident Drawer, add CLAUDE.md"**.
 
+### 7.3 Phase 1 (first-person controller) ✅ closed
+Approved plan: input reader, CharacterController-based controller, config asset, cursor lock, one-click editor setup, `Sandbox_Player` scene.
+
+Created or modified so far:
+- `Assets/InputSystem_Actions.inputactions` (modified): Player map rebuilt for §2.5. Actions: Move (WASD), Look (`<Mouse>/delta`), Jump (Space), Crouch (C), Sprint (Left Shift), Interact (E), Attack (LMB), Aim (RMB), Reload (R), SwitchWeapon (Q, `<Mouse>/scroll/up`, `<Mouse>/scroll/down`), UseMedkit (H), Inventory (Tab), Pause (Esc). Previous/Next and the template's arrow-key move bindings removed. UI map kept, keyboard and mouse bindings only. Only the `Keyboard&Mouse` control scheme remains. The scroll bindings on SwitchWeapon are untested until the weapons phase reads them.
+- `Scripts/BreakOut08.Runtime.asmdef` (modified): references `Unity.InputSystem`.
+- `Scripts/Player/PlayerInputReader.cs`: the only input reader; uses the project-wide asset via `InputSystem.actions`, Player map. Exposes `Move`, `Look`, `JumpPressed`, `CrouchPressed`, `SprintHeld`.
+- `Scripts/Player/FirstPersonController.cs`: look (pitch clamp), walk/sprint (forward only, not crouched)/crouch speeds with acceleration, toggle crouch with a SphereCast headroom check, jump (from the ground, not crouched), gravity and ground stick. Pivot at the feet; camera child at `height - eyeOffsetFromTop`.
+- `Scripts/Player/PlayerMovementConfig.cs`: ScriptableObject with all tunables. Defaults: walk 4, sprint 7.5, crouch 2 m/s; ground accel 40, air accel 8 m/s²; jump 1 m; gravity 15 m/s²; height 1.8/1.0 m; radius 0.35; eye offset 0.15; slope 45°; step 0.3; skin 0.035; FOV 75; sensitivity 0.1°/pixel; pitch limit 85°.
+- `Scripts/Core/CursorLock.cs`: locks/hides the cursor while enabled.
+- `Scripts/Editor/PlayerSetupMenu.cs`: menu **BreakOut08 → Phase 1 → Build Player and Sandbox**. Creates `Config/PlayerMovementConfig.asset`, `Prefabs/Player/Player.prefab`, `Materials/Sandbox/*.mat` and `Scenes/Sandbox_Player.unity`. Never overwrites existing assets; delete one to recreate it.
+
+Also done:
+- `InputSystem_Actions.inputactions` moved to `Assets/_Project/Input/` inside Unity; GUID `052faaac586de48259a63d0c4782560b` unchanged, still the project-wide actions asset.
+- Menu run; created `Config/PlayerMovementConfig.asset`, `Prefabs/Player/Player.prefab`, `Materials/Sandbox/Sandbox_Floor|Wall|Obstacle.mat`, `Scenes/Sandbox_Player.unity` (not in Build Settings; test scene only).
+- `ProjectSettings/URPProjectSettings.asset`: URP added `m_ProjectSettingFolderPath` automatically (harmless).
+
+Tests (developer play-test in `Sandbox_Player`, 11 Oct 2026; Editor.log: no compile errors):
+- Passed: WASD and mouse look; sprint; jump; 0.1–0.3 m steps walkable and 0.4 m needs a jump; 4 m staircase; crouch tunnel needs crouch; walls and corners; 1.2 m and 0.9 m doorways.
+- Sprint felt too slow at 6.5 m/s, raised to 7.5 m/s (developer to confirm the feel; tune in `PlayerMovementConfig.asset`).
+- 50° ramp: not walkable, but no sliding and climbable by jumping. Kept by decision (§3 item 22).
+
 ### 7.2 Unverified or pending 🟡
 
 None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets → Open C# Project opens VS Code.
@@ -454,18 +478,17 @@ None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets �
 - An empty URP project shell:
   - Folders and assemblies as listed in §7.1.
   - `Main.unity`, still containing the template's default Main Camera, Directional Light, and Global Volume.
-  - The template's `InputSystem_Actions.inputactions` at `Assets/`. **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
+  - `Assets/_Project/Input/InputSystem_Actions.inputactions` (configured in Phase 1, §7.3). **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
 
-### Not implemented (nothing gameplay-related exists yet)
-- No C# scripts.
-- No player, architecture kit, floor layouts, building, terrain, ocean, or sky setup.
+- Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
+
+### Not implemented
+- No architecture kit, floor layouts, building, terrain, ocean, or sky setup.
 - No timer, clocks, UI, or Game Over screen.
 - No prefabs, materials, or imported assets.
 
 ### Immediate next tasks
-1. **Present the Phase 1 plan** (First-Person Player Controller) for approval: scope, file list, and test procedure. Do not write code before approval.
-   - Planned for Phase 1: move `Assets/InputSystem_Actions.inputactions` into `Assets/_Project/Input/` and configure it with the bindings in §2.5. Do not keep two input-action assets.
-   - Because it is the project-wide actions asset, move it **inside Unity** (Project window drag, or `AssetDatabase.MoveAsset`) so its GUID and `.meta` file move with it. Do not move it with the shell or `git mv` alone. Afterward, confirm Project Settings → Input System Package still shows it.
+1. **Answer §11 Q2 (ProBuilder)**, then present the Phase 2 plan (modular kit) for approval.
 
 ---
 

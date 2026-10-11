@@ -1,7 +1,7 @@
 {
     "name": "BreakOut08.Runtime",
     "rootNamespace": "BreakOut08",
-    "references": [],
+    "references": ["Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

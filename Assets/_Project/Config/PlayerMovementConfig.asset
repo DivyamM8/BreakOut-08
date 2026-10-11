@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 534110bf82d9dc502b3fa52d9ee40d31, type: 3}
+  m_Name: PlayerMovementConfig
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Player.PlayerMovementConfig
+  walkSpeed: 4
+  sprintSpeed: 7.5
+  crouchSpeed: 2
+  groundAcceleration: 40
+  airAcceleration: 8
+  jumpHeight: 1
+  gravity: 15
+  groundStickForce: 2
+  standingHeight: 1.8
+  crouchHeight: 1
+  radius: 0.35
+  eyeOffsetFromTop: 0.15
+  crouchTransitionSpeed: 5
+  slopeLimit: 45
+  stepOffset: 0.3
+  skinWidth: 0.035
+  ceilingCheckLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  fieldOfView: 75
+  mouseSensitivity: 0.1
+  maxLookAngle: 85
+  invertLookY: 0
