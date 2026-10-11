@@ -1,0 +1,14 @@
+{
+    "name": "BreakOut08.Editor",
+    "rootNamespace": "BreakOut08.Editor",
+    "references": ["BreakOut08.Runtime"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

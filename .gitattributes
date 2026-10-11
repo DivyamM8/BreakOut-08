@@ -1,0 +1,32 @@
+* text=auto
+
+# Unity text assets
+*.cs        text diff=csharp
+*.unity     text
+*.prefab    text
+*.asset     text
+*.mat       text
+*.meta      text
+*.asmdef    text
+*.inputactions text
+*.shadergraph text
+
+# Large binary files -> Git LFS
+*.[pP][nN][gG]     filter=lfs diff=lfs merge=lfs -text
+*.[jJ][pP][gG]     filter=lfs diff=lfs merge=lfs -text
+*.[jJ][pP][eE][gG] filter=lfs diff=lfs merge=lfs -text
+*.[tT][gG][aA]     filter=lfs diff=lfs merge=lfs -text
+*.[tT][iI][fF]     filter=lfs diff=lfs merge=lfs -text
+*.[tT][iI][fF][fF] filter=lfs diff=lfs merge=lfs -text
+*.[pP][sS][dD]     filter=lfs diff=lfs merge=lfs -text
+*.[eE][xX][rR]     filter=lfs diff=lfs merge=lfs -text
+*.[hH][dD][rR]     filter=lfs diff=lfs merge=lfs -text
+*.[fF][bB][xX]     filter=lfs diff=lfs merge=lfs -text
+*.[oO][bB][jJ]     filter=lfs diff=lfs merge=lfs -text
+*.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text
+*.[wW][aA][vV]     filter=lfs diff=lfs merge=lfs -text
+*.[mM][pP]3        filter=lfs diff=lfs merge=lfs -text
+*.[oO][gG][gG]     filter=lfs diff=lfs merge=lfs -text
+*.[tT][tT][fF]     filter=lfs diff=lfs merge=lfs -text
+*.[oO][tT][fF]     filter=lfs diff=lfs merge=lfs -text
+*.[mM][pP]4        filter=lfs diff=lfs merge=lfs -text
