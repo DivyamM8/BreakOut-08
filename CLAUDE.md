@@ -507,7 +507,7 @@ Tests (developer play-test in `Sandbox_Kit`, 11 Oct 2026; Editor.log: no compile
 ### Not implemented
 - No floor layouts, building, terrain, ocean, or sky setup.
 - No timer, clocks, UI, or Game Over screen.
-- No prefabs, materials, or imported assets.
+- No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
 1. **Decide the `FloorLayout` legend and format** (§11 Q3), then present the Phase 3 plan (builder + B2) for approval.
