@@ -68,6 +68,23 @@ namespace BreakOut08.Editor
             return material;
         }
 
+        /// <summary>Loads a glowing URP Lit material, or creates it if it does not exist yet.</summary>
+        public static Material GetOrCreateEmissiveMaterial(string folder, string name, Color baseColor, Color emissionColor)
+        {
+            string path = $"{folder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+                return material;
+
+            EnsureFolder(folder);
+            material = new Material(Shader.Find(LitShaderName));
+            material.SetColor("_BaseColor", baseColor);
+            material.SetColor("_EmissionColor", emissionColor);
+            material.EnableKeyword("_EMISSION");
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
         /// <summary>Loads a transparent URP Lit material, or creates it if it does not exist yet.</summary>
         public static Material GetOrCreateTransparentMaterial(string folder, string name, Color color, float smoothness)
         {

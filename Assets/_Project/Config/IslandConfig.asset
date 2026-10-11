@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b6a8467a388eaf11acd899a53064e57, type: 3}
+  m_Name: IslandConfig
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Environment.IslandConfig
+  terrainSize: 512
+  terrainBaseHeight: -40
+  terrainHeightRange: 100
+  islandCentreOffset: {x: 0, y: 20}
+  seaLevel: -12
+  seabedLevel: -35
+  groundFloorIndex: 2
+  plateauFloorIndex: 5
+  groundBelowFloor: 0.05
+  islandRadiusX: 170
+  islandRadiusZ: 145
+  cliffWidth: 28
+  coastNoise: 0.16
+  padMargin: 30
+  hillHeight: 4
+  plateauGap: 6
+  plateauDepth: 60
+  plateauSideMargin: 10
+  plateauSlopeWidth: 18
+  moonRotation: {x: 28, y: 205, z: 0}
+  moonColor: {r: 0.7, g: 0.78, b: 0.95, a: 1}
+  moonIntensity: 1
+  fogColor: {r: 0.045, g: 0.06, b: 0.085, a: 1}
+  fogDensity: 0.0035
+  ambientSky: {r: 0.16, g: 0.19, b: 0.27, a: 1}
+  ambientEquator: {r: 0.1, g: 0.12, b: 0.16, a: 1}
+  ambientGround: {r: 0.04, g: 0.04, b: 0.045, a: 1}

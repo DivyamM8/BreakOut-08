@@ -377,6 +377,16 @@ namespace BreakOut08.Editor
                 PlaceStair(stairs, ArchitectureKitBuilder.StairCoreTop, arrival.Min, entry, cell, signature);
             }
 
+            Transform lamps = BlockoutGeometry.Group(floor, "Lamps");
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    if (grid.Cells[x, z] == FloorLayoutParser.Lamp)
+                        Place(lamps, ArchitectureKitBuilder.CeilingLamp, CellCentre(x, z, cell), 0f, signature);
+                }
+            }
+
             BuildWalls(floor, grid, cell, signature);
             BuildCeiling(floor, config, plans, index, signature);
             BuildMarkers(floor, plan, cell, signature);
@@ -645,7 +655,7 @@ namespace BreakOut08.Editor
             return result;
         }
 
-        private static Transform GetOrCreateRoot(Scene scene, string rootName)
+        internal static Transform GetOrCreateRoot(Scene scene, string rootName)
         {
             foreach (GameObject root in scene.GetRootGameObjects())
             {

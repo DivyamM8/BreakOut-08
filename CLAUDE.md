@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 4 closed** (B2, B1, G1, G2 built into `Main` and play-tested). Next: Phase 5 plan (exterior: island, ocean, night).
+> **Last updated:** 11 October 2026, **Phase 5 closed** (island, ocean, night and lamps approved by the developer). Next: Phase 6 plan (countdown timer and wall clocks).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -249,6 +249,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 31. **Bigger rooms (11 Oct 2026):** rooms are mostly at least 3 × 3 cells (9 × 9 m), with larger halls, so props such as tables can be placed (e.g. to hide keys).
 32. **Locked stair gates (11 Oct 2026):** on every floor, both the real stair and the dead-end stair have a barred gate with a lock in front of them. **One key per floor opens both gates**, so after finding it the player still has to choose a stair. The key is hidden in the floor (e.g. on a table).
 33. **Lock timing (11 Oct 2026):** the gates are built in Phase 4 but **stay open through the first evaluation**. The working system (E-interaction, key pickup, key on the HUD, locking gates) comes **after the first evaluation**.
+34. **Exterior levels (Phase 5):** sea level y = −12; ground around the building at G1 floor level (y ≈ 8), so B2 and B1 are underground; the **G4 yard plateau is north of the building at G4 floor level (y ≈ 20), separated by a 6 m gap** that a bridge will cross in the G4 phase, so G1–G3 keep their north windows.
+35. **Custom ocean and night-sky shaders** (HLSL in `Shaders/`), no Asset Store water or sky. Terrain uses generated placeholder textures for now; CC0 textures (Poly Haven / ambientCG) may replace them later.
+36. **Interior lighting:** `Ceiling_Lamp` kit piece placed by the `L` layout character; white light only, no shadows (range kept room-sized to limit light passing through walls). Red emergency lights and flicker belong to the visual polish phase.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -410,6 +413,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 - **`.gitattributes`:**
   - Marks Unity text assets as text.
   - Tracks large binary files through Git LFS, using case-insensitive patterns: textures, models, `.blend`, audio, fonts, `.mp4`.
+  - `Assets/_Project/Art/Terrain/*.asset` (binary TerrainData) is LFS and not text (added in Phase 5).
 - Empty project folders contain `.gitkeep` files so Git tracks them.
 
 ---
@@ -556,6 +560,31 @@ Play-test 2 after the fix (developer, 11 Oct 2026): all stairs climbed standing 
 
 Evidence (Editor.log): kit rebuilt with 11 prefabs; three four-floor builds all logged signature `63E2B573` (5369 pieces and markers); only warning: G2's stair ends at the ceiling (expected until G3); no compile errors. The kit rebuild also regenerated `Stair_Core.prefab` and `Stair_Core_Bottom.prefab` (same geometry, new internal IDs).
 
+### 7.7 Phase 5 (island, ocean, night) ✅ closed
+Approved plan: config-driven island terrain with holes under the building and the G4 plateau, custom ocean and night-sky shaders, moonlight/fog/ambient/post-processing, and ceiling lamps replacing the temporary flat light.
+
+Created or modified so far:
+- `Scripts/Environment/IslandConfig.cs`: terrain size (512 m, 1 sample per metre), base height −40, range 100; island centre offset (0, 20) from the building centre; sea −12, seabed −35; ground floor index 2 (G1), plateau floor index 5 (G4), ground 0.05 m below those floors; island radii 170 × 145 m, cliff band 28 m, coast noise 0.16, flat pad 30 m around the building, hills 4 m; plateau gap 6 m, depth 60 m, side margin 10 m, outer slope 18 m (2 m drop on the building side); moonlight rotation (28, 205, 0), colour, intensity (brightened after play-test 1, see below); fog colour and density (exponential squared); trilight ambient colours.
+- `Scripts/Editor/IslandBuilder.cs`:
+  - **BreakOut08 → Phase 5 → Build Island**: reads the building footprint from the floor layouts; creates `Art/Terrain/IslandTerrainData.asset` (heights, holes under every cell that has a floor at G1 or above, rock/grass/dirt painted by slope, shoreline and yard) and generated placeholder textures and terrain layers in `Art/Terrain/`; places `Environment/Island` (terrain) and `Environment/Ocean` (4 km plane, `Materials/Environment/Ocean.mat`). Asks before replacing an existing terrain (hand sculpting would be lost).
+  - **BreakOut08 → Phase 5 → Apply Night Setup**: the scene's directional light becomes `Moonlight` (also `RenderSettings.sun`); skybox `Materials/Environment/NightSky.mat` (horizon synced to the fog colour); fog; trilight ambient (replaces the Phase 3 flat light); the Global Volume uses the new `Config/Rendering/NightVolumeProfile.asset` (ACES tonemapping, bloom 0.35, vignette 0.32, post-exposure 0.8, contrast 12, saturation −18, white balance −12). `SampleSceneProfile` is no longer used by `Main` but is left in place.
+- `Shaders/Ocean.shader` (`BreakOut08/Ocean`): unlit-style URP shader; ripples from four travelling sine waves (no textures), fresnel sky reflection, moon glint from the main light, per-pixel fog.
+- `Shaders/NightSky.shader` (`BreakOut08/NightSky`): gradient, procedural twinkling stars, full moon with glow drawn in the direction of `_MainLightPosition`. **Deviation from the plan:** the planned `SkyMoonSync` component was not needed, because URP sets `_MainLightPosition` globally every frame.
+- `BuildingConfig.cs`: lamp colour, intensity 4, range 8. `ArchitectureKitBuilder.cs`: `Ceiling_Lamp` piece (housing, emissive panel `Materials/Architecture/Lamp_Emissive.mat`, point light without shadows); 12 kit pieces. `BlockoutGeometry.cs`: emissive material helper. `FloorLayoutParser.cs` / `BuildingBuilder.cs`: `L` cell → `Ceiling_Lamp`. `BuildingBuilder.GetOrCreateRoot` is now `internal` (shared with `IslandBuilder`).
+- `BreakOut08.Editor.asmdef`: references `Unity.RenderPipelines.Core.Runtime` and `Unity.RenderPipelines.Universal.Runtime` (volume profile).
+- All four layouts regenerated with `L` lamps (about one per 3 cells per room, anchored to each room's corner; prison cells and stair blocks unlit): B2 50, B1 56, G1 64, G2 48. Walls, routes and pockets unchanged.
+
+Play-test 1 (developer, 11 Oct 2026): everything works (island, plateau, ocean, sky, terrain holes, lamps, windows); Editor.log shows no compile or shader errors (kit 12 pieces; building signature `411D8D06`, 5587 pieces and markers; terrain 5040 hole samples). **Too dark outside and somewhat dark inside**, and the evaluation must also be shown from outside. Brightened (in the assets and the script defaults):
+- `IslandConfig.asset`: moonlight intensity 0.4 → **1.0**, colour (0.62, 0.72, 0.95) → (0.7, 0.78, 0.95); fog density 0.006 → **0.0035**, fog colour (0.02, 0.03, 0.045) → (0.045, 0.06, 0.085); ambient sky/equator/ground (0.05, 0.06, 0.09) / (0.03, 0.035, 0.05) / (0.01, 0.01, 0.012) → **(0.16, 0.19, 0.27) / (0.1, 0.12, 0.16) / (0.04, 0.04, 0.045)**.
+- `NightVolumeProfile.asset`: post-exposure 0.3 → **0.8**.
+- `BuildingConfig`: lamp intensity 2.5 → **4**, range 7 → **8 m**.
+
+How to tune further: outside → edit `Config/IslandConfig` and run Apply Night Setup; lamps → edit `Config/BuildingConfig` and run Build Architecture Kit; overall exposure → edit `Config/Rendering/NightVolumeProfile` (applies live).
+
+Play-test 2 (developer, 11 Oct 2026): after the brightening, inside and outside both approved ("everything is right"). Editor.log: no compile or shader errors.
+
+Git: `IslandTerrainData.asset` is binary (Unity always writes TerrainData in binary, 2.2 MB). Because `.gitattributes` marks `*.asset` as text, a more specific rule now sends `Assets/_Project/Art/Terrain/*.asset` through Git LFS as binary.
+
 ---
 
 ## 8. Current project state
@@ -568,15 +597,16 @@ Evidence (Editor.log): kit rebuilt with 11 prefabs; three four-floor builds all 
 
 - Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
 - Phases 3–4: `Main.unity` contains `Building/Floor_B2`, `Floor_B1`, `Floor_G1`, `Floor_G2` (generated from `Config/Floors/*.txt`, 28 × 20 cells, 84 × 60 m; B2 floor at y = 0, G2 floor at y = 12) and `Level/Player` (at the B2 spawn). The template Main Camera is gone; flat ambient light is temporary.
+- Phase 5: `Environment/Island` (terrain with holes under the building, G4 plateau north), `Environment/Ocean`, `Moonlight`, night skybox, fog, trilight ambient, Global Volume using `NightVolumeProfile`; ceiling lamps on all four floors.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- Floors G3–G6 not built. No terrain, ocean, or sky setup.
+- Floors G3–G6 not built.
 - No timer, clocks, UI, or Game Over screen.
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Present the Phase 5 plan** (exterior: island terrain stepped for the G4 plateau, ocean, night sky and moonlight, building set into the terrain) for approval.
+1. **Present the Phase 6 plan** (`CountdownTimer`, start trigger at the spawn exit, wall-clock prefab placed at the `K` markers on all four floors) for approval. Open question 4 (clock count/placement) is partly answered by the `K` markers already in the layouts.
 
 ---
 
@@ -604,7 +634,7 @@ These are designs, not yet implemented.
 - `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
 - `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
   - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
-  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall-clock spot, `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
+  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall-clock spot, `L` ceiling lamp (Phase 5), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
   - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4). Corners (`+`) are ignored; posts are automatic.
   - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` entrance is a `G` gate (§3 item 32); every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
   - The legend can grow in later phases (locked doors, supply spots, lights).

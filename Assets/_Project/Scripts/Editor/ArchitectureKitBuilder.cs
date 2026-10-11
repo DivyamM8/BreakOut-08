@@ -32,6 +32,7 @@ namespace BreakOut08.Editor
         public const string WallCellBarsOpen = "Wall_CellBars_Open";
         public const string WallCorner = "Wall_Corner";
         public const string WallStairGate = "Wall_StairGate";
+        public const string CeilingLamp = "Ceiling_Lamp";
         public const string StairCoreBottom = "Stair_Core_Bottom";
         public const string StairCore = "Stair_Core";
         public const string StairCoreTop = "Stair_Core_Top";
@@ -53,6 +54,7 @@ namespace BreakOut08.Editor
             public Material Wall;
             public Material Metal;
             public Material Glass;
+            public Material Lamp;
         }
 
         [MenuItem("BreakOut08/Phase 2/Build Architecture Kit")]
@@ -79,6 +81,7 @@ namespace BreakOut08.Editor
             SavePiece(WallCellBarsOpen, root => BuildCellBars(root, config, materials, true));
             SavePiece(WallCorner, root => BuildWallCorner(root, config, materials));
             SavePiece(WallStairGate, root => BuildStairGate(root, config, materials));
+            SavePiece(CeilingLamp, root => BuildCeilingLamp(root, config, materials));
             SavePiece(StairCoreBottom, root => BuildStairCore(root, config, materials, StairVariant.Bottom));
             SavePiece(StairCore, root => BuildStairCore(root, config, materials, StairVariant.Middle));
             SavePiece(StairCoreTop, root => BuildStairCore(root, config, materials, StairVariant.Top));
@@ -89,7 +92,7 @@ namespace BreakOut08.Editor
 
         private static readonly string[] AllPieces =
         {
-            FloorSlab, WallSolid, WallDoor, WallWindow, WallCellBars, WallCellBarsOpen, WallCorner, WallStairGate,
+            FloorSlab, WallSolid, WallDoor, WallWindow, WallCellBars, WallCellBarsOpen, WallCorner, WallStairGate, CeilingLamp,
             StairCoreBottom, StairCore, StairCoreTop,
         };
 
@@ -130,6 +133,7 @@ namespace BreakOut08.Editor
                 Wall = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Concrete_Wall", new Color(0.52f, 0.5f, 0.47f), 0f, 0.1f),
                 Metal = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Metal_Dark", new Color(0.2f, 0.21f, 0.22f), 0.8f, 0.45f),
                 Glass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, "Glass", new Color(0.65f, 0.75f, 0.8f, 0.18f), 0.9f),
+                Lamp = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, "Lamp_Emissive", new Color(0.9f, 0.85f, 0.75f), new Color(2.2f, 1.9f, 1.5f)),
             };
         }
 
@@ -295,6 +299,27 @@ namespace BreakOut08.Editor
             {
                 BlockoutGeometry.Box(rails, "Rail_Middle", new Vector3(-half, midRailY, -railDepth), new Vector3(half, midRailY + railHeight, railDepth), materials.Metal, false);
             }
+        }
+
+        /// <summary>A fixture against the ceiling of its cell with a point light below it. Pivot at the cell centre, floor level.</summary>
+        private static void BuildCeilingLamp(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float ceiling = config.WallHeight;
+            const float housingHalf = 0.3f;
+            const float panelHalf = 0.25f;
+            BlockoutGeometry.Box(root, "Housing", new Vector3(-housingHalf, ceiling - 0.1f, -housingHalf), new Vector3(housingHalf, ceiling, housingHalf), materials.Metal, false);
+            GameObject panel = BlockoutGeometry.Box(root, "Panel", new Vector3(-panelHalf, ceiling - 0.11f, -panelHalf), new Vector3(panelHalf, ceiling - 0.1f, panelHalf), materials.Lamp, false);
+            panel.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var lightObject = new GameObject("Light");
+            lightObject.transform.SetParent(root, false);
+            lightObject.transform.localPosition = new Vector3(0f, ceiling - 0.4f, 0f);
+            var lamp = lightObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.color = config.LampColor;
+            lamp.intensity = config.LampIntensity;
+            lamp.range = config.LampRange;
+            lamp.shadows = LightShadows.None;
         }
 
         private static void BuildWallCorner(Transform root, BuildingConfig config, KitMaterials materials)

@@ -48,6 +48,12 @@ namespace BreakOut08.Environment
         [Tooltip("Height of the invisible collider on railings, so the player cannot jump over them.")]
         [SerializeField, Min(1f)] private float railingBlockHeight = 2f;
 
+        [Header("Ceiling lamps")]
+        [SerializeField] private Color lampColor = new Color(1f, 0.88f, 0.72f);
+        [SerializeField, Min(0f)] private float lampIntensity = 4f;
+        [Tooltip("Keep this about room-sized: lamps cast no shadows, so a long range shines through walls.")]
+        [SerializeField, Min(1f)] private float lampRange = 8f;
+
         [Header("Floors")]
         [Tooltip("Floor layouts from bottom (B2) to top. Built by BreakOut08 > Build Building.")]
         [SerializeField] private List<FloorLayout> floors = new List<FloorLayout>();
@@ -74,6 +80,9 @@ namespace BreakOut08.Environment
         public float RailingHeight => railingHeight;
         public float RailingBlockHeight => railingBlockHeight;
         public IReadOnlyList<FloorLayout> Floors => floors;
+        public Color LampColor => lampColor;
+        public float LampIntensity => lampIntensity;
+        public float LampRange => lampRange;
 
         /// <summary>Wall height between the top of one slab and the underside of the next.</summary>
         public float WallHeight => floorHeight - slabThickness;
