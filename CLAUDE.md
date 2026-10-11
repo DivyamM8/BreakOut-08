@@ -87,7 +87,9 @@
 - **Side branches (confirmed):** each floor has optional dead-end rooms and side branches off the main route.
   - Some contain supplies; some contain nothing.
   - They exist to add exploration time.
-  - The main route itself is never deceptive or misleading.
+- **Stairs (changed 11 Oct 2026):** stairs are **not** stacked. The way up from each floor is at a different location, so finding it takes part of the floor's time.
+- **Dead-end stairs (changed 11 Oct 2026):** some stairs lead up to an enclosed pocket on the floor above and back down. Some pockets hold supplies, some are empty, and they can look exactly like the real way up. This deliberately reverses the earlier rule that the main route is never misleading. Apart from dead-end stairs, navigation stays readable.
+- **Pacing (11 Oct 2026):** each floor is sized for about **2–2.5 minutes** for a first-time player, so all eight floors take about 16–20 minutes. Slow or careless players fail. G4 and G6 may be shorter or longer than average.
 - ❓ Which keys, keycards, and switches appear on which floor has not been designed yet.
 
 ### 2.5 Player
@@ -211,7 +213,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 
 1. Exactly eight floors, in the order given in §2.3. The building is one physically connected structure.
 2. The G4 yard sits on a hillside plateau beside the upper levels.
-3. Optional side branches and dead-end rooms: some with supplies, some empty. The main route is never misleading.
+3. Optional side branches and dead-end rooms: some with supplies, some empty. Dead-end stairs are allowed and may look like the real way up (changed 11 Oct 2026, §2.4).
 4. The countdown is 20:00, starts once on leaving the B2 spawn room, and is controlled by one authoritative timer.
 5. The pause menu freezes everything, including the countdown. Nothing else pauses or resets it.
 6. Synchronized digital wall clocks on every floor communicate the countdown. There is no permanent timer HUD.
@@ -237,8 +239,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 21. **Keyboard and mouse only.** Gamepad, touch, joystick and XR bindings and control schemes were removed from the input actions (Phase 1). Controller support can be added later only if the developer asks.
 22. **No sliding on steep slopes.** The CharacterController refuses to walk up slopes over the 45° limit, but the player does not slide down them and can jump up them. The developer chose to keep this (Phase 1). **Level design consequence:** do not leave reachable steep surfaces (rubble, terrain, roof edges) the player must not climb; block them with walls or colliders instead.
 23. **One slab for floor and ceiling.** `Floor_Slab` is the floor of a storey, the ceiling of the storey below, and the roof above the top storey. There is no separate ceiling piece.
-24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** at the same grid position on every storey, entered from their local −Z edge. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
+24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** entered from their local −Z edge. **They are not stacked** (§2.4): a stair from floor N to N+1 is a `Stair_Core_Bottom` on floor N plus a `Stair_Core_Top` directly above it on floor N+1. `Stair_Core` (the stacked middle variant) is kept in the kit but is not currently used. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
 25. **Exterior windows have glass and prison bars.**
+26. **Pacing:** about 2–2.5 minutes per floor for a first-time player (§2.4). The countdown stays 20:00.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -276,14 +279,15 @@ Do not reintroduce any of these.
 - Complex multi-step puzzles.
 - Gas and gas-mask mechanics.
 - A dedicated stealth system.
-- **Misleading-path navigation**, or a mechanic requiring the player to discover one hidden correct route.
+- ~~Misleading-path navigation~~: **removed from the exclusions by the developer on 11 Oct 2026.** Dead-end stairs that look like the real way up are now allowed (§2.4). Other misleading-route mechanics stay excluded.
 - Multiple endings.
 
 ### 4.2 Ideas changed or rejected during planning
 
 | Rejected or obsolete | Replaced by |
 |---|---|
-| "Fake paths" as misleading routes | Honest side branches and dead-end rooms (§2.4) |
+| "Fake paths" as misleading routes | Honest side branches and dead-end rooms (§2.4). **Partly reinstated 11 Oct 2026:** dead-end stairs may look like the real way up. |
+| Stairs stacked at the same position on every floor | A different stair location per floor, plus dead-end stairs (§2.4) |
 | Ctrl for crouch | C |
 | A fixed floor footprint of about 50 × 30 m | No fixed footprint; size follows the layout |
 | A permanent countdown HUD | Wall clocks on every floor |
@@ -543,7 +547,7 @@ These are designs, not yet implemented.
 **Modular prison architecture:**
 - Grid-snapped architecture prefabs (Phase 2): `Floor_Slab`, `Wall_Solid`, `Wall_Door` (with frame), `Wall_Window`, `Wall_CellBars`, `Wall_CellBars_Open`, `Wall_Corner`, `Stair_Core_Bottom`, `Stair_Core`, `Stair_Core_Top`.
 - Built from simple geometry with colliders first; meshes can be swapped for better art later without changing the layouts.
-- **Stair cores sit at fixed grid positions shared by all floors**, so every floor connects vertically and expansion to eight floors needs no restructuring.
+- **Stairs are not stacked** (§2.4, §3 item 24). Each floor-to-floor stair is a `Stair_Core_Bottom` on the lower floor and a `Stair_Core_Top` at the same cells on the floor above. Dead-end stairs arrive in an enclosed pocket on the floor above.
 - The building lives in the single connected `Main` scene, one root per floor: `Building/Floor_B2`, `Floor_B1`, and so on.
 - Adding G3–G6 means adding `FloorLayout` assets and rebuilding. No architectural changes.
 
