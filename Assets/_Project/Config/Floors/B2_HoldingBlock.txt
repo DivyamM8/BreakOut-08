@@ -1,32 +1,50 @@
-// B2 - Holding Block (underground). Grid: 18 x 12 cells of 3 m. Top line = north.
+// B2 - Holding Block (underground). Grid: 28 x 20 cells of 3 m. Top line = north.
 // Cells:  ' ' nothing  . floor  P spawn  R weapon area  K clock  U stair up (2x2)  V stair from below (2x2)
-// Edges:  ' ' open  # wall  D doorway  E spawn exit (timer start)  W window  B cell bars  O open cell bars
-// Cell (x, z): x counts cells from the left (0-17), z from the bottom (0-11). Rebuild: BreakOut08 > Build Building.
+// Edges:  ' ' open  # wall  D doorway  E spawn exit (timer start)  W window  B cell bars  O open cell bars  G stair gate
+// Cell (x, z): x counts cells from the left (0-27), z from the bottom (0-19). Rebuild: BreakOut08 > Build Building.
 //
-// Main route: spawn -> E -> south cell block corridor -> checkpoint (north) -> east hall -> lobby -> stairwell (NE U).
-// Side branches: open cells, janitor closet, storage, west hall, north cell block, guard room, old stair (NW U, dead end).
-+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+
-#U U#. .#.#.#.#.#.#.#.#.#. .#. .#U U#
-+ + + + +B+O+B+B+B+B+O+B+ + + + + + +
-#U U#. .D. . . . . . . .D. .#. .#U U#
-+#+D+ + +B+B+B+ +B+O+B+B+ + + + +D+#+
-#. . . .#.#.#.#.#.#.#.#.#. .#. K . .#
-+ + + + +#+#+#+ +#+#+#+#+ + + + + + +
-#. . . .#     #.#       #. .#. . . .#
-+#+D+#+#+#+#+#+D+#+#+#+#+#+#+#+#+#+D+
-#. . .#. . . . . .#. . . . . . .#. .#
-+ + + + + + + + + + + + + + + + + + +
-#. . .D. . K . . .D. . . . K . .D. .#
-+ + + + + + + + + + + + + + + + + + +
-#. . .#. . . . . .#. . . . . . .#. .#
-+ + + +#+#+#+#+#+#+#+#+#+D+#+#+#+#+#+
-#. . .#               #. . .#        
-+#+#+#+ + + + + + + + + + + + + + + +
-                      #. K .#        
-+#+#+#+#+#+#+#+#+#+#+#+ + + +#+#+#+#+
-#R . .#.#.#.#.#.#.#.#.#. . .#.#.#.#.#
-+ + + +B+B+B+B+O+B+B+B+#+D+#+B+O+B+ +
-#R P .E. . . . . K . . . . . . . .D.#
-+ + + +B+B+O+B+B+B+B+O+B+B+B+O+B+B+ +
-#R . .#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#
-+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+
+// Main route (~123 m): spawn (SW) -> E -> south cell-block corridor -> checkpoint (north) -> east hall -> east corridor
+//   (north) -> stairwell (NE, gated U).
+// Side branches: open cells, closet (corridor east end), showers, armoury, storage, west hall, interrogation, office,
+//   mess, north cell block, locker room, infirmary, generator room, guard room, old stair (NW gated U: dead end, B1 pocket).
++#+#+#+#+#+#+ + + + + + + + + + + + + + +#+#+#+#+#+#+#+#+
+#U U#. . . .#                           #. . . .#. .#U U#
++ + + + + + +#+#+#+#+#+#+#+#+#+#+#+#+#+#+ + + + + + + + +
+#U U#. . . .#.#.#.#.#.#.#.#.#.#.#.#.#.#.#. . . .#. .#U U#
++#+G+ + + + + + + + + + + + + + + + + + + + + + + + +G+#+
+#. . . . . .#.#.#.#.#.#.#.#.#.#.#.#.#.#.#. . . .#. . . .#
++ + + + + + +B+B+B+B+O+B+B+B+B+B+B+O+B+B+ + + + + + + + +
+#. . . . . .#. . . . . . . . . . . . . .#. . . .#. K . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . . . . . . . . . . . .D. . . .#. . . .#
++ + + + + + +B+B+O+B+ + +B+B+B+O+B+B+B+B+#+#+#+#+ + + + +
+#. . . . . .#.#.#.#.#. .#.#.#.#.#.#.#.#.#. .#. .D. . . .#
++#+#+#+D+#+#+ + + + + + + + + + + + + + + + + + +#+#+#+#+
+#. . . . . .#.#.#.#.#. .#.#.#.#.#.#.#.#.#. .#. .#. . . .#
++ + + + + + +#+#+#+#+ + +#+#+#+#+#+#+#+#+ + + + + + + + +
+#. . . . . .D. . . .#. .#. . . . . . . .#. .D. .D. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . .#. .#. . . . . . . .#. .#. .#. . . .#
++#+#+#+#+#+D+#+#+#+#+D+D+#+#+#+#+D+#+#+#+#+#+ + +#+#+#+#+
+#. . . .#. . . . . . . . .#. . . . . . . . .#. K#. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . .#. . . . . . . . .#. . . . K . . . .#. .#. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . .D. . . . K . . . .D. . . . . . . . .D. .#. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . .#. . . . . . . . .#. . . . . . . . .#. .D. . . .#
++ + + + +#+#+#+#+D+#+#+#+#+#+#+#+D+#+#+D+#+#+ + + + + + +
+#. . . .#. . . . . . . . . .#. . . .#. . . .#. .#. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . .#. . . . . . . . . .#. K . .#. . . .#. .#. . . .#
++#+#+#+#+ + + + + + + + + + + + + + + + + + + + +#+#+#+#+
+        #. . . . . . . . . .#. . . .#. . . .#. .#. . . .#
++#+#+#+#+#+#+#+#+#+#+#+#+#+#+ + + + +#+#+#+#+#+#+ + + + +
+#R . . .#.#.#.#.#.#.#.#.#.#.#. . . .#.#.#.#.#   #. . . .#
++ + + + +B+B+B+B+B+O+B+B+B+B+#+D+#+#+B+B+O+B+#+#+ + + + +
+#R . . .E. . . . . . . . . . . . . . . . . . . .#. . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#R . P .#. . . . . . K . . . . . . . . . . . . .D. . . .#
++ + + + +B+B+O+B+B+B+B+B+O+B+B+B+B+B+B+O+B+B+B+B+ + + + +
+#R . . .#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#.#. . . .#
++#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+

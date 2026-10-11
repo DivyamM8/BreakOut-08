@@ -49,7 +49,7 @@ namespace BreakOut08.Editor
     ///   + + +B+        'K' wall-clock spot   'U' stair up (2 x 2)   'V' stair arriving from below (2 x 2)
     ///   #. .#.#      Edge characters (between cells):
     ///   +#+#+#+        ' ' open   '#' wall   'D' doorway   'E' spawn-room exit (timer start)
-    ///                  'W' window   'B' cell bars   'O' open cell bars
+    ///                  'W' window   'B' cell bars   'O' open cell bars   'G' stair gate (entrance of every 'U')
     ///                Corner characters (even column, even line) are ignored; '+' is the convention.
     /// </summary>
     internal static class FloorLayoutParser
@@ -69,14 +69,15 @@ namespace BreakOut08.Editor
         public const char Window = 'W';
         public const char BarsClosed = 'B';
         public const char BarsOpen = 'O';
+        public const char StairGate = 'G';
 
         private const string CellCharacters = " .PRKUV";
-        private const string EdgeCharacters = " #DEWBO";
+        private const string EdgeCharacters = " #DEWBOG";
         private const string CommentPrefix = "//";
 
         public static bool IsDoor(char edge)
         {
-            return edge == Door || edge == SpawnExit;
+            return edge == Door || edge == SpawnExit || edge == StairGate;
         }
 
         /// <summary>Parses layout text. Returns null and adds to <paramref name="errors"/> if it is invalid.</summary>

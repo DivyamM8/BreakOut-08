@@ -35,6 +35,8 @@ namespace BreakOut08.Environment
         [Tooltip("Centre-to-centre distance between bars. Keep the gap well below the player's width.")]
         [SerializeField, Min(0.08f)] private float barSpacing = 0.15f;
         [SerializeField, Min(0.01f)] private float barThickness = 0.04f;
+        [Tooltip("Opening of the barred gate in front of every stair up.")]
+        [SerializeField, Min(0.8f)] private float stairGateWidth = 1.2f;
 
         [Header("Stairs")]
         [Tooltip("Steps between two floors, split over two flights. Must be even.")]
@@ -65,6 +67,7 @@ namespace BreakOut08.Environment
         public float CellDoorWidth => cellDoorWidth;
         public float BarSpacing => barSpacing;
         public float BarThickness => barThickness;
+        public float StairGateWidth => stairGateWidth;
         public int StepsPerFloor => stepsPerFloor;
         public float StepRun => stepRun;
         public float StairThickness => stairThickness;
@@ -91,6 +94,7 @@ namespace BreakOut08.Environment
             windowWidth = Mathf.Min(windowWidth, cellSize - 2f * wallThickness);
             windowSillHeight = Mathf.Min(windowSillHeight, maxOpeningHeight - windowHeight);
             cellDoorWidth = Mathf.Min(cellDoorWidth, cellSize * 0.5f);
+            stairGateWidth = Mathf.Min(stairGateWidth, cellSize - 2f * wallThickness);
             barThickness = Mathf.Min(barThickness, barSpacing * 0.5f);
         }
     }

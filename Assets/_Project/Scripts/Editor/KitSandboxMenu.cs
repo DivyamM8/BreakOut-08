@@ -99,7 +99,7 @@ namespace BreakOut08.Editor
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
-            if (ArchitectureKitBuilder.LoadPiece(ArchitectureKitBuilder.StairCoreTop) == null)
+            if (!ArchitectureKitBuilder.IsKitComplete())
                 ArchitectureKitBuilder.BuildKit();
             BuildingConfig config = ArchitectureKitBuilder.GetOrCreateConfig();
 

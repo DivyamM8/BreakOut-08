@@ -34,3 +34,6 @@ MonoBehaviour:
   railingBlockHeight: 2
   floors:
   - {fileID: 11400000, guid: fc734a8fd00b4b1cbb74b8e991d055e0, type: 2}
+  - {fileID: 11400000, guid: ec18c55a3f4340d597987823404e6546, type: 2}
+  - {fileID: 11400000, guid: 7d25e0709dbc483297893e3cc3264271, type: 2}
+  - {fileID: 11400000, guid: 596b3b88aa8f4fe9bccc571db255ef73, type: 2}

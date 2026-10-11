@@ -31,6 +31,7 @@ namespace BreakOut08.Editor
         public const string WallCellBars = "Wall_CellBars";
         public const string WallCellBarsOpen = "Wall_CellBars_Open";
         public const string WallCorner = "Wall_Corner";
+        public const string WallStairGate = "Wall_StairGate";
         public const string StairCoreBottom = "Stair_Core_Bottom";
         public const string StairCore = "Stair_Core";
         public const string StairCoreTop = "Stair_Core_Top";
@@ -40,6 +41,8 @@ namespace BreakOut08.Editor
         private const float RailSize = 0.04f;
         private const float PostSize = 0.06f;
         private const float MaxRailingPostSpacing = 1.2f;
+        private const float BarRailHeight = 0.06f;
+        private const float BarMidRailY = 1f;
         private const float MaxComfortableStepRise = 0.3f;
 
         private enum StairVariant { Bottom, Middle, Top }
@@ -75,12 +78,30 @@ namespace BreakOut08.Editor
             SavePiece(WallCellBars, root => BuildCellBars(root, config, materials, false));
             SavePiece(WallCellBarsOpen, root => BuildCellBars(root, config, materials, true));
             SavePiece(WallCorner, root => BuildWallCorner(root, config, materials));
+            SavePiece(WallStairGate, root => BuildStairGate(root, config, materials));
             SavePiece(StairCoreBottom, root => BuildStairCore(root, config, materials, StairVariant.Bottom));
             SavePiece(StairCore, root => BuildStairCore(root, config, materials, StairVariant.Middle));
             SavePiece(StairCoreTop, root => BuildStairCore(root, config, materials, StairVariant.Top));
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"[ArchitectureKit] Built 10 kit prefabs in {PrefabFolder}");
+            Debug.Log($"[ArchitectureKit] Built {AllPieces.Length} kit prefabs in {PrefabFolder}");
+        }
+
+        private static readonly string[] AllPieces =
+        {
+            FloorSlab, WallSolid, WallDoor, WallWindow, WallCellBars, WallCellBarsOpen, WallCorner, WallStairGate,
+            StairCoreBottom, StairCore, StairCoreTop,
+        };
+
+        /// <summary>True when every kit prefab exists (false after a new piece is added until the kit is rebuilt).</summary>
+        public static bool IsKitComplete()
+        {
+            foreach (string pieceName in AllPieces)
+            {
+                if (LoadPiece(pieceName) == null)
+                    return false;
+            }
+            return true;
         }
 
         public static GameObject LoadPiece(string pieceName)
@@ -188,17 +209,61 @@ namespace BreakOut08.Editor
 
         private static void BuildCellBars(Transform root, BuildingConfig config, KitMaterials materials, bool doorOpen)
         {
-            float half = config.CellSize * 0.5f;
-            float height = config.WallHeight;
-            float doorHeight = config.DoorHeight;
-            float doorCentre = config.CellSize * 0.25f;
-            float doorMin = doorCentre - config.CellDoorWidth * 0.5f;
-            float doorMax = doorCentre + config.CellDoorWidth * 0.5f;
+            BuildBarWall(root, config, materials, config.CellSize * 0.25f, config.CellDoorWidth, doorOpen);
+        }
+
+        /// <summary>
+        /// Barred stair gate: a bar wall with an opening in the middle and a gate leaf hinged on its left post.
+        /// The leaf ("Gate") is built swung open (rotated -90 degrees); rotation 0 closes it. The lock comes in a later phase.
+        /// </summary>
+        private static void BuildStairGate(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float width = config.StairGateWidth;
+            float doorMin = -width * 0.5f;
+            BuildBarWall(root, config, materials, 0f, width, true);
+
             float halfBar = config.BarThickness * 0.5f;
             float halfStile = PostSize * 0.5f;
             float railDepth = halfStile + OverlapInset;
-            const float railHeight = 0.06f;
-            const float midRailY = 1f;
+            float leafStart = halfStile + OverlapInset;
+            float leafEnd = width - halfStile - OverlapInset;
+            float leafTop = config.DoorHeight - 0.02f;
+            const float leafBottom = 0.02f;
+
+            Transform gate = BlockoutGeometry.Group(root, "Gate");
+            gate.localPosition = new Vector3(doorMin, 0f, 0f);
+            gate.localRotation = Quaternion.Euler(0f, -90f, 0f);
+
+            BlockoutGeometry.Box(gate, "Stile_Hinge", new Vector3(leafStart, leafBottom, -halfStile), new Vector3(leafStart + PostSize, leafTop, halfStile), materials.Metal);
+            BlockoutGeometry.Box(gate, "Stile_Latch", new Vector3(leafEnd - PostSize, leafBottom, -halfStile), new Vector3(leafEnd, leafTop, halfStile), materials.Metal);
+            BlockoutGeometry.Box(gate, "Rail_Bottom", new Vector3(leafStart + PostSize, leafBottom, -railDepth), new Vector3(leafEnd - PostSize, leafBottom + BarRailHeight, railDepth), materials.Metal, false);
+            BlockoutGeometry.Box(gate, "Rail_Middle", new Vector3(leafStart + PostSize, BarMidRailY, -railDepth), new Vector3(leafEnd - PostSize, BarMidRailY + BarRailHeight, railDepth), materials.Metal, false);
+            BlockoutGeometry.Box(gate, "Rail_Top", new Vector3(leafStart + PostSize, leafTop - BarRailHeight, -railDepth), new Vector3(leafEnd - PostSize, leafTop, railDepth), materials.Metal, false);
+            BlockoutGeometry.Box(gate, "Lock", new Vector3(leafEnd - PostSize - 0.04f, BarMidRailY - 0.08f, -0.06f), new Vector3(leafEnd, BarMidRailY + 0.1f, 0.06f), materials.Metal, false);
+
+            float innerStart = leafStart + PostSize;
+            float innerWidth = leafEnd - PostSize - innerStart;
+            int leafBars = Mathf.Max(1, Mathf.FloorToInt(innerWidth / config.BarSpacing));
+            for (int i = 1; i <= leafBars; i++)
+            {
+                float x = innerStart + innerWidth * i / (leafBars + 1);
+                BlockoutGeometry.Box(gate, $"Bar_{i:00}", new Vector3(x - halfBar, leafBottom, -halfBar), new Vector3(x + halfBar, leafTop, halfBar), materials.Metal);
+            }
+        }
+
+        /// <summary>A full-width wall of vertical bars with a door opening between two stiles.</summary>
+        private static void BuildBarWall(Transform root, BuildingConfig config, KitMaterials materials, float doorCentre, float doorWidth, bool doorOpen)
+        {
+            float half = config.CellSize * 0.5f;
+            float height = config.WallHeight;
+            float doorHeight = config.DoorHeight;
+            float doorMin = doorCentre - doorWidth * 0.5f;
+            float doorMax = doorCentre + doorWidth * 0.5f;
+            float halfBar = config.BarThickness * 0.5f;
+            float halfStile = PostSize * 0.5f;
+            float railDepth = halfStile + OverlapInset;
+            const float railHeight = BarRailHeight;
+            const float midRailY = BarMidRailY;
 
             // Vertical bars block the player; an open door leaves bars only above the door head.
             Transform bars = BlockoutGeometry.Group(root, "Bars");
@@ -258,12 +323,12 @@ namespace BreakOut08.Editor
 
             if (variant == StairVariant.Top)
             {
-                // No stairs up: cover the stairwell except where the flight from below arrives, and rail its open edges.
-                BlockoutGeometry.Box(root, "Floor_Left", new Vector3(0f, -slab, landingEnd), new Vector3(centreWallMin, 0f, size), materials.Floor);
-                BlockoutGeometry.Box(root, "Floor_Back", new Vector3(centreWallMin, -slab, flightEnd), new Vector3(size, 0f, size), materials.Floor);
+                // No stairs up. Only the floor landing is covered: a slab over the flights or the mid landing below
+                // would leave less headroom than a standing player needs. The open stairwell is railed off, except
+                // where the flight from below arrives (right half of the landing edge).
+                float landingRailZ = landingEnd - PostSize;
+                Railing(root, "Railing_Landing", new Vector3(halfThickness + PostSize, 0f, landingRailZ), new Vector3(cell - 0.15f, 0f, landingRailZ), config, materials.Metal);
                 Railing(root, "Railing_Side", new Vector3(cell, 0f, landingEnd), new Vector3(cell, 0f, flightEnd), config, materials.Metal);
-                float backZ = flightEnd + PostSize;
-                Railing(root, "Railing_Back", new Vector3(cell + 0.15f, 0f, backZ), new Vector3(size - halfThickness - PostSize, 0f, backZ), config, materials.Metal);
                 return;
             }
 

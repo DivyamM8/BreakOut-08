@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 3 closed** (B2 built into `Main` and play-tested). Next: Phase 4 plan (B1, G1, G2).
+> **Last updated:** 11 October 2026, **Phase 4 closed** (B2, B1, G1, G2 built into `Main` and play-tested). Next: Phase 5 plan (exterior: island, ocean, night).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -239,7 +239,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 21. **Keyboard and mouse only.** Gamepad, touch, joystick and XR bindings and control schemes were removed from the input actions (Phase 1). Controller support can be added later only if the developer asks.
 22. **No sliding on steep slopes.** The CharacterController refuses to walk up slopes over the 45° limit, but the player does not slide down them and can jump up them. The developer chose to keep this (Phase 1). **Level design consequence:** do not leave reachable steep surfaces (rubble, terrain, roof edges) the player must not climb; block them with walls or colliders instead.
 23. **One slab for floor and ceiling.** `Floor_Slab` is the floor of a storey, the ceiling of the storey below, and the roof above the top storey. There is no separate ceiling piece.
-24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** entered from their local −Z edge. **They are not stacked** (§2.4): a stair from floor N to N+1 is a `Stair_Core_Bottom` on floor N plus a `Stair_Core_Top` directly above it on floor N+1. `Stair_Core` (the stacked middle variant) is kept in the kit but is not currently used. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
+24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** entered from their local −Z edge. **They are not stacked** (§2.4): a stair from floor N to N+1 is a `Stair_Core_Bottom` on floor N plus a `Stair_Core_Top` directly above it on floor N+1. `Stair_Core` (the stacked middle variant) is kept in the kit but is not currently used. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey, or the arrival of a non-stacked stair; no flight up; only the floor landing is covered and the open stairwell is railed, because a slab above the mid landing leaves only 1.7 m of headroom; fixed in Phase 4).
 25. **Exterior windows have glass and prison bars.**
 26. **Pacing:** about 2–2.5 minutes per floor for a first-time player (§2.4). The countdown stays 20:00.
 27. **Shared floor grid:** all floors use the same grid so stair positions line up by coordinate. Was 18 × 12 cells in Phase 3; **enlarged to 28 × 20 cells (84 × 60 m) in Phase 4** (11 Oct 2026) for wide corridors and bigger rooms.
@@ -529,6 +529,33 @@ Tests (11 Oct 2026):
 
 **Pacing baseline (B2, no enemies, walking, developer stopwatch):** spawn exit → real stairs **≈ 25 s** knowing the route; full exploration **≈ 1 min 10 s**. A first-time player will land between these. Reaching the 2–2.5 min target depends on enemies, doors and keys in later phases. If B2 still feels short then, enlarge it or lengthen the route. Recheck after the enemy phase.
 
+### 7.6 Phase 4 (floors B1, G1, G2; revised B2) ✅ closed
+Approved plan (revised twice by the developer): 28 × 20 grid, corridors ≥ 2 cells, rooms mostly ≥ 3 × 3 cells, stairs at a new position on every floor, dead-end stairs into sealed pockets, a barred gate (open for now) in front of every stair up, windows on G1/G2.
+
+Stairs (grid corner of each 2 × 2 block; entry side in brackets):
+
+| Floor | Arrives from below | Real way up | Dead-end stair up | Sealed pocket |
+|---|---|---|---|---|
+| B2 | (spawn) | (26, 18) [S] | (0, 18) [S] | — |
+| B1 | (26, 18) [S] | (0, 2) [E] | (26, 2) [W] | (0, 18), supplies |
+| G1 | (0, 2) [E] | (13, 18) [S] | (0, 9) [E] | (26, 2), empty |
+| G2 | (13, 18) [S] | (26, 0) [W], ends at the ceiling until G3 | none yet | (0, 9), supplies |
+
+Created or modified so far:
+- `Config/Floors/B2_HoldingBlock.txt` redrawn on 28 × 20; new `B1_ContaminationWard.txt`, `G1_SecurityWing.txt`, `G2_CellBlockEast.txt` and `B1.asset` (underground), `G1.asset`, `G2.asset`. `BuildingConfig.asset` lists B2, B1, G1, G2. Each file's header describes its main route and side branches.
+- The layouts were generated from room maps with a throwaway script that also simulated walking them (not part of the project). Results: every room reachable except closed prison cells and the sealed pockets; pockets have no exit except their stair; main route to the real stairs ≈ 123 m (B2), 138 m (B1), 135 m (G1), 129 m (G2). Windows only face the true outside, never next to stair blocks.
+- `BuildingConfig.cs`: `stairGateWidth` (1.2 m).
+- `ArchitectureKitBuilder.cs`: new piece `Wall_StairGate` (bar wall with a 1.2 m opening and a hinged leaf `Gate`, built swung open at −90°, rotation 0 = closed, with a lock box); cell bars and gate share `BuildBarWall`; `IsKitComplete()` so the builders rebuild the kit when a piece is missing.
+- `FloorLayoutParser.cs` / `BuildingBuilder.cs`: `G` edge character → `Wall_StairGate`; counts as a doorway for stair orientation; every `U` entrance must be `G`.
+
+Play-test 1 (developer, 11 Oct 2026): corridors, rooms, stairs and windows good. **Bug found:** a standing player had to crouch halfway up every stair. Cause: `Stair_Core_Top` covered the stairwell with slabs at the upper floor level; the slab over the mid landing (2.0 m) has its underside at 3.7 m, leaving 1.7 m for a 1.8 m player. The bug also existed in `Sandbox_Kit`'s top storey since Phase 2 but was not noticed. **Fix:** `Stair_Core_Top` now covers only the floor landing strip and rails the open stairwell (landing edge on the left half, centre wall); the right half of the landing edge stays open where the flight from below arrives.
+
+Timing: the developer chose **not to record per-floor timing yet**; floors feel right in size while empty, and timing will be measured once obstacles, challenges and enemies exist.
+
+Play-test 2 after the fix (developer, 11 Oct 2026): all stairs climbed standing with no head bumps; railings block walking and jumping; dead-end stairs lead into their sealed pockets and back.
+
+Evidence (Editor.log): kit rebuilt with 11 prefabs; three four-floor builds all logged signature `63E2B573` (5369 pieces and markers); only warning: G2's stair ends at the ceiling (expected until G3); no compile errors. The kit rebuild also regenerated `Stair_Core.prefab` and `Stair_Core_Bottom.prefab` (same geometry, new internal IDs).
+
 ---
 
 ## 8. Current project state
@@ -540,16 +567,16 @@ Tests (11 Oct 2026):
   - `Assets/_Project/Input/InputSystem_Actions.inputactions` (configured in Phase 1, §7.3). **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
 
 - Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
-- Phase 3: `Main.unity` contains `Building/Floor_B2` (generated from `Config/Floors/B2_HoldingBlock.txt`) and `Level/Player`. The template Main Camera is gone; flat ambient light is temporary.
+- Phases 3–4: `Main.unity` contains `Building/Floor_B2`, `Floor_B1`, `Floor_G1`, `Floor_G2` (generated from `Config/Floors/*.txt`, 28 × 20 cells, 84 × 60 m; B2 floor at y = 0, G2 floor at y = 12) and `Level/Player` (at the B2 spawn). The template Main Camera is gone; flat ambient light is temporary.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- Only B2 is built. No B1/G1/G2 layouts, terrain, ocean, or sky setup.
+- Floors G3–G6 not built. No terrain, ocean, or sky setup.
 - No timer, clocks, UI, or Game Over screen.
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Present the Phase 4 plan** (B1, G1, G2 layouts: stairs at new positions, B1 pocket for the B2 old stair, windows on G1/G2) for approval.
+1. **Present the Phase 5 plan** (exterior: island terrain stepped for the G4 plateau, ocean, night sky and moonlight, building set into the terrain) for approval.
 
 ---
 
@@ -578,8 +605,8 @@ These are designs, not yet implemented.
 - `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
   - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
   - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall-clock spot, `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
-  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars. Corners (`+`) are ignored; posts are automatic.
-  - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
+  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4). Corners (`+`) are ignored; posts are automatic.
+  - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` entrance is a `G` gate (§3 item 32); every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
   - The legend can grow in later phases (locked doors, supply spots, lights).
 
 **Modular prison architecture:**

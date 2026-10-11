@@ -99,7 +99,7 @@ namespace BreakOut08.Editor
                 return;
             }
 
-            if (ArchitectureKitBuilder.LoadPiece(ArchitectureKitBuilder.StairCoreTop) == null)
+            if (!ArchitectureKitBuilder.IsKitComplete())
                 ArchitectureKitBuilder.BuildKit();
 
             Transform building = GetOrCreateRoot(scene, BuildingRootName);
@@ -277,9 +277,15 @@ namespace BreakOut08.Editor
                 {
                     if (!up.Entry.HasValue)
                     {
-                        errors.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) needs a doorway on one side.");
+                        errors.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) needs a 'G' gate on one side.");
                         continue;
                     }
+                    GetBlockSideEdges(plans[i].Grid, up.Min, up.Entry.Value, out char first, out char second);
+                    bool gated = (first == FloorLayoutParser.StairGate || second == FloorLayoutParser.StairGate)
+                                 && first != FloorLayoutParser.Door && first != FloorLayoutParser.SpawnExit
+                                 && second != FloorLayoutParser.Door && second != FloorLayoutParser.SpawnExit;
+                    if (!gated)
+                        errors.Add($"{id}: the entrance of the stair up at ({up.Min.x}, {up.Min.y}) must be a 'G' gate, not a doorway.");
                     if (i == plans.Count - 1)
                     {
                         warnings.Add($"{id}: the stair up at ({up.Min.x}, {up.Min.y}) ends at the ceiling until the floor above is added.");
@@ -557,6 +563,8 @@ namespace BreakOut08.Editor
                     return ArchitectureKitBuilder.WallCellBars;
                 case FloorLayoutParser.BarsOpen:
                     return ArchitectureKitBuilder.WallCellBarsOpen;
+                case FloorLayoutParser.StairGate:
+                    return ArchitectureKitBuilder.WallStairGate;
                 default:
                     return ArchitectureKitBuilder.WallSolid;
             }
