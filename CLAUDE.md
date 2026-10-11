@@ -1,0 +1,604 @@
+# BREAKOUT: 08 — Project Handover (CLAUDE.md)
+
+> **Purpose:** This is the authoritative project reference for BREAKOUT: 08. It replaces the earlier planning conversation. Read it fully at the start of every Claude Code session before inspecting or changing the project.
+>
+> **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
+>
+> **Last updated:** 11 October 2026, Phase 0 closing (package cleanup resolved by Unity with 0 compile errors; GPU Resident Drawer disabled in `PC_RPAsset`).
+>
+> **Status labels used in this document:**
+> - ✅ **Verified**: confirmed by command output or file inspection.
+> - 🟡 **Unverified**: done or claimed, but not yet confirmed.
+> - 🔵 **Working assumption**: proposed during planning and not objected to. Use it, but it can still be changed.
+> - ❓ **Unresolved**: needs a decision from the developer. Do not guess.
+
+---
+
+## 1. Project identity and vision
+
+| Item | Value |
+|---|---|
+| Title | **BREAKOUT: 08** |
+| Genre | First-person action / survival / escape |
+| Mode | Single-player, first-person only |
+| Platform | Windows PC (developed on Fedora Linux) |
+| Engine | Unity 6.6 (`6000.6.4f1`), Universal Render Pipeline (URP) |
+| Language | C# |
+| Visual target | Dark, semi-realistic, atmospheric indie game. Not AAA fidelity. |
+| Setting | Fictional prison on an isolated island, inspired by Alcatraz |
+| Time of day | Night, full moon, kept dark |
+
+**Target playtime:** about 20–25 minutes in total.
+- **20 minutes** is the hard countdown for reaching extraction.
+- Up to about **5 minutes** is flexible, untimed time in the spawn room for weapon selection, before the countdown starts.
+
+**Intended experience:** a tense escape against a single global countdown. The player climbs through a physically connected prison, from the underground holding block to a rooftop helicopter. Combat comes from the interaction between enemy types and the spaces they occupy. The story is told mainly through the environment.
+
+**Developer context:** the developer is learning game development. Explain essential manual Unity steps precisely, automate repetitive work, and do not introduce professional-scale systems the game does not need.
+
+---
+
+## 2. Complete game design
+
+### 2.1 Story
+- The government is developing a biological weapon and is using imprisoned criminals as test subjects for experimental chemicals and biological agents.
+- An experiment goes wrong, and the biological hazard spreads through the prison.
+- The protagonist is an ordinary human prisoner who survives the initial incident in the underground section.
+- Police-installed bombs are already positioned throughout the prison. The bombing countdown activates when the protagonist leaves the starting room.
+- If he is still inside when the bombs detonate, he dies. If he escapes in time, the prison is then destroyed.
+- Keep the story simple. Tell it through environmental details: abandoned security posts, barricades, contamination, and evidence of failed containment.
+
+❓ The story paragraph in the original brief was garbled in transit. The wording above is the reconstructed meaning and has not been explicitly confirmed by the developer.
+
+### 2.2 Island and prison
+- Alcatraz Island is the architectural inspiration. It is not a requirement to reproduce the real island exactly.
+- The environment includes:
+  - An island with a rocky coastline, surrounded by ocean.
+  - Terrain connecting the coastline to the prison.
+  - One large, physically connected prison building. It must never feel like eight disconnected arenas.
+- Interior spaces include:
+  - Cells and cell blocks, corridors, intersections, and rooms.
+  - Security checkpoints and security rooms.
+  - Medical and quarantine rooms.
+  - Doors, door frames, and locked-door openings.
+  - Staircases and floor transitions.
+  - An outdoor yard with watchtowers, administration spaces, and a rooftop extraction area.
+- **G4 yard placement (confirmed):** the island terrain rises in steps, and the G4 outdoor yard sits on a hillside plateau beside the building's upper levels. This keeps the building physically connected. The terrain and building shell must be designed with this in mind from the first evaluation onward.
+
+### 2.3 Eight-floor structure (exactly eight levels)
+
+| # | ID | Name | Type | In first evaluation |
+|---|---|---|---|---|
+| 1 | B2 | Holding Block (contains the spawn room) | Underground | Yes |
+| 2 | B1 | Contamination Ward | Underground | Yes |
+| 3 | G1 | Main Security Wing | Above ground | Yes |
+| 4 | G2 | Cell Block East | Above ground | Yes |
+| 5 | G3 | Medical & Quarantine | Above ground | No |
+| 6 | G4 | Outdoor Yard & Watchtowers | Above ground, outdoor (hillside plateau) | No |
+| 7 | G5 | Administration Block | Above ground | No |
+| 8 | G6 | Rooftop & Final Extraction | Roof | No |
+
+### 2.4 Progression and navigation
+- Progression is upward, from B2 to G6.
+- Navigation must be straightforward and readable. Guide the player with:
+  - Level layout and doors.
+  - Keys, keycards, and simple switches.
+  - Basic objectives.
+- **Side branches (confirmed):** each floor has optional dead-end rooms and side branches off the main route.
+  - Some contain supplies; some contain nothing.
+  - They exist to add exploration time.
+  - The main route itself is never deceptive or misleading.
+- ❓ Which keys, keycards, and switches appear on which floor has not been designed yet.
+
+### 2.5 Player
+- First-person movement:
+  - WASD movement and mouse look.
+  - Sprint, crouch, and jump.
+  - Full collision with the environment.
+- The player starts in a designated spawn room on B2.
+
+**Controls (current):**
+
+| Key | Action |
+|---|---|
+| W A S D | Move |
+| Mouse | Look |
+| Space | Jump |
+| **C** | Crouch (changed from Ctrl) |
+| Shift | Sprint |
+| Left mouse | Shoot |
+| Right mouse | Aim |
+| R | Reload |
+| Q / scroll wheel | Switch between available weapons |
+| E | Interact |
+| **H** 🔵 | Use medkit |
+| Tab | Inventory |
+| Esc | Pause |
+
+Ctrl is currently unassigned.
+
+### 2.6 Weapons
+- Weapon selection happens **inside the B2 spawn room**, with **no time limit**.
+- The player selects **one primary weapon** for the whole run: assault rifle (AR), submachine gun (SMG), or shotgun.
+- A **pistol** is always available.
+- No weapon replacement, attachments, or upgrades.
+- The B2 spawn room layout must reserve space for weapon selection.
+
+❓ The form of weapon selection is not designed (e.g. weapon lockers or racks). Do not design it without asking.
+
+### 2.7 Health and healing
+- Maximum health: **100 HP**. No passive regeneration.
+- One medkit type only. Each medkit restores **25 HP**.
+- Supplies (medkits and ammunition) are found mainly in side rooms.
+
+### 2.8 Global countdown
+- Starts at **20:00** the moment the player exits the B2 spawn room. It starts only once.
+- It runs continuously across all floors. It does **not** reset, pause, or change on floor transitions, checkpoints, or respawn.
+- **The pause menu (Esc) freezes everything, including the countdown.**
+- There is **one authoritative timer system**.
+- The countdown is shown on **synchronized digital wall clocks on every floor**, not on a permanent HUD.
+  - Before the countdown starts, the clocks show 20:00.
+  - 🔵 About 3–6 clocks per floor, placed at stair landings and main rooms.
+- Reaching zero before escaping is **always a final death**: Game Over, regardless of remaining respawns.
+
+### 2.9 Death, respawn, and checkpoints
+- **Exactly one respawn** per run. The first death uses it; the second death is Game Over.
+- Checkpoints are mainly tied to entering a new floor.
+- Respawning restores health only. Spent ammunition, used medkits, and elapsed time are **not** restored.
+- Countdown expiry never uses the respawn. It is always final.
+
+### 2.10 Enemies (seven standard types, introduced progressively)
+
+| # | Enemy | Defined role |
+|---|---|---|
+| 1 | Prison Guard | Basic human ranged patroller |
+| 2 | Infected Prisoner | Fast, erratic biological melee enemy |
+| 3 | Riot Officer | Armored human enemy; creates pressure in corridors and checkpoints |
+| 4 | Mutant Crawler | Low-profile biological ambush enemy; strongest in ducts, blind corners, and narrow spaces |
+| 5 | Bloated Mutant | Slow, heavy-hitting; can burst on death |
+| 6 | Tactical Squad Member | Human enemy; benefits from open spaces and long sightlines |
+| 7 | Feral Horror | Fast, hard-hitting biological apex threat |
+
+**Design principle: enemy and environment together.** Encounters are built around how each enemy type plays in its space:
+- Human ranged enemies pressure the player from a distance while biological enemies close in.
+- Contaminated rooms make biological enemies more dangerous.
+- Narrow spaces favor close-range weapons; open spaces favor longer-range weapons.
+
+Keep this practical. No complex AI, scripted-encounter frameworks, or extra mechanics.
+
+❓ **Not yet defined:**
+- Which enemy types appear on which floors, and in what order they are introduced.
+- Specific major encounters.
+- Enemy statistics.
+- The Tactical Squad Member's description beyond "human enemy" (the original brief is incomplete there).
+
+### 2.11 Extraction and ending
+- A helicopter extraction on the rooftop (G6).
+- Escape before 0:00, and the prison is destroyed afterward. Fail, and the player dies in the detonation.
+- There is **one ending only**.
+- ❓ The details of the extraction sequence (trigger, presentation, any final encounter) are not designed.
+
+### 2.12 Interface
+- **Planned HUD:**
+  - Health.
+  - Current weapon ammunition.
+  - Key and keycard information.
+  - Interaction prompts.
+- No permanent countdown on the HUD; the wall clocks show it.
+- **Game Over screen:** must be visually polished.
+  - 🔵 It fades in with a red/desaturation post-processing effect.
+  - 🔵 It offers **Restart** (reloads the run) and **Quit**.
+- A main menu comes in a later phase.
+- ❓ The contents of the Tab inventory screen are not designed. Complex inventory systems are excluded.
+
+### 2.13 Visual and audio direction
+- **Visual:**
+  - Clear level composition and readable enemy silhouettes.
+  - Dark, atmospheric lighting with restrained emergency lighting.
+  - Basic contamination effects and convincing materials.
+- **Audio:**
+  - Weapons and impacts, footsteps, enemy sounds.
+  - Doors and alarms, environmental ambience.
+  - Cues for major encounters.
+  - Basic music and occasional jump-scare sounds.
+- 🔵 No audio is required for the first evaluation.
+
+---
+
+## 3. Confirmed design decisions
+
+These were explicitly agreed. Do not change them without the developer's approval.
+
+1. Exactly eight floors, in the order given in §2.3. The building is one physically connected structure.
+2. The G4 yard sits on a hillside plateau beside the upper levels.
+3. Optional side branches and dead-end rooms: some with supplies, some empty. The main route is never misleading.
+4. The countdown is 20:00, starts once on leaving the B2 spawn room, and is controlled by one authoritative timer.
+5. The pause menu freezes everything, including the countdown. Nothing else pauses or resets it.
+6. Synchronized digital wall clocks on every floor communicate the countdown. There is no permanent timer HUD.
+7. Countdown expiry is always a final Game Over, regardless of respawns.
+8. One respawn per run. The second death is Game Over. Respawn restores health only.
+9. Weapon selection happens inside the B2 spawn room with no time limit. The timer starts when the player leaves the room.
+10. 20–25 minute total playtime: a 20-minute extraction limit plus about 5 flexible minutes for weapon selection.
+11. One primary weapon (AR, SMG, or shotgun) plus a pistol. No swaps, attachments, or upgrades.
+12. 100 HP maximum, one medkit type restoring 25 HP, no regeneration.
+13. Crouch is **C**.
+14. **First evaluation, seeing the island:** windows on G1/G2 that look out to the ocean, plus a debug free-fly camera.
+15. The main menu is deferred to a later phase.
+16. **Assets policy:**
+    - Use good premade assets (e.g. from the Asset Store) when a suitable one exists.
+    - Build custom only when nothing suitable exists and the item is important or unique.
+    - The developer acquires and imports Asset Store assets manually.
+17. Testing:
+    - The first evaluation is run and demonstrated in the Unity Editor on Fedora.
+    - Windows builds are tested on the developer's separate Windows laptop.
+18. Development proceeds in explicit, approved phases. Never implement a future phase without authorization.
+19. **GPU Resident Drawer is disabled** in `PC_RPAsset` (`m_GPUResidentDrawerMode: 0`; `Mobile_RPAsset` already had it off). It is not supported on Fedora/Vulkan and logged a "raw buffer path" warning; disabling it keeps the Console clean and makes the Editor and Windows builds render the same way. Do not re-enable it without the developer's approval (11 Oct 2026).
+
+**Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
+
+| Assumption | Value |
+|---|---|
+| Units | 1 Unity unit = 1 m |
+| Building grid cell | 3 m |
+| Floor-to-floor height | 4 m |
+| Player height (standing / crouched) | 1.8 m / 1.0 m |
+| Speeds (walk / sprint / crouch) | 4 / 6.5 / 2 m/s |
+| Jump height | about 1 m |
+| Field of view | 75° |
+| Mouse sensitivity | Adjustable |
+| Floor size | No fixed footprint; each floor is as large as its layout needs, tuned after playtesting |
+| Medkit key | H |
+| Exterior in prototype | Not walkable; seen only through windows and with the debug camera |
+| Debug tools | Free-fly camera on F1, and a short-timer option for testing Game Over. Development builds only, removed from release builds. |
+| Performance target | 60 fps at 1080p on the development laptop; textures no larger than 2K; medium shadows |
+| Game Over actions | Restart and Quit |
+
+---
+
+## 4. Rejected ideas and exclusions
+
+Do not reintroduce any of these.
+
+### 4.1 Explicit exclusions from the game brief
+- Multiplayer.
+- Procedural generation of the gameplay world. Procedural or scripted *construction tools* used during development are allowed.
+- Open-world traversal.
+- Crafting and skill trees.
+- Advanced or learning-based AI.
+- Weapon attachments and upgrades.
+- Complex inventory systems.
+- Complex multi-step puzzles.
+- Gas and gas-mask mechanics.
+- A dedicated stealth system.
+- **Misleading-path navigation**, or a mechanic requiring the player to discover one hidden correct route.
+- Multiple endings.
+
+### 4.2 Ideas changed or rejected during planning
+
+| Rejected or obsolete | Replaced by |
+|---|---|
+| "Fake paths" as misleading routes | Honest side branches and dead-end rooms (§2.4) |
+| Ctrl for crouch | C |
+| A fixed floor footprint of about 50 × 30 m | No fixed footprint; size follows the layout |
+| A permanent countdown HUD | Wall clocks on every floor |
+| Countdown expiry consuming the respawn | Expiry is always final |
+| A walkable exterior balcony on G2 for the evaluation | Windows plus a debug camera |
+| A main menu in the first evaluation | Deferred to a later phase |
+| Moving `Assets/Settings` (URP assets) into `_Project` | Left in place to avoid breaking references |
+| IL2CPP Windows builds | Mono only; IL2CPP for Windows cannot be built from Linux |
+| Unity Version Control (Plastic) | Git with Git LFS |
+| JetBrains Rider integration | VS Code |
+| Visual Scripting | C# only |
+| Timeline package | Removed for now; may return only if the extraction needs a cutscene |
+| Ubuntu-specific setup commands | Fedora (`dnf`) |
+| Creating sandbox scenes in Phase 0 | Each sandbox scene is created in the phase that needs it |
+
+---
+
+## 5. Development plan
+
+### 5.1 Workflow rules
+- Work in explicit phases. Each phase has:
+  - A defined objective and a limited scope.
+  - Specific deliverables and a clear definition of done.
+  - A testing procedure.
+  - A closing report listing changed files, remaining issues, and required manual actions.
+- Present each phase's plan and get the developer's approval before implementing it.
+- Commit to Git at the end of each verified phase, and before any major change.
+
+### 5.2 First evaluation requirements
+1. A visible island with surrounding ocean, at night under a full moon, kept dark.
+2. A prison building on the island.
+3. Four connected, explorable floors: B2, B1, G1, G2.
+4. Reusable architecture and environment components.
+5. A working first-person player controller.
+6. Collision that lets the player navigate correctly.
+7. A 20-minute countdown that starts on leaving the B2 spawn room.
+8. A failure state when the countdown expires, with a visually polished Game Over screen.
+9. A stable project that can be demonstrated in Unity.
+
+Weapons, enemies, floors G3–G6, advanced interface systems, and extraction come in later phases.
+
+### 5.3 Phases to the first evaluation
+
+| Phase | Objective | Key deliverables | Done when |
+|---|---|---|---|
+| **0. Setup** | A verified foundation | Project, folders, assemblies, Git, package cleanup | No Console errors, settings verified, clean commit (see §7) |
+| **1. Player** | A controller that feels right | Input reader, first-person controller, player prefab, `Sandbox_Player` test scene | All movement works; no clipping through walls; crouch cannot stand up into a ceiling |
+| **2. Modular kit** | Reusable architecture pieces | `BuildingConfig`, architecture prefabs, base materials | Pieces snap together; the player passes doorways and stairs without snagging |
+| **3. Builder + B2** | Automated construction and the first floor | `FloorLayout` format, `BuildingBuilder` editor tool, B2 with spawn room and reserved weapon-selection area | B2 rebuilds identically every time; hand-placed objects survive a rebuild |
+| **4. B1, G1, G2** | Four connected floors | Three layouts, aligned stair cores, side branches, windows on G1/G2 | The player can walk from the B2 spawn room to G2 |
+| **5. Exterior** | Island, ocean, night | Terrain (planned for the G4 plateau), ocean material, night sky and moonlight, building set into the terrain | Island visible from the windows and the debug camera; dark but readable |
+| **6. Countdown** | A working timer | `CountdownTimer`, start trigger, wall-clock prefab on all four floors | Timer starts once on leaving the spawn room; all clocks stay in sync; pause freezes it |
+| **7. Failure + polish** | A demonstrable prototype | `GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows (Mono) build | Expiry shows Game Over smoothly; Restart works; Windows build runs on the test laptop |
+
+### 5.4 Later phases (not yet scheduled in detail)
+- Weapons and the spawn-room weapon selection.
+- Health, medkits, ammunition, checkpoints, and respawn.
+- Enemies, in order of introduction.
+- Floors G3 to G6, including the G4 yard and the extraction.
+- Full HUD, inventory, pause menu, main menu.
+- Audio, contamination effects, props, and visual polish.
+
+---
+
+## 6. Technical environment
+
+| Item | Value | Status |
+|---|---|---|
+| OS | Fedora Linux **44** (kernel `7.2.9-200.fc44.x86_64`) | ✅ |
+| Unity Editor | **6000.6.4f1** (Unity 6.6, a supported update release, not LTS) | ✅ |
+| Other installed editor | `6000.5.7f1` is also installed in Unity Hub. **Never open this project with it.** It can be uninstalled. | ✅ |
+| Project path | `~/UnityProjects/Breakout08` | ✅ |
+| Template | Universal 3D (URP) | ✅ |
+| URP | `com.unity.render-pipelines.universal` 17.6.0 | ✅ |
+| Input System | `com.unity.inputsystem` 1.20.0; Active Input Handling = Input System Package (New) | ✅ |
+| uGUI (includes TextMeshPro) | `com.unity.ugui` 2.6.0, installed explicitly | ✅ |
+| AI Navigation | `com.unity.ai.navigation` 2.0.14 (kept for enemy pathfinding later) | ✅ |
+| Test Framework | `com.unity.test-framework` 1.8.0 (kept) | ✅ |
+| VS integration | `com.unity.ide.visualstudio` 2.0.26 | ✅ |
+| **ProBuilder** | **Not installed and never decided.** The architecture plan uses simple geometry built from configuration. | ❓ Install only if the developer decides it is needed |
+| Windows Build Support (Mono) | Installed for 6000.6.4f1 (`win64_player_development_mono` / `nondevelopment_mono` present) | ✅ |
+| GPU | NVIDIA RTX 3050 Laptop, 4 GB VRAM; driver 615.71.09 | ✅ |
+| Unity on the dedicated GPU | Unity Hub launched via "Launch using Dedicated Graphics Card"; `nvidia-smi` shows the Unity Editor process | ✅ |
+| Laptop | ASUS TUF A15, Ryzen 7445HS (as reported), 16 GB RAM | ✅ (reported) |
+| Git | 2.56.0, default branch `main` | ✅ |
+| Git LFS | 3.7.1, `git lfs install` run | ✅ |
+| .NET SDK | 10.0.112 | ✅ |
+| VS Code | Extensions: `visualstudiotoolsforunity.vstuc`, `ms-dotnettools.csdevkit`, `ms-dotnettools.csharp`. Unity's External Script Editor preference is `/usr/bin/code`. | ✅ |
+| Claude Code | Local session in VS Code, opened on the project | ✅ |
+| Git remote | None. GitHub is optional and undecided. | ❓ |
+
+### Version-specific constraints (verified against Unity documentation during planning)
+- **Do not upgrade the editor mid-project.** Unity 6.6 is not an LTS release. Any future upgrade (e.g. to 6.7 LTS) must be its own phase, with a Git checkpoint first.
+- **URP uses Render Graph only.** Compatibility Mode was removed in Unity 6.3.
+  - Do not write custom renderer features unless absolutely necessary; use built-in Volume effects instead.
+  - Check that any Asset Store asset with custom render passes supports Render Graph / Unity 6.3+ before using it.
+- **uGUI must stay an explicit dependency.** From Unity 6.5, it is no longer included automatically through the render pipeline packages.
+- **Windows builds from Linux use the Mono scripting backend.** IL2CPP for Windows cannot be built here.
+- **Verify APIs against the Unity 6000.6 documentation** before using them. Do not rely on memory of older Unity versions.
+- **Fedora is not an officially supported Unity platform** (Ubuntu and RHEL are). If an editor problem looks platform-specific, identify it as such rather than changing project code to work around it.
+- **Ctrl key shortcuts** can conflict with editor shortcuts during Play Mode. Crouch is on C, so this no longer matters for crouch.
+
+### Known harmless Console warnings
+- *"Assembly for Assembly Definition File '…BreakOut08.Runtime.asmdef' / '…BreakOut08.Editor.asmdef' will not be compiled, because it has no scripts associated with it."* Expected until each assembly contains a script (Phase 1 for Runtime).
+
+### Git configuration
+- **`.gitignore`** excludes:
+  - `Library/`, `Temp/`, `Obj/`, `Build/`, `Builds/`, `Logs/`, `UserSettings/`, `MemoryCaptures/`, `Recordings/`.
+  - IDE files: `.vs/`, `.vscode/`, `*.csproj`, `*.sln`, `*.slnx`, and similar.
+  - `*.unitypackage` and temporary files.
+- **`.gitattributes`:**
+  - Marks Unity text assets as text.
+  - Tracks large binary files through Git LFS, using case-insensitive patterns: textures, models, `.blend`, audio, fonts, `.mp4`.
+- Empty project folders contain `.gitkeep` files so Git tracks them.
+
+---
+
+## 7. Work completed so far
+
+### 7.1 Verified ✅
+- Software installed and confirmed:
+  - NVIDIA driver, Git, Git LFS, .NET SDK 10.
+  - VS Code with the Unity extensions.
+- Unity project `Breakout08` created at `~/UnityProjects/Breakout08` with Unity 6000.6.4f1 and the URP template.
+- Template tutorial content removed (`TutorialInfo`, `Readme`).
+- `SampleScene` renamed to `Main` and moved to `Assets/_Project/Scenes/Main.unity`. The old `Assets/Scenes` folder was removed. `Main` is the only scene in Build Settings.
+- Folder structure created:
+
+```
+Assets/
+  _Project/
+    Art/  Config/  Input/  Materials/  Shaders/
+    Prefabs/   Architecture/  Player/  Props/  UI/
+    Scenes/    Main.unity
+    Scripts/   BreakOut08.Runtime.asmdef
+               Core/  Environment/  Player/  Timer/  UI/
+               Editor/  BreakOut08.Editor.asmdef
+  Settings/    (URP template assets, left in place: PC and Mobile renderers and pipeline assets,
+                DefaultVolumeProfile, SampleSceneProfile, URP global settings)
+  InputSystem_Actions.inputactions   (template default input actions; see §8)
+```
+
+- **Assembly definitions:**
+  - **`BreakOut08.Runtime`**
+    - Root namespace `BreakOut08`; covers all of `Scripts/` except `Editor/`.
+    - No references yet.
+  - **`BreakOut08.Editor`**
+    - Root namespace `BreakOut08.Editor`; Editor platform only.
+    - References `BreakOut08.Runtime`; `autoReferenced: false`.
+  - Package references (e.g. `Unity.InputSystem`) are added in the phase that first uses them.
+- Git repository initialized. `.gitignore` and `.gitattributes` created.
+- Initial commit: **`c45b419` — "Phase 0: project setup, folder structure, assemblies"**.
+- Unity runs on the RTX 3050.
+- **Project inspection against this document (11 Oct 2026):**
+  - Project settings confirmed: `activeInputHandler: 1` (New Input System), `m_ActiveColorSpace: 1` (Linear), `m_SerializationMode: 2` (Force Text) in `EditorSettings.asset`, `m_Mode: Visible Meta Files`, Standalone default quality = 1 (PC).
+  - `git ls-files | grep -cE '^(Library|Temp|Logs|UserSettings)/'` prints `0`.
+  - No `error CS` lines in `Logs/Editor.log` (before the package cleanup).
+  - External Script Editor preference = `/usr/bin/code`.
+  - Windows Build Support (Mono) installed.
+- `CLAUDE.md` added to the project root.
+- Package cleanup: removed `com.unity.collab-proxy`, `com.unity.ide.rider`, `com.unity.timeline`, `com.unity.visualscripting` from `Packages/manifest.json`. Unity re-resolved packages (`packages-lock.json` updated, none of the four remain) and `Logs/Editor.log` shows 0 `error CS` lines.
+- GPU Resident Drawer disabled in `Assets/Settings/PC_RPAsset.asset` (§3 item 19). Developer confirmed the Console is clean afterward.
+- Commit: **"Phase 0: package cleanup, disable GPU Resident Drawer, add CLAUDE.md"**.
+
+### 7.2 Unverified or pending 🟡 (must be finished to close Phase 0)
+
+1. Developer confirms in Unity that **Assets → Open C# Project** opens VS Code.
+
+---
+
+## 8. Current project state
+
+### Exists
+- An empty URP project shell:
+  - Folders and assemblies as listed in §7.1.
+  - `Main.unity`, still containing the template's default Main Camera, Directional Light, and Global Volume.
+  - The template's `InputSystem_Actions.inputactions` at `Assets/`. **It is assigned as the project-wide actions asset** (`com.unity.input.settings.actions` in `ProjectSettings/EditorBuildSettings.asset`, GUID `052faaac586de48259a63d0c4782560b`).
+
+### Not implemented (nothing gameplay-related exists yet)
+- No C# scripts.
+- No player, architecture kit, floor layouts, building, terrain, ocean, or sky setup.
+- No timer, clocks, UI, or Game Over screen.
+- No prefabs, materials, or imported assets.
+
+### Immediate next tasks
+1. **Close Phase 0:** the only remaining item is §7.2 (Open C# Project check).
+2. **Present the Phase 1 plan** (First-Person Player Controller) for approval: scope, file list, and test procedure. Do not write code before approval.
+   - Planned for Phase 1: move `Assets/InputSystem_Actions.inputactions` into `Assets/_Project/Input/` and configure it with the bindings in §2.5. Do not keep two input-action assets.
+   - Because it is the project-wide actions asset, move it **inside Unity** (Project window drag, or `AssetDatabase.MoveAsset`) so its GUID and `.meta` file move with it. Do not move it with the shell or `git mv` alone. Afterward, confirm Project Settings → Input System Package still shows it.
+
+---
+
+## 9. Architecture and maintainability requirements
+
+### 9.1 Principles
+- **Small, independent, reusable components.** No monolithic "GameManager" that controls everything.
+- **Keep these areas separate:** architecture/environment, player control, timer logic, UI, and gameplay behavior.
+- **Communicate through C# events and serialized references.** New systems (health, respawn, checkpoints, enemies) must plug in without restructuring existing ones.
+- **Prefer built-in Unity features and reliable packages** over custom systems:
+  - CharacterController, Input System, Terrain, URP Volumes, uGUI/TextMeshPro, Shader Graph, AI Navigation.
+- **No unnecessary dependencies.** Verify that a package is installed and compatible before referencing it.
+- **Configuration over hard-coding.** Dimensions, floor heights, timings, and rules live in ScriptableObject config assets.
+- **Clear naming:**
+  - Namespaces under `BreakOut08.*`.
+  - Folders as listed in §7.1.
+  - Prefabs named by kit category (e.g. `Wall_Door`).
+
+### 9.2 Planned architecture
+
+These are designs, not yet implemented.
+
+**Configuration (ScriptableObjects in `_Project/Config`):**
+- `GameRules`: countdown length, max HP, respawn count, and other tunable rules.
+- `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
+- `FloorLayout`: one per floor.
+  - 🔵 A character-grid text layout that is easy to read and edit, e.g. `#` wall, `.` floor, `D` door, `W` window, `S` stair, `C` cell, `P` spawn, `K` clock.
+  - The final legend is decided in Phase 3.
+
+**Modular prison architecture:**
+- Grid-snapped architecture prefabs: floor, wall, wall with door, wall with window, ceiling, stair, door frame, cell.
+- Built from simple geometry with colliders first; meshes can be swapped for better art later without changing the layouts.
+- **Stair cores sit at fixed grid positions shared by all floors**, so every floor connects vertically and expansion to eight floors needs no restructuring.
+- The building lives in the single connected `Main` scene, one root per floor: `Building/Floor_B2`, `Floor_B1`, and so on.
+- Adding G3–G6 means adding `FloorLayout` assets and rebuilding. No architectural changes.
+
+**Editor tooling (Editor assembly only):**
+- `BuildingBuilder` is a menu command that reads the layouts and builds the floors.
+- It only clears and rebuilds its own generated objects. **Hand-placed objects live under a separate root and must never be destroyed by a rebuild.**
+- Editor tools must never be included in builds.
+- Prefer one-click editor menu tools over long manual Unity instructions.
+
+**Runtime components planned for the first evaluation:**
+
+| Component | Responsibility |
+|---|---|
+| `PlayerInputReader` | The only script that reads input; wraps the input actions asset |
+| `FirstPersonController` | CharacterController-based: move, look, sprint, crouch (with a ceiling check), jump, gravity |
+| `CountdownTimer` | The single authoritative timer; raises per-second and expiry events; reads its duration from `GameRules` |
+| `CountdownStartTrigger` | Trigger at the spawn-room exit; starts the timer once |
+| `WallClockDisplay` | Shows MM:SS from the timer; placed as a prefab |
+| `GameStateController` | Small state machine: Playing / Paused / Failed now, Escaped later |
+| `GameOverScreen` | Fade-in overlay, post-processing pulse, Restart and Quit |
+
+**Environment:**
+- Unity Terrain for the island, stepped to allow the G4 plateau.
+- A large ocean plane with a simple Shader Graph water material, or a suitable premade asset.
+- Night skybox with cool, low-intensity directional moonlight and a moon in the sky.
+- A URP Volume for fog, tonemapping, and vignette.
+
+### 9.3 Testable phases
+- Each phase must be testable on its own, using a dedicated sandbox scene where useful (e.g. `Sandbox_Player`).
+- Debug helpers (free camera, short timer) are restricted to development builds.
+
+---
+
+## 10. Rules for future Claude Code sessions
+
+1. **Read this file first.** If the conversation contradicts it, ask the developer which is correct, then update this file.
+2. **Work directly in the existing project** at `~/UnityProjects/Breakout08`. Never create a new project or restructure approved folders and architecture.
+3. **Inspect before editing.** Read the relevant files, check `Packages/manifest.json` for installed packages and versions, and check `git status` before making changes.
+4. **One approved phase at a time.** Present each phase plan (objective, scope, files, tests, definition of done) and wait for approval. Do not implement future phases or add unrequested features.
+5. **Make small, incremental changes.** No large unrelated edits. Never silently overwrite or delete files. State which files will be created or modified before doing it.
+6. **Preserve existing decisions.** Everything in §3 and §4 is settled. Raise ambiguities and contradictions explicitly; never resolve them by guessing.
+7. **Avoid unnecessary complexity.** This is an indie project built by a learning developer. Choose the simplest robust solution and prefer built-in Unity features.
+8. **Code standards:**
+   - Complete, compilable files only. No TODOs or placeholder implementations.
+   - Namespaces under `BreakOut08`.
+   - Runtime code goes in `BreakOut08.Runtime`; editor-only code goes in `Scripts/Editor` (`BreakOut08.Editor`).
+   - Configurable values go in serialized fields or ScriptableObjects.
+9. **Verify Unity APIs** against Unity 6000.6 / URP 17.6 / Input System 1.20 documentation before using them.
+10. **Check compilation after changes.**
+    - Read the most recent part of `~/UnityProjects/Breakout08/Logs/Editor.log` for `error CS` lines.
+    - The developer must give Unity focus to trigger a recompile.
+    - Report any errors exactly as logged.
+11. **Know what Claude Code cannot do.** It cannot click in the Unity Editor, enter Play Mode, or judge visuals. For those steps, give precise, numbered manual instructions. Prefer automating editor work with editor menu tools.
+12. **Test after each phase** using the phase's test procedure. **Never claim a test passed without evidence:** command output, log contents, or the developer's confirmation of an in-editor test.
+13. **Explain failures plainly.** State what failed, the likely cause, and the proposed fix. Do not hide or work around errors silently.
+14. **Git:**
+    - Recommend a commit before major changes and at the end of each verified phase.
+    - Use clear messages, e.g. `Phase 1: first-person controller`.
+    - Never run destructive Git commands (reset, force-push, history rewrites) without explicit approval.
+15. **Close every phase with a report:**
+    - Files created and modified.
+    - Tests performed and their results.
+    - Remaining issues.
+    - Manual actions required.
+    - Updates needed to this `CLAUDE.md`. Keep §7 and §8 current.
+16. **Keep this file current.** Whenever anything in the project is modified or added, update the affected sections here (and "Last updated") in the same piece of work, and commit this file with the change.
+
+---
+
+## 11. Open questions (❓ resolve before the phase that needs them)
+
+| # | Question | Needed by |
+|---|---|---|
+| 1 | Confirm the reconstructed story wording (§2.1) | Before environmental storytelling work |
+| 2 | Should ProBuilder be used? Currently not installed or planned. | Phase 2 |
+| 3 | Final `FloorLayout` legend and format | Phase 3 |
+| 4 | Number and placement of wall clocks per floor (🔵 3–6) | Phase 6 |
+| 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
+| 6 | Form of weapon selection in the spawn room | Weapons phase |
+| 7 | Key, keycard, and switch progression per floor | Floor layout phases |
+| 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
+| 9 | Extraction sequence details | G6 phase |
+| 10 | Tab inventory contents (must stay simple) | UI phase |
+| 11 | Git remote (e.g. GitHub) or local only | Any time |
+| ~~12~~ | ~~Fedora version~~ Resolved: Fedora 44 (§6) | — |
+
+---
+
+## 12. Manual verification checklist before development continues
+
+- [x] Package cleanup applied to `Packages/manifest.json`.
+- [x] Unity resolved packages after the cleanup.
+- [x] The Unity Console shows **0 errors** (log checked; developer reported only the GPU Resident Drawer warning).
+- [x] GPU Resident Drawer warning gone after disabling it (developer confirmed).
+- [x] Project settings match §7.1 (inspection).
+- [x] `git ls-files | grep -cE '^(Library|Temp|Logs|UserSettings)/'` prints `0`.
+- [x] Package cleanup and `CLAUDE.md` committed; `git status` is clean.
+- [x] VS Code is the External Script Editor.
+- [ ] Assets → Open C# Project opens VS Code.
+- [x] Windows Build Support (Mono) is installed.
+- [x] Claude Code in VS Code is opened on `~/UnityProjects/Breakout08` and can read this `CLAUDE.md`.
+- [ ] Review §11 and answer at least question 2 (ProBuilder) before Phase 2.
