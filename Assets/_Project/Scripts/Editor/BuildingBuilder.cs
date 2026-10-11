@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using BreakOut08.Environment;
 using BreakOut08.Player;
+using BreakOut08.Timer;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -32,6 +33,15 @@ namespace BreakOut08.Editor
         {
             public Vector2Int Min;
             public Side? Entry;
+        }
+
+        /// <summary>Countdown objects the generated clocks and start trigger are connected to, and how many were placed.</summary>
+        private sealed class CountdownLinks
+        {
+            public CountdownTimer Timer;
+            public GameObject ClockPrefab;
+            public int Clocks;
+            public int Triggers;
         }
 
         private sealed class FloorPlan
@@ -108,9 +118,18 @@ namespace BreakOut08.Editor
                 Object.DestroyImmediate(building.GetChild(i).gameObject);
             building.SetPositionAndRotation(config.BuildingOrigin, Quaternion.identity);
 
+            var links = new CountdownLinks
+            {
+                Timer = FindInScene<CountdownTimer>(scene),
+                ClockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CountdownSetupMenu.WallClockPrefabPath),
+            };
+            if (links.Timer == null || links.ClockPrefab == null)
+                Debug.LogWarning("[BuildingBuilder] No CountdownTimer in the scene or no WallClock prefab; clocks and the start trigger " +
+                                 "will be missing or unconnected. Run BreakOut08 > Phase 6 > Set Up Countdown, then build again.");
+
             var signature = new StringBuilder();
             for (int i = 0; i < plans.Count; i++)
-                BuildFloor(building, config, plans, i, signature);
+                BuildFloor(building, config, plans, i, links, signature);
 
             EnsurePlayer(scene, building);
             EditorSceneManager.MarkSceneDirty(scene);
@@ -119,6 +138,8 @@ namespace BreakOut08.Editor
             int objectCount = signature.ToString().Split('\n').Length - 1;
             Debug.Log($"[BuildingBuilder] Built {plans.Count} floor(s), {objectCount} pieces and markers, into {scene.path}. " +
                       $"Layout signature: {Fnv1a(signature.ToString()):X8}");
+            Debug.Log($"[BuildingBuilder] Placed {links.Clocks} wall clock(s) and {links.Triggers} countdown start trigger(s); " +
+                      (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -347,7 +368,7 @@ namespace BreakOut08.Editor
 
         // ---------------------------------------------------------------- Construction
 
-        private static void BuildFloor(Transform building, BuildingConfig config, List<FloorPlan> plans, int index, StringBuilder signature)
+        private static void BuildFloor(Transform building, BuildingConfig config, List<FloorPlan> plans, int index, CountdownLinks links, StringBuilder signature)
         {
             FloorPlan plan = plans[index];
             FloorGrid grid = plan.Grid;
@@ -389,7 +410,7 @@ namespace BreakOut08.Editor
 
             BuildWalls(floor, grid, cell, signature);
             BuildCeiling(floor, config, plans, index, signature);
-            BuildMarkers(floor, plan, cell, signature);
+            BuildMarkers(floor, plan, config, links, signature);
         }
 
         private static void BuildWalls(Transform floor, FloorGrid grid, float cell, StringBuilder signature)
@@ -449,10 +470,12 @@ namespace BreakOut08.Editor
             }
         }
 
-        private static void BuildMarkers(Transform floor, FloorPlan plan, float cell, StringBuilder signature)
+        private static void BuildMarkers(Transform floor, FloorPlan plan, BuildingConfig config, CountdownLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
             Transform markers = BlockoutGeometry.Group(floor, "Markers");
+            Transform clocks = BlockoutGeometry.Group(floor, "Clocks");
 
             Vector3? firstExit = null;
             foreach ((Vector2Int a, Vector2Int b) in ExitEdges(grid))
@@ -463,6 +486,7 @@ namespace BreakOut08.Editor
                 Vector3 position = (CellCentre(a.x, a.y, cell) + CellCentre(b.x, b.y, cell)) * 0.5f;
                 Vector3 outward = CellCentre(outside.x, outside.y, cell) - CellCentre(inside.x, inside.y, cell);
                 AddMarker(markers, LayoutMarkerType.TimerStart, position, Quaternion.LookRotation(outward), signature);
+                AddStartTrigger(markers, position, Quaternion.LookRotation(outward), config, links, signature);
                 if (!firstExit.HasValue)
                     firstExit = position;
             }
@@ -483,10 +507,105 @@ namespace BreakOut08.Editor
                             break;
                         case FloorLayoutParser.Clock:
                             AddMarker(markers, LayoutMarkerType.WallClock, centre, Quaternion.identity, signature);
+                            PlaceClock(clocks, grid, x, z, config, links, signature);
                             break;
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Mounts a wall clock in a 'K' cell, on the solid wall of that cell that faces most towards the middle of its
+        /// room (a room is a group of cells joined by open edges), so the clock is seen from across the room.
+        /// </summary>
+        private static void PlaceClock(Transform parent, FloorGrid grid, int x, int z, BuildingConfig config, CountdownLinks links, StringBuilder signature)
+        {
+            if (links.ClockPrefab == null)
+                return;
+
+            var cell = new Vector2Int(x, z);
+            List<Vector2Int> room = FloodFill(grid, cell, new bool[grid.Width, grid.Depth],
+                (current, next) => IsRoomCell(grid, next.x, next.y) && EdgeBetween(grid, current, next) == FloorLayoutParser.Open);
+            Vector2 middle = Vector2.zero;
+            foreach (Vector2Int roomCell in room)
+                middle += roomCell;
+            Vector2 towardsMiddle = middle / room.Count - cell;
+
+            Vector2Int? bestWall = null;
+            float bestScore = float.MinValue;
+            foreach (Vector2Int direction in new[] { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right })
+            {
+                if (EdgeBetween(grid, cell, cell + direction) != FloorLayoutParser.Wall)
+                    continue;
+                // The clock on this wall faces away from it, i.e. along -direction.
+                float score = Vector2.Dot(-(Vector2)direction, towardsMiddle);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestWall = direction;
+                }
+            }
+
+            if (bestWall.HasValue)
+                MountOnWall(parent, cell, bestWall.Value, config, links, signature);
+            else
+                Debug.LogWarning($"[BuildingBuilder] The 'K' cell ({x}, {z}) has no solid wall; no clock placed there.");
+        }
+
+        private static bool IsRoomCell(FloorGrid grid, int x, int z)
+        {
+            char contents = grid.Cell(x, z);
+            return contents != FloorLayoutParser.Outside && contents != FloorLayoutParser.StairUp && contents != FloorLayoutParser.StairArrival;
+        }
+
+        /// <summary>Mounts a clock on the wall on the given side of a cell, facing into the cell.</summary>
+        private static void MountOnWall(Transform parent, Vector2Int cell, Vector2Int direction, BuildingConfig config, CountdownLinks links, StringBuilder signature)
+        {
+            float size = config.CellSize;
+            float inset = size * 0.5f - config.WallThickness * 0.5f - 0.005f;
+            Vector3 position = CellCentre(cell.x, cell.y, size) + new Vector3(direction.x, 0f, direction.y) * inset;
+            float rotation = direction == Vector2Int.down ? 0f : direction == Vector2Int.up ? 180f : direction == Vector2Int.left ? 90f : 270f;
+            MountClock(parent, position, rotation, links, signature);
+        }
+
+        private static void MountClock(Transform parent, Vector3 localPosition, float rotationY, CountdownLinks links, StringBuilder signature)
+        {
+            var clock = (GameObject)PrefabUtility.InstantiatePrefab(links.ClockPrefab, parent);
+            clock.transform.SetLocalPositionAndRotation(localPosition, Quaternion.Euler(0f, rotationY, 0f));
+            var serialized = new SerializedObject(clock.GetComponent<WallClockDisplay>());
+            serialized.FindProperty("timer").objectReferenceValue = links.Timer;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            links.Clocks++;
+            AppendSignature(signature, parent, links.ClockPrefab.name, localPosition, rotationY);
+        }
+
+        /// <summary>Trigger volume just outside the spawn exit; the player walking through it starts the countdown.</summary>
+        private static void AddStartTrigger(Transform parent, Vector3 localPosition, Quaternion rotation, BuildingConfig config, CountdownLinks links, StringBuilder signature)
+        {
+            var triggerObject = new GameObject(nameof(CountdownStartTrigger));
+            triggerObject.transform.SetParent(parent, false);
+            triggerObject.transform.SetLocalPositionAndRotation(localPosition, rotation);
+            var box = triggerObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, config.DoorHeight * 0.5f, 0.8f);
+            box.size = new Vector3(config.DoorWidth + 0.4f, config.DoorHeight, 1f);
+            var trigger = triggerObject.AddComponent<CountdownStartTrigger>();
+            var serialized = new SerializedObject(trigger);
+            serialized.FindProperty("timer").objectReferenceValue = links.Timer;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            links.Triggers++;
+            AppendSignature(signature, parent, triggerObject.name, localPosition, rotation.eulerAngles.y);
+        }
+
+        private static T FindInScene<T>(Scene scene) where T : Component
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                T found = root.GetComponentInChildren<T>(true);
+                if (found != null)
+                    return found;
+            }
+            return null;
         }
 
         private static void EnsurePlayer(Scene scene, Transform building)

@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 5 closed** (island, ocean, night and lamps approved by the developer). Next: Phase 6 plan (countdown timer and wall clocks).
+> **Last updated:** 11 October 2026, **Phase 6 committed** (countdown and clocks approved by the developer; expiry test and an Input System error flood still open, see §7.8). Next: resolve those, then the Phase 7 plan.
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -252,6 +252,8 @@ These were explicitly agreed. Do not change them without the developer's approva
 34. **Exterior levels (Phase 5):** sea level y = −12; ground around the building at G1 floor level (y ≈ 8), so B2 and B1 are underground; the **G4 yard plateau is north of the building at G4 floor level (y ≈ 20), separated by a 6 m gap** that a bridge will cross in the G4 phase, so G1–G3 keep their north windows.
 35. **Custom ocean and night-sky shaders** (HLSL in `Shaders/`), no Asset Store water or sky. Terrain uses generated placeholder textures for now; CC0 textures (Poly Haven / ambientCG) may replace them later.
 36. **Interior lighting:** `Ceiling_Lamp` kit piece placed by the `L` layout character; white light only, no shadows (range kept room-sized to limit light passing through walls). Red emergency lights and flicker belong to the visual polish phase.
+37. **Countdown (Phase 6):** one `CountdownTimer` at `Level/Systems/CountdownTimer` reads its length from `Config/GameRules.asset` (1200 s) and runs on scaled game time. **The pause menu must pause by setting `Time.timeScale = 0`**; the timer has no pause flag of its own. Other systems use its `Started`, `SecondTicked` and `Expired` events.
+38. **Wall clocks (settled with the developer during Phase 6):** a **limited number of hand-picked clocks, about 4–6 per floor**, placed with `K` in the layouts: spawn room, main halls, main corridors (end walls, facing along them) and stair halls, with real and dead-end stairs treated alike so clocks never reveal the real route. **Wall-mounted only, no hanging clocks.** Each `K` clock goes on the solid wall of its cell that faces most towards the middle of its room. Bright red LED 7-segment MM:SS displays (1.2 m wide, built from simple geometry, no font needed), blinking colon while running. Rejected along the way: a clock in every room (too many for a prison), and clocks on the main route only (would give away the real stairs). The player is recognised by the built-in **`Player` tag**.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -585,6 +587,37 @@ Play-test 2 (developer, 11 Oct 2026): after the brightening, inside and outside 
 
 Git: `IslandTerrainData.asset` is binary (Unity always writes TerrainData in binary, 2.2 MB). Because `.gitattributes` marks `*.asset` as text, a more specific rule now sends `Assets/_Project/Art/Terrain/*.asset` through Git LFS as binary.
 
+### 7.8 Phase 6 (countdown timer and wall clocks) ✅ committed (two open items below)
+Approved plan: one authoritative timer, a start trigger at the spawn exit, 7-segment wall clocks at the `K` spots, pause through `Time.timeScale`.
+
+Created or modified so far:
+- `Scripts/Core/GameRules.cs`: `countdownSeconds` (1200).
+- `Scripts/Timer/CountdownTimer.cs`: `[DefaultExecutionOrder(-100)]`; holds the full length until `StartCountdown()` (first call only); `RemainingSeconds`, `RemainingWholeSeconds` (rounded up), `HasStarted`, `HasExpired`, `IsRunning`; events `Started`, `SecondTicked(int)`, `Expired`; logs start and expiry; stops at 0.
+- `Scripts/Timer/CountdownStartTrigger.cs`: `BoxCollider` trigger; on the first `Player`-tagged entry calls `StartCountdown()` and disables its collider.
+- `Scripts/Timer/WallClockDisplay.cs`: 4 digits × 7 segments plus colon dots, switched by swapping lit/unlit materials; full time before the start, blinking colon while running, 00:00 after expiry.
+- `Scripts/Editor/CountdownSetupMenu.cs`: **BreakOut08 → Phase 6 → Set Up Countdown** creates `Config/GameRules.asset` (kept), rebuilds `Prefabs/Props/WallClock.prefab` (0.9 × 0.36 m housing at 2.5 m height; materials `Materials/Props/Clock_Housing`, `Clock_SegmentLit` (emissive red), `Clock_SegmentUnlit`, kept), tags `Player.prefab` as `Player`, and adds `Level/Systems/CountdownTimer` if the scene has none.
+- `Scripts/Editor/BuildingBuilder.cs`: places wall clocks under `Floor_<ID>/Clocks` (see play-test 1 below for the final rule), and a `CountdownStartTrigger` (door width + 0.4 m wide, door height tall, 1 m deep, starting 0.3 m outside the exit) at each `E` exit under `Markers`. Both are connected to the scene's `CountdownTimer`; the log reports the counts and warns if the timer or prefab is missing.
+- `Scripts/Editor/PlayerSetupMenu.cs`: new player prefabs get the `Player` tag.
+
+Play-test 1 (developer, 11 Oct 2026): the clocks appeared but **showed the wrong time** and the developer **did not like them**.
+- Cause of the wrong time: the clock face was built to be read from behind (the viewer looks along local −Z, so local +X is their left). Digits appeared in reverse order and mirrored (20:00 read like "00:0S"). Fixed in `CountdownSetupMenu.FaceBox` by mirroring x.
+- Look: the clock is bigger (1.2 × 0.46 m housing at 2.6 m, 0.17 × 0.3 m digits). The lit red was HDR 4.0, which ACES tonemapping shifts towards orange; now (1.8, 0.02, 0.01) with base (0.25, 0, 0). Unlit segments darker (0.025, 0.006, 0.006). Both `.mat` files were edited directly, as the tool keeps existing materials.
+- **Design change by the developer:** a clock in every room instead of the `K` spots (decision 38). `BuildingBuilder.PlaceRoomClocks` finds rooms (cells joined by open edges, not stair blocks), skips rooms with no doorway (`D`/`E`/`G`) or no solid wall, and mounts one clock on the solid wall whose middle is furthest from the nearest doorway. `K` cells now only add an optional extra clock on their first solid wall; hanging clocks were removed. The `K` spots were removed from the four layouts (lamps, walls and routes unchanged). Expected clocks (independent count from the layout files): B2 20, B1 15, G1 16, G2 12 = **63**.
+
+Play-test 2 (developer, 11 Oct 2026): clocks read correctly and work; requested **fewer clocks** ("it's a prison") and a **more visible red**.
+- Clocks: the developer chose hand-picked spots (decision 38). The per-room placement was removed again; `BuildingBuilder.PlaceClock` mounts a clock at each `K` on the cell's solid wall that faces most towards the middle of its room. 20 `K` spots added to the layouts: B2 5 (spawn room by the exit, south corridor end, main hall, old-stair room, real stairwell), B1 5 (decontamination, ward corridor end, isolation ward, both ends of the south corridor), G1 6 (records, south corridor end, entrance hall, north corridor west end, stair hall, dead-end stair room), G2 4 (guard gallery, cell hall corridor end, south corridor end, stair lobby). A simulation on the layout files confirmed each lands on a solid wall facing into its room.
+- Red: `Clock_SegmentLit` emission (1.8, 0.02, 0.01) → **(8, 0.04, 0.02)**, base (0.25, 0, 0) → (0.4, 0, 0); green and blue stay near zero so ACES keeps it red.
+
+Play-test 3 (developer, 11 Oct 2026): 20 clocks, all tests good; **red still too weak**. **Root cause (bug since Phase 5):** emission never worked on the generated glowing materials. A new `Material` has `globalIlluminationFlags = EmissiveIsBlack` (`m_LightmapFlags: 4`), and URP's Lit material validation then strips the `_EMISSION` keyword; both `Clock_SegmentLit.mat` and `Lamp_Emissive.mat` had `m_ValidKeywords: []`, so only the dark base colour showed (the lamp panels never glowed either; their lights were unaffected). **Fix:** `BlockoutGeometry.GetOrCreateEmissiveMaterial` sets `MaterialGlobalIlluminationFlags.RealtimeEmissive`; both `.mat` files edited to `m_LightmapFlags: 1` and `m_ValidKeywords: [_EMISSION]`. Clock emission set to (5, 0.025, 0.012), since 8 would be far too bright once the glow actually works.
+
+Play-test 4 (developer, 11 Oct 2026): red glow and everything else approved; developer asked to commit.
+
+Evidence (Editor.log): `Placed 20 wall clock(s) and 1 countdown start trigger(s); connected to CountdownTimer`; several `Countdown started`; no compile errors; `GameRules.countdownSeconds` back at 1200; Time Scale back at 1.
+
+**Open items found while preparing the commit:**
+1. **Expiry test not evidenced.** Neither Editor.log nor Editor-prev.log contains `[CountdownTimer] Countdown expired.`, so test 6 (15 s countdown reaching 00:00) has no log record. To confirm before Phase 7.
+2. **Input System error flood.** Editor.log reached about 400 MB: about 22,000 repetitions of `Map index out of range in ProcessControlStateChange` / `Control index out of range` / `Binding index out of range` and about 20,000 of `NullReferenceException thrown from state change monitor 'InputActionState' on 'Delta:/Mouse/delta'`, all inside the Input System package (`InputActionState.cs`), on mouse movement during Play Mode. They began this editor session and every Play Mode entry logs `Entering Playmode with Reload Domain disabled` / `Reload Scene disabled`: the URP template enabled **Enter Play Mode Options** with no domain or scene reload (`EditorSettings.asset`: `m_EnterPlayModeOptionsEnabled: 1`, `m_EnterPlayModeOptions: 3`) since Phase 0. Likely cause: stale Input System action state surviving between Play sessions without a domain reload. Proposed fix (needs the developer's approval): turn Enter Play Mode Options off (reload domain and scene on Play), at the cost of a few seconds when entering Play Mode.
+
 ---
 
 ## 8. Current project state
@@ -598,15 +631,17 @@ Git: `IslandTerrainData.asset` is binary (Unity always writes TerrainData in bin
 - Phase 1 player: `Player.prefab` (CharacterController, `PlayerInputReader`, `FirstPersonController`, `CursorLock`, child `PlayerCamera`), `PlayerMovementConfig.asset`, and the `Sandbox_Player` test scene. The player is **not** in `Main.unity` yet; it is placed there in Phase 3 (B2 spawn room).
 - Phases 3–4: `Main.unity` contains `Building/Floor_B2`, `Floor_B1`, `Floor_G1`, `Floor_G2` (generated from `Config/Floors/*.txt`, 28 × 20 cells, 84 × 60 m; B2 floor at y = 0, G2 floor at y = 12) and `Level/Player` (at the B2 spawn). The template Main Camera is gone; flat ambient light is temporary.
 - Phase 5: `Environment/Island` (terrain with holes under the building, G4 plateau north), `Environment/Ocean`, `Moonlight`, night skybox, fog, trilight ambient, Global Volume using `NightVolumeProfile`; ceiling lamps on all four floors.
+- Phase 6: `Level/Systems/CountdownTimer` (with `GameRules`), 20 `WallClock`s under `Floor_<ID>/Clocks`, and `CountdownStartTrigger` at the B2 spawn exit.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
 - Floors G3–G6 not built.
-- No timer, clocks, UI, or Game Over screen.
+- No UI or Game Over screen; at 00:00 the timer only stops and logs.
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Present the Phase 6 plan** (`CountdownTimer`, start trigger at the spawn exit, wall-clock prefab placed at the `K` markers on all four floors) for approval. Open question 4 (clock count/placement) is partly answered by the `K` markers already in the layouts.
+1. **Resolve the two Phase 6 open items** (§7.8): approve and apply the Enter Play Mode Options fix, re-test input, and run the expiry test.
+2. **Present the Phase 7 plan** (`GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows Mono build).
 
 ---
 
@@ -634,7 +669,7 @@ These are designs, not yet implemented.
 - `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
 - `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
   - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
-  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall-clock spot, `L` ceiling lamp (Phase 5), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
+  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall clock (mounted on the cell's wall facing the room), `L` ceiling lamp (Phase 5), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
   - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4). Corners (`+`) are ignored; posts are automatic.
   - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` entrance is a `G` gate (§3 item 32); every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
   - The legend can grow in later phases (locked doors, supply spots, lights).
@@ -719,7 +754,7 @@ These are designs, not yet implemented.
 | 1 | Confirm the reconstructed story wording (§2.1) | Before environmental storytelling work |
 | ~~2~~ | ~~ProBuilder?~~ Resolved: not used (§4.2) | — |
 | ~~3~~ | ~~FloorLayout legend and format~~ Resolved in Phase 3 (§9.2) | — |
-| 4 | Number and placement of wall clocks per floor (🔵 3–6) | Phase 6 |
+| ~~4~~ | ~~Wall clocks per floor~~ Resolved in Phase 6 by the developer: **hand-picked `K` spots, about 4–6 per floor** (20 on B2–G2), wall-mounted only | — |
 | 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
 | 6 | Form of weapon selection in the spawn room | Weapons phase |
 | 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |

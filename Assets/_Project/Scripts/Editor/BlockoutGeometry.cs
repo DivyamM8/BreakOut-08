@@ -81,6 +81,8 @@ namespace BreakOut08.Editor
             material.SetColor("_BaseColor", baseColor);
             material.SetColor("_EmissionColor", emissionColor);
             material.EnableKeyword("_EMISSION");
+            // New materials are flagged "emissive is black"; URP's material validation then strips _EMISSION again.
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

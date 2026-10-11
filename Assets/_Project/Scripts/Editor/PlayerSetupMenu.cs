@@ -54,6 +54,7 @@ namespace BreakOut08.Editor
             }
 
             var root = new GameObject("Player");
+            root.tag = "Player";
             var controller = root.AddComponent<CharacterController>();
             controller.height = config.StandingHeight;
             controller.radius = config.Radius;
