@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 1 closed** (first-person controller tested in `Sandbox_Player`). Next: Phase 2 plan (needs the ProBuilder decision, §11 Q2).
+> **Last updated:** 11 October 2026, **Phase 1 closed** (first-person controller tested in `Sandbox_Player`). Next: Phase 2 plan (modular kit, no ProBuilder).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -295,6 +295,7 @@ Do not reintroduce any of these.
 | Timeline package | Removed for now; may return only if the extraction needs a cutscene |
 | Ubuntu-specific setup commands | Fedora (`dnf`) |
 | Creating sandbox scenes in Phase 0 | Each sandbox scene is created in the phase that needs it |
+| ProBuilder for architecture | Simple config-generated geometry; Asset Store meshes can replace it later |
 
 ---
 
@@ -360,7 +361,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 | AI Navigation | `com.unity.ai.navigation` 2.0.14 (kept for enemy pathfinding later) | ✅ |
 | Test Framework | `com.unity.test-framework` 1.8.0 (kept) | ✅ |
 | VS integration | `com.unity.ide.visualstudio` 2.0.26 | ✅ |
-| **ProBuilder** | **Not installed and never decided.** The architecture plan uses simple geometry built from configuration. | ❓ Install only if the developer decides it is needed |
+| ProBuilder | **Not used** (decided 11 Oct 2026). Never installed. Architecture is simple geometry generated from `BuildingConfig`. | ✅ |
 | Windows Build Support (Mono) | Installed for 6000.6.4f1 (`win64_player_development_mono` / `nondevelopment_mono` present) | ✅ |
 | GPU | NVIDIA RTX 3050 Laptop, 4 GB VRAM; driver 615.71.09 | ✅ |
 | Unity on the dedicated GPU | Unity Hub launched via "Launch using Dedicated Graphics Card"; `nvidia-smi` shows the Unity Editor process | ✅ |
@@ -488,7 +489,7 @@ None. **Phase 0 is closed** (11 Oct 2026). The developer confirmed that Assets �
 - No prefabs, materials, or imported assets.
 
 ### Immediate next tasks
-1. **Answer §11 Q2 (ProBuilder)**, then present the Phase 2 plan (modular kit) for approval.
+1. **Present the Phase 2 plan** (modular kit) for approval. ProBuilder is not used.
 
 ---
 
@@ -596,7 +597,7 @@ These are designs, not yet implemented.
 | # | Question | Needed by |
 |---|---|---|
 | 1 | Confirm the reconstructed story wording (§2.1) | Before environmental storytelling work |
-| 2 | Should ProBuilder be used? Currently not installed or planned. | Phase 2 |
+| ~~2~~ | ~~ProBuilder?~~ Resolved: not used (§4.2) | — |
 | 3 | Final `FloorLayout` legend and format | Phase 3 |
 | 4 | Number and placement of wall clocks per floor (🔵 3–6) | Phase 6 |
 | 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
@@ -623,4 +624,4 @@ These are designs, not yet implemented.
 - [x] Assets → Open C# Project opens VS Code (developer confirmed).
 - [x] Windows Build Support (Mono) is installed.
 - [x] Claude Code in VS Code is opened on `~/UnityProjects/Breakout08` and can read this `CLAUDE.md`.
-- [ ] Review §11 and answer at least question 2 (ProBuilder) before Phase 2.
+- [x] §11 question 2 answered: no ProBuilder.
