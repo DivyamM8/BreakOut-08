@@ -242,10 +242,13 @@ These were explicitly agreed. Do not change them without the developer's approva
 24. **Stair cores are U-shaped, 2 × 2 cells (6 × 6 m),** entered from their local −Z edge. **They are not stacked** (§2.4): a stair from floor N to N+1 is a `Stair_Core_Bottom` on floor N plus a `Stair_Core_Top` directly above it on floor N+1. `Stair_Core` (the stacked middle variant) is kept in the kit but is not currently used. Two flights of 10 steps (0.2 m rise, 0.3 m run) with a mid landing and a centre wall. Variants: `Stair_Core_Bottom` (lowest storey), `Stair_Core` (storeys in between), `Stair_Core_Top` (highest storey; no flight up, railed opening).
 25. **Exterior windows have glass and prison bars.**
 26. **Pacing:** about 2–2.5 minutes per floor for a first-time player (§2.4). The countdown stays 20:00.
-27. **Shared floor grid:** all floors use the same 18 × 12 cell grid (54 × 36 m), so stair positions line up by coordinate. It may grow later if a floor needs more room.
+27. **Shared floor grid:** all floors use the same grid so stair positions line up by coordinate. Was 18 × 12 cells in Phase 3; **enlarged to 28 × 20 cells (84 × 60 m) in Phase 4** (11 Oct 2026) for wide corridors and bigger rooms.
 28. **Interior lighting:** temporary flat ambient light in `Main` until Phase 5, which adds ceiling lamps (with a layout character) together with the night lighting.
 29. **Doors are open doorways** until the keys/keycards phase (§11 Q7).
 30. **Wide corridors (11 Oct 2026):** corridors are at least **2 cells (6 m)** wide, so they feel large and leave room for barricades and other obstacles. Short connecting passages and doorways between rooms are unaffected. B2's 1-cell corridors are revised to match in Phase 4.
+31. **Bigger rooms (11 Oct 2026):** rooms are mostly at least 3 × 3 cells (9 × 9 m), with larger halls, so props such as tables can be placed (e.g. to hide keys).
+32. **Locked stair gates (11 Oct 2026):** on every floor, both the real stair and the dead-end stair have a barred gate with a lock in front of them. **One key per floor opens both gates**, so after finding it the player still has to choose a stair. The key is hidden in the floor (e.g. on a table).
+33. **Lock timing (11 Oct 2026):** the gates are built in Phase 4 but **stay open through the first evaluation**. The working system (E-interaction, key pickup, key on the HUD, locking gates) comes **after the first evaluation**.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -350,6 +353,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 ### 5.4 Later phases (not yet scheduled in detail)
 - Weapons and the spawn-room weapon selection.
 - Health, medkits, ammunition, checkpoints, and respawn.
+- Keys and locked stair gates (§3 items 32–33): E-interaction, key pickups hidden on props, key on the HUD, gates that lock and open.
 - Enemies, in order of introduction.
 - Floors G3 to G6, including the G4 yard and the extraction.
 - Full HUD, inventory, pause menu, main menu.
@@ -661,7 +665,7 @@ These are designs, not yet implemented.
 | 4 | Number and placement of wall clocks per floor (🔵 3–6) | Phase 6 |
 | 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
 | 6 | Form of weapon selection in the spawn room | Weapons phase |
-| 7 | Key, keycard, and switch progression per floor | Floor layout phases |
+| 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
 | 9 | Extraction sequence details | G6 phase |
 | 10 | Tab inventory contents (must stay simple) | UI phase |
