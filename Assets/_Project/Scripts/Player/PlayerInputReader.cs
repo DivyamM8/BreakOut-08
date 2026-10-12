@@ -17,12 +17,17 @@ namespace BreakOut08.Player
         private InputAction jumpAction;
         private InputAction crouchAction;
         private InputAction sprintAction;
+        private InputAction freeCameraAction;
 
         public Vector2 Move => moveAction?.ReadValue<Vector2>() ?? Vector2.zero;
         public Vector2 Look => lookAction?.ReadValue<Vector2>() ?? Vector2.zero;
         public bool JumpPressed => jumpAction != null && jumpAction.WasPressedThisFrame();
         public bool CrouchPressed => crouchAction != null && crouchAction.WasPressedThisFrame();
         public bool SprintHeld => sprintAction != null && sprintAction.IsPressed();
+        public bool JumpHeld => jumpAction != null && jumpAction.IsPressed();
+        public bool CrouchHeld => crouchAction != null && crouchAction.IsPressed();
+        /// <summary>F1: toggles the debug free-fly camera (Editor and development builds only).</summary>
+        public bool FreeCameraTogglePressed => freeCameraAction != null && freeCameraAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -40,6 +45,7 @@ namespace BreakOut08.Player
             jumpAction = playerMap.FindAction("Jump", throwIfNotFound: true);
             crouchAction = playerMap.FindAction("Crouch", throwIfNotFound: true);
             sprintAction = playerMap.FindAction("Sprint", throwIfNotFound: true);
+            freeCameraAction = playerMap.FindAction("ToggleFreeCamera", throwIfNotFound: true);
         }
 
         private void OnEnable()

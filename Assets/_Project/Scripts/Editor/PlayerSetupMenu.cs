@@ -3,6 +3,7 @@ using BreakOut08.Player;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 
 namespace BreakOut08.Editor
 {
@@ -74,11 +75,19 @@ namespace BreakOut08.Editor
             playerCamera.fieldOfView = config.FieldOfView;
             playerCamera.nearClipPlane = 0.05f;
             cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true;
 
             var serialized = new SerializedObject(firstPerson);
             serialized.FindProperty("config").objectReferenceValue = config;
             serialized.FindProperty("playerCamera").objectReferenceValue = playerCamera;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var freeCamera = root.AddComponent<DebugFreeCamera>();
+            var freeCameraSerialized = new SerializedObject(freeCamera);
+            freeCameraSerialized.FindProperty("input").objectReferenceValue = root.GetComponent<PlayerInputReader>();
+            freeCameraSerialized.FindProperty("player").objectReferenceValue = firstPerson;
+            freeCameraSerialized.FindProperty("playerCamera").objectReferenceValue = playerCamera;
+            freeCameraSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

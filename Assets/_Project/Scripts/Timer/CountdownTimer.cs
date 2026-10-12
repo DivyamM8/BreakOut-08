@@ -41,8 +41,10 @@ namespace BreakOut08.Timer
                 return;
             }
 
-            RemainingSeconds = rules.CountdownSeconds;
+            RemainingSeconds = rules.EffectiveCountdownSeconds;
             lastWholeSecond = RemainingWholeSeconds;
+            if (rules.DebugCountdownActive)
+                Debug.LogWarning($"[CountdownTimer] Using the DEBUG countdown ({RemainingSeconds:0} s). Switch it off in GameRules for real runs.", this);
         }
 
         /// <summary>Starts the countdown. Calls after the first are ignored.</summary>

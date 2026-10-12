@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 12 October 2026, **Phase 6 closed** (open items resolved). Next: Phase 7 plan (Game Over, debug tools, Windows build), then the `evaluation-1` snapshot (§3 item 39).
+> **Last updated:** 12 October 2026, **Phase 7 closed: the first evaluation build is complete** and tagged `evaluation-1` (§7.10). Next: Windows build check (postponed), then plan the next phase of the full game.
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -255,6 +255,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 37. **Countdown (Phase 6):** one `CountdownTimer` at `Level/Systems/CountdownTimer` reads its length from `Config/GameRules.asset` (1200 s) and runs on scaled game time. **The pause menu must pause by setting `Time.timeScale = 0`**; the timer has no pause flag of its own. Other systems use its `Started`, `SecondTicked` and `Expired` events.
 38. **Wall clocks (settled with the developer during Phase 6):** a **limited number of hand-picked clocks, about 4–6 per floor**, placed with `K` in the layouts: spawn room, main halls, main corridors (end walls, facing along them) and stair halls, with real and dead-end stairs treated alike so clocks never reveal the real route. **Wall-mounted only, no hanging clocks.** Each `K` clock goes on the solid wall of its cell that faces most towards the middle of its room. Bright red LED 7-segment MM:SS displays (1.2 m wide, built from simple geometry, no font needed), blinking colon while running. Rejected along the way: a clock in every room (too many for a prison), and clocks on the main route only (would give away the real stairs). The player is recognised by the built-in **`Player` tag**.
 39. **Evaluation snapshot (12 Oct 2026):** finish the first evaluation (Phase 7) first. Then **tag that commit** (e.g. `evaluation-1`), keep its Windows build, and continue the full game on `main`. For the evaluation, run the saved build or open a separate evaluation folder created with `git worktree` at the tag (e.g. `~/UnityProjects/Breakout08-eval`). The full-game project is never reverted. Rejected: building the full game first and then cutting it down (a mode switch in every system, or old commits without later fixes).
+40. **Game Over (Phase 7):** at 00:00 a white detonation flash and camera shake, the world freezes (`Time.timeScale = 0`), the screen fades to dark desaturated red (a `GameOverVolume` blends in), then **"THE BOMBS WENT OFF" / "You didn't make it out in time."** and **Restart** (reloads `Main`) / **Quit**. `GameStateController` (Playing / Paused / Failed) owns the state; the pause menu UI stays in its later phase.
+41. **Debug tools (Phase 7), Editor and development builds only (`Debug.isDebugBuild`):** **F1 free-fly camera** (WASD, mouse, Shift fast, Space up, C down; input through `PlayerInputReader`) and a **debug countdown** switch in `GameRules` (default 30 s). Release builds ignore both.
+42. **Windows builds:** product name **`BREAKOUT 08`** (no colon, because Windows uses it in folder paths), Mono, 64-bit, menus under BreakOut08 → Phase 7; development build in `Builds/Windows-Development/`, release in `Builds/Windows/`.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -354,7 +357,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 | **4. B1, G1, G2** | Four connected floors | Three layouts, aligned stair cores, side branches, windows on G1/G2 | The player can walk from the B2 spawn room to G2 |
 | **5. Exterior** | Island, ocean, night | Terrain (planned for the G4 plateau), ocean material, night sky and moonlight, building set into the terrain | Island visible from the windows and the debug camera; dark but readable |
 | **6. Countdown** | A working timer | `CountdownTimer`, start trigger, wall-clock prefab on all four floors | Timer starts once on leaving the spawn room; all clocks stay in sync; pause freezes it |
-| **7. Failure + polish** | A demonstrable prototype | `GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows (Mono) build | Expiry shows Game Over smoothly; Restart works; Windows build runs on the test laptop |
+| **7. Failure + polish** | A demonstrable prototype | `GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows (Mono) build | Expiry shows Game Over smoothly; Restart works. (Windows build test postponed until after the evaluation, §7.9.) |
 
 ### 5.4 Later phases (not yet scheduled in detail)
 - Weapons and the spawn-room weapon selection.
@@ -624,6 +627,35 @@ Evidence (Editor.log): `Placed 20 wall clock(s) and 1 countdown start trigger(s)
 - The developer set **Edit → Project Settings → Editor → When entering Play Mode = Reload Domain and Scene** and restarted Unity. `EditorSettings.asset`: `m_EnterPlayModeOptions: 3` → `0` (`m_EnterPlayModeOptionsEnabled` stays 1; options 0 means nothing is skipped). The new Editor.log has **0** Input System errors and no "Reload Domain disabled" lines. Keep this setting.
 - Expiry test run: Editor.log contains `[CountdownTimer] Countdown expired.`; `countdownSeconds` back at 1200.
 
+### 7.9 Phase 7 (Game Over, debug tools, Windows build) ✅ closed (Windows build test postponed)
+Approved plan: polished Game Over with Restart/Quit, game state machine, F1 free camera, debug countdown, Windows (Mono) build menus, then the `evaluation-1` snapshot.
+
+**Finding (12 Oct 2026): post-processing was never active in Play.** The player camera had no `UniversalAdditionalCameraData` in `Player.prefab`, so URP added one at runtime with its default `renderPostProcessing = false`. The Phase 5 night profile (ACES, bloom, vignette, exposure, colour) only ever showed in the Scene view, and the Phase 5/6 look approvals were made without it. Phase 7 switches it on (the Game Over effect needs it), so **the look in Play changes and must be re-checked**.
+
+Created or modified so far:
+- `Scripts/Core/GameRules.cs`: `useDebugCountdown`, `debugCountdownSeconds` (30), `DebugCountdownActive`, `EffectiveCountdownSeconds`. `Scripts/Timer/CountdownTimer.cs`: uses `EffectiveCountdownSeconds` and warns when the debug countdown is on.
+- `Scripts/Core/GameStateController.cs`: `GameState` Playing / Paused / Failed; `StateChanged` event; on `CountdownTimer.Expired` disables the listed player components and sets `Time.timeScale = 0`; `SetPaused`, `Restart` (reload the active scene, timeScale 1), `Quit` (stops Play Mode in the Editor); `Awake` resets `Time.timeScale = 1`.
+- `Scripts/UI/GameOverScreen.cs`: unscaled-time sequence (flash fade 1.4 s, shake 0.9 s / 0.12 m on the player camera, volume and tint fade 2.5 s, content from 1.6 s over 1.2 s), then buttons interactable with Restart selected.
+- `Scripts/Core/DebugFreeCamera.cs`: F1 toggle; separate camera copied from the player camera (including its post-processing setting); disables the player controller while flying; removes itself in release builds.
+- `Scripts/Player/PlayerInputReader.cs`: `JumpHeld`, `CrouchHeld`, `FreeCameraTogglePressed`. Input actions: new Player action **ToggleFreeCamera** (`<Keyboard>/f1`).
+- `Scripts/Editor/GameOverSetupMenu.cs`: **BreakOut08 → Phase 7 → Set Up Game Over and Debug** (needs TMP Essential Resources): player prefab camera post-processing on and `DebugFreeCamera` added; `Level/Systems/GameStateController` (timer; disables DebugFreeCamera, FirstPersonController, CursorLock, PlayerInputReader on failure); `Level/Systems/GameOverVolume` (global, priority 10, weight 0, `Config/Rendering/GameOverVolumeProfile.asset`: saturation −85, colour filter (1, 0.45, 0.4), post-exposure −0.4, dark red vignette 0.5, chromatic aberration 0.35; kept once created); `Level/UI/EventSystem` (InputSystemUIInputModule with its default actions); `Level/UI/GameOverCanvas` (rebuilt every run).
+- `Scripts/Editor/WindowsBuildMenu.cs`: Build Windows (Development / Release).
+- `Scripts/Editor/PlayerSetupMenu.cs`: new players get camera post-processing and `DebugFreeCamera`. `IslandBuilder.AddOverride` is now `internal`.
+- Assemblies: Runtime references `UnityEngine.UI`, `Unity.RenderPipelines.Core.Runtime`, `Unity.RenderPipelines.Universal.Runtime`; Editor also references `UnityEngine.UI`, `Unity.TextMeshPro`, `Unity.InputSystem`.
+
+Tests (developer, 12 Oct 2026): TMP Essential Resources imported (`Assets/TextMesh Pro`); setup menu run; Game Over sequence, Restart and Quit work; F1 free camera works. Editor.log: no compile errors; two `[GameState] Failed` after `Countdown expired`; F1 in and out twice; no Input System errors. `GameRules.countdownSeconds` had been left at **15** after testing (the old method instead of Use Debug Countdown) and was reset to **1200**.
+
+Look with post-processing on: **darker than before**; developer asked for a little brighter. `NightVolumeProfile`: post-exposure 0.8 → **1.2**, vignette 0.32 → **0.25** (asset and `IslandBuilder` defaults).
+
+**Windows build check postponed by the developer** (12 Oct 2026): the first evaluation is shown in the Unity Editor on Fedora (§3 item 17), so the Phase 7 Windows build test is moved to after the evaluation. The build menus exist but have not been run.
+
+Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. Final checks (Editor.log): no compile errors; `GameRules`: `countdownSeconds` 1200, `useDebugCountdown` off. The imported `Assets/TextMesh Pro` (4 MB) is text YAML except the `.ttf` font, which `.gitattributes` already sends to LFS.
+
+### 7.10 First evaluation snapshot ✅
+- The Phase 7 commit is tagged **`evaluation-1`** (annotated). It contains everything required by §5.2 except the postponed Windows build test.
+- Evaluation folder: **`~/UnityProjects/Breakout08-eval`**, a `git worktree` checked out at `evaluation-1` (detached HEAD). Open it in Unity Hub (**Add → project from disk**) with editor 6000.6.4f1 for the demo; the first open imports the whole project into its own `Library/`, which takes a while. **Do not develop or commit there.** The main project at `~/UnityProjects/Breakout08` continues on `main`.
+- To refresh or remove it later: `git worktree list`, `git worktree remove ~/UnityProjects/Breakout08-eval`.
+
 ---
 
 ## 8. Current project state
@@ -638,15 +670,17 @@ Evidence (Editor.log): `Placed 20 wall clock(s) and 1 countdown start trigger(s)
 - Phases 3–4: `Main.unity` contains `Building/Floor_B2`, `Floor_B1`, `Floor_G1`, `Floor_G2` (generated from `Config/Floors/*.txt`, 28 × 20 cells, 84 × 60 m; B2 floor at y = 0, G2 floor at y = 12) and `Level/Player` (at the B2 spawn). The template Main Camera is gone; flat ambient light is temporary.
 - Phase 5: `Environment/Island` (terrain with holes under the building, G4 plateau north), `Environment/Ocean`, `Moonlight`, night skybox, fog, trilight ambient, Global Volume using `NightVolumeProfile`; ceiling lamps on all four floors.
 - Phase 6: `Level/Systems/CountdownTimer` (with `GameRules`), 20 `WallClock`s under `Floor_<ID>/Clocks`, and `CountdownStartTrigger` at the B2 spawn exit.
+- Phase 7: `Level/Systems/GameStateController`, `Level/Systems/GameOverVolume`, `Level/UI/EventSystem`, `Level/UI/GameOverCanvas`; the player camera renders post-processing; F1 debug free camera on the player; `Assets/TextMesh Pro`.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
 - Floors G3–G6 not built.
-- No UI or Game Over screen; at 00:00 the timer only stops and logs.
+- No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Present the Phase 7 plan** (`GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows Mono build).
+1. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
+2. **Plan the next phase of the full game** (§5.4) and get approval. Suggested order: weapons and spawn-room weapon selection; health, medkits, checkpoints and respawn; keys and locked stair gates; enemies; floors G3–G6; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -760,7 +794,7 @@ These are designs, not yet implemented.
 | ~~2~~ | ~~ProBuilder?~~ Resolved: not used (§4.2) | — |
 | ~~3~~ | ~~FloorLayout legend and format~~ Resolved in Phase 3 (§9.2) | — |
 | ~~4~~ | ~~Wall clocks per floor~~ Resolved in Phase 6 by the developer: **hand-picked `K` spots, about 4–6 per floor** (20 on B2–G2), wall-mounted only | — |
-| 5 | Game Over actions (🔵 Restart and Quit) | Phase 7 |
+| ~~5~~ | ~~Game Over actions~~ Resolved in Phase 7: Restart and Quit | — |
 | 6 | Form of weapon selection in the spawn room | Weapons phase |
 | 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |

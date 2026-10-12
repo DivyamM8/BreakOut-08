@@ -1,7 +1,7 @@
 {
     "name": "BreakOut08.Runtime",
     "rootNamespace": "BreakOut08",
-    "references": ["Unity.InputSystem"],
+    "references": ["Unity.InputSystem", "UnityEngine.UI", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

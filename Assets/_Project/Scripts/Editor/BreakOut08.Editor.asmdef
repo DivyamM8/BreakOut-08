@@ -1,7 +1,7 @@
 {
     "name": "BreakOut08.Editor",
     "rootNamespace": "BreakOut08.Editor",
-    "references": ["BreakOut08.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "references": ["BreakOut08.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.UI", "Unity.TextMeshPro", "Unity.InputSystem"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

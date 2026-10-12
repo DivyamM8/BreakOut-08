@@ -1,0 +1,99 @@
+using System;
+using BreakOut08.Timer;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace BreakOut08.Core
+{
+    public enum GameState
+    {
+        Playing,
+        Paused,
+        Failed,
+    }
+
+    /// <summary>
+    /// Small game state machine. Countdown expiry means Failed (always final, §2.8): the listed player components are
+    /// switched off and the world freezes (Time.timeScale = 0). Pausing also works through Time.timeScale; the pause
+    /// menu that calls SetPaused comes in a later phase. An Escaped state is added with the extraction.
+    /// </summary>
+    public class GameStateController : MonoBehaviour
+    {
+        [SerializeField] private CountdownTimer timer;
+        [Tooltip("Components switched off on Game Over, e.g. the player's input, movement and cursor lock.")]
+        [SerializeField] private Behaviour[] disableOnFailure = new Behaviour[0];
+
+        public GameState State { get; private set; } = GameState.Playing;
+
+        /// <summary>Raised whenever the state changes; passes the new state.</summary>
+        public event Action<GameState> StateChanged;
+
+        private void Awake()
+        {
+            // A restart reloads the scene; make sure the new run is not frozen.
+            Time.timeScale = 1f;
+            if (timer == null)
+                Debug.LogError("GameStateController needs the CountdownTimer.", this);
+        }
+
+        private void OnEnable()
+        {
+            if (timer != null)
+                timer.Expired += Fail;
+        }
+
+        private void OnDisable()
+        {
+            if (timer != null)
+                timer.Expired -= Fail;
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (State == GameState.Failed)
+                return;
+
+            Time.timeScale = paused ? 0f : 1f;
+            ChangeState(paused ? GameState.Paused : GameState.Playing);
+        }
+
+        /// <summary>Reloads the scene for a fresh run.</summary>
+        public void Restart()
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        public void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void Fail()
+        {
+            if (State == GameState.Failed)
+                return;
+
+            foreach (Behaviour component in disableOnFailure)
+            {
+                if (component != null)
+                    component.enabled = false;
+            }
+            Time.timeScale = 0f;
+            ChangeState(GameState.Failed);
+        }
+
+        private void ChangeState(GameState state)
+        {
+            if (State == state)
+                return;
+            State = state;
+            Debug.Log($"[GameState] {state}");
+            StateChanged?.Invoke(state);
+        }
+    }
+}

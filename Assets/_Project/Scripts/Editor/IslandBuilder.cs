@@ -419,10 +419,10 @@ namespace BreakOut08.Editor
             bloom.intensity.Override(0.35f);
             bloom.scatter.Override(0.6f);
             var vignette = AddOverride<Vignette>(profile);
-            vignette.intensity.Override(0.32f);
+            vignette.intensity.Override(0.25f);
             vignette.smoothness.Override(0.45f);
             var colour = AddOverride<ColorAdjustments>(profile);
-            colour.postExposure.Override(0.8f);
+            colour.postExposure.Override(1.2f);
             colour.contrast.Override(12f);
             colour.saturation.Override(-18f);
             AddOverride<WhiteBalance>(profile).temperature.Override(-12f);
@@ -432,7 +432,7 @@ namespace BreakOut08.Editor
             return profile;
         }
 
-        private static T AddOverride<T>(VolumeProfile profile) where T : VolumeComponent
+        internal static T AddOverride<T>(VolumeProfile profile) where T : VolumeComponent
         {
             T component = profile.Add<T>();
             component.name = typeof(T).Name;

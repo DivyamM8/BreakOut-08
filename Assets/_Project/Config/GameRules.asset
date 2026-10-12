@@ -13,3 +13,5 @@ MonoBehaviour:
   m_Name: GameRules
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Core.GameRules
   countdownSeconds: 1200
+  useDebugCountdown: 0
+  debugCountdownSeconds: 30
