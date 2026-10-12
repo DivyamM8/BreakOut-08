@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 11 October 2026, **Phase 6 committed** (countdown and clocks approved by the developer; expiry test and an Input System error flood still open, see §7.8). Next: resolve those, then the Phase 7 plan.
+> **Last updated:** 12 October 2026, **Phase 6 closed** (open items resolved). Next: Phase 7 plan (Game Over, debug tools, Windows build), then the `evaluation-1` snapshot (§3 item 39).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -406,6 +406,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 - **Ctrl key shortcuts** can conflict with editor shortcuts during Play Mode. Crouch is on C, so this no longer matters for crouch.
 
 ### Known harmless Console warnings
+- *"GameView reduced to a reasonable size for this system (…)"* repeated on every repaint: the Game view's resolution dropdown is set to a size that does not fit the window (common with Linux display scaling). Editor-only and per user (`UserSettings/`), but it floods Editor.log. Fix: choose **Free Aspect** or **16:9 Aspect** in the Game view's resolution dropdown.
 - *"Assembly for Assembly Definition File '…BreakOut08.Runtime.asmdef' / '…BreakOut08.Editor.asmdef' will not be compiled, because it has no scripts associated with it."* Expected until each assembly contains a script (Phase 1 for Runtime).
 
 ### Git configuration
@@ -588,7 +589,7 @@ Play-test 2 (developer, 11 Oct 2026): after the brightening, inside and outside 
 
 Git: `IslandTerrainData.asset` is binary (Unity always writes TerrainData in binary, 2.2 MB). Because `.gitattributes` marks `*.asset` as text, a more specific rule now sends `Assets/_Project/Art/Terrain/*.asset` through Git LFS as binary.
 
-### 7.8 Phase 6 (countdown timer and wall clocks) ✅ committed (two open items below)
+### 7.8 Phase 6 (countdown timer and wall clocks) ✅ closed
 Approved plan: one authoritative timer, a start trigger at the spawn exit, 7-segment wall clocks at the `K` spots, pause through `Time.timeScale`.
 
 Created or modified so far:
@@ -619,6 +620,10 @@ Evidence (Editor.log): `Placed 20 wall clock(s) and 1 countdown start trigger(s)
 1. **Expiry test not evidenced.** Neither Editor.log nor Editor-prev.log contains `[CountdownTimer] Countdown expired.`, so test 6 (15 s countdown reaching 00:00) has no log record. To confirm before Phase 7.
 2. **Input System error flood.** Editor.log reached about 400 MB: about 22,000 repetitions of `Map index out of range in ProcessControlStateChange` / `Control index out of range` / `Binding index out of range` and about 20,000 of `NullReferenceException thrown from state change monitor 'InputActionState' on 'Delta:/Mouse/delta'`, all inside the Input System package (`InputActionState.cs`), on mouse movement during Play Mode. They began this editor session and every Play Mode entry logs `Entering Playmode with Reload Domain disabled` / `Reload Scene disabled`: the URP template enabled **Enter Play Mode Options** with no domain or scene reload (`EditorSettings.asset`: `m_EnterPlayModeOptionsEnabled: 1`, `m_EnterPlayModeOptions: 3`) since Phase 0. Likely cause: stale Input System action state surviving between Play sessions without a domain reload. Proposed fix (needs the developer's approval): turn Enter Play Mode Options off (reload domain and scene on Play), at the cost of a few seconds when entering Play Mode.
 
+**Both resolved (12 Oct 2026):**
+- The developer set **Edit → Project Settings → Editor → When entering Play Mode = Reload Domain and Scene** and restarted Unity. `EditorSettings.asset`: `m_EnterPlayModeOptions: 3` → `0` (`m_EnterPlayModeOptionsEnabled` stays 1; options 0 means nothing is skipped). The new Editor.log has **0** Input System errors and no "Reload Domain disabled" lines. Keep this setting.
+- Expiry test run: Editor.log contains `[CountdownTimer] Countdown expired.`; `countdownSeconds` back at 1200.
+
 ---
 
 ## 8. Current project state
@@ -641,8 +646,7 @@ Evidence (Editor.log): `Placed 20 wall clock(s) and 1 countdown start trigger(s)
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Resolve the two Phase 6 open items** (§7.8): approve and apply the Enter Play Mode Options fix, re-test input, and run the expiry test.
-2. **Present the Phase 7 plan** (`GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows Mono build).
+1. **Present the Phase 7 plan** (`GameStateController`, `GameOverScreen`, debug short timer and free camera, Windows Mono build).
 
 ---
 
@@ -728,7 +732,7 @@ These are designs, not yet implemented.
    - Configurable values go in serialized fields or ScriptableObjects.
 9. **Verify Unity APIs** against Unity 6000.6 / URP 17.6 / Input System 1.20 documentation before using them.
 10. **Check compilation after changes.**
-    - Read the most recent part of `~/UnityProjects/Breakout08/Logs/Editor.log` for `error CS` lines.
+    - Read the most recent part of `~/UnityProjects/Breakout08/Logs/Editor.log` for `error CS` lines. (Unity writes this project's log there, not to `~/.config/unity3d/Editor.log`; the previous session is in `Logs/Editor-prev.log`.)
     - The developer must give Unity focus to trigger a recompile.
     - Report any errors exactly as logged.
 11. **Know what Claude Code cannot do.** It cannot click in the Unity Editor, enter Play Mode, or judge visuals. For those steps, give precise, numbered manual instructions. Prefer automating editor work with editor menu tools.
