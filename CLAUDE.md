@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 12 October 2026, **Phase 7 closed: the first evaluation build is complete** and tagged `evaluation-1` (§7.10). Next: Windows build check (postponed), then plan the next phase of the full game.
+> **Last updated:** 12 October 2026, **Phase 7 closed: the first evaluation build is complete**, tagged `evaluation-1` and backed up to GitHub (§7.10, §7.11). Next: Windows build check (postponed), then plan the next phase of the full game.
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -258,6 +258,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 40. **Game Over (Phase 7):** at 00:00 a white detonation flash and camera shake, the world freezes (`Time.timeScale = 0`), the screen fades to dark desaturated red (a `GameOverVolume` blends in), then **"THE BOMBS WENT OFF" / "You didn't make it out in time."** and **Restart** (reloads `Main`) / **Quit**. `GameStateController` (Playing / Paused / Failed) owns the state; the pause menu UI stays in its later phase.
 41. **Debug tools (Phase 7), Editor and development builds only (`Debug.isDebugBuild`):** **F1 free-fly camera** (WASD, mouse, Shift fast, Space up, C down; input through `PlayerInputReader`) and a **debug countdown** switch in `GameRules` (default 30 s). Release builds ignore both.
 42. **Windows builds:** product name **`BREAKOUT 08`** (no colon, because Windows uses it in folder paths), Mono, 64-bit, menus under BreakOut08 → Phase 7; development build in `Builds/Windows-Development/`, release in `Builds/Windows/`.
+43. **GitHub (12 Oct 2026):** two private repositories. **`BreakOut-08`** holds the whole project (all of `main` and every tag) and becomes **public after the evaluation** as a portfolio showcase. **`BreakOut-E1`** holds only the first evaluation version (its `main` is the `evaluation-1` commit) and stays private; later evaluations may get their own repos. The public repo is **all rights reserved** (stated in `README.md`); third-party content keeps its own licence. Commits use the GitHub noreply email.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -395,7 +396,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
 | .NET SDK | 10.0.112 | ✅ |
 | VS Code | Extensions: `visualstudiotoolsforunity.vstuc`, `ms-dotnettools.csdevkit`, `ms-dotnettools.csharp`. Unity's External Script Editor preference is `/usr/bin/code`. | ✅ |
 | Claude Code | Local session in VS Code, opened on the project | ✅ |
-| Git remote | None. GitHub is optional and undecided. | ❓ |
+| Git remotes | `origin` = **github.com/DivyamM8/BreakOut-08** (private until after the evaluation, then public); `evaluation` = **github.com/DivyamM8/BreakOut-E1** (private, evaluation snapshots only). GitHub CLI `gh` installed, logged in as DivyamM8 (HTTPS). | ✅ |
 
 ### Version-specific constraints (verified against Unity documentation during planning)
 - **Do not upgrade the editor mid-project.** Unity 6.6 is not an LTS release. Any future upgrade (e.g. to 6.7 LTS) must be its own phase, with a Git checkpoint first.
@@ -422,6 +423,7 @@ Weapons, enemies, floors G3–G6, advanced interface systems, and extraction com
   - Tracks large binary files through Git LFS, using case-insensitive patterns: textures, models, `.blend`, audio, fonts, `.mp4`.
   - `Assets/_Project/Art/Terrain/*.asset` (binary TerrainData) is LFS and not text (added in Phase 5).
 - Empty project folders contain `.gitkeep` files so Git tracks them.
+- **Commit identity:** repository-local `user.email` = `190743196+DivyamM8@users.noreply.github.com` (GitHub noreply), so the personal email never appears in public history. On 12 Oct 2026 all earlier commits were rewritten to this address (§7.11); commit hashes quoted in this document before that date refer to the old history.
 
 ---
 
@@ -656,6 +658,14 @@ Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. Final
 - Evaluation folder: **`~/UnityProjects/Breakout08-eval`**, a `git worktree` checked out at `evaluation-1` (detached HEAD). Open it in Unity Hub (**Add → project from disk**) with editor 6000.6.4f1 for the demo; the first open imports the whole project into its own `Library/`, which takes a while. **Do not develop or commit there.** The main project at `~/UnityProjects/Breakout08` continues on `main`.
 - To refresh or remove it later: `git worktree list`, `git worktree remove ~/UnityProjects/Breakout08-eval`.
 
+### 7.11 GitHub and history rewrite ✅
+- On developer request (public showcase repo plus private evaluation repo), with approval for the rewrite before anything was pushed:
+  - Repository `user.email` set to the GitHub noreply address; all 17 existing commits rewritten with `git filter-branch --env-filter` (author and committer email only). Verified: every commit's tree hash is unchanged, so the files are identical; all commits now show the noreply address. The Phase 7 commit `3fba79e` became `bac4953`.
+  - `evaluation-1` re-created as an annotated tag on `bac4953`; the evaluation worktree moved to it (identical files, no changes).
+- `README.md` added: showcase description, features, how it is built, tech, controls, how to open, development note (built with Claude Code as a coding assistant), licence (© 2026 Divyam, all rights reserved; third-party content keeps its own licence).
+- Repositories created with `gh`, both **private**: `DivyamM8/BreakOut-08` (`main` and tags, remote `origin`) and `DivyamM8/BreakOut-E1` (only `evaluation-1` as its `main`, plus the tag, remote `evaluation`).
+- **After the evaluation:** make `BreakOut-08` public (GitHub → Settings → Danger Zone → Change visibility, or `gh repo edit DivyamM8/BreakOut-08 --visibility public --accept-visibility-change-consequences`). Adding screenshots to the README is recommended.
+
 ---
 
 ## 8. Current project state
@@ -679,8 +689,9 @@ Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. Final
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
-2. **Plan the next phase of the full game** (§5.4) and get approval. Suggested order: weapons and spawn-room weapon selection; health, medkits, checkpoints and respawn; keys and locked stair gates; enemies; floors G3–G6; HUD, pause and main menus; audio and polish.
+1. **Push every commit to `origin`** from now on (`git push`); evaluation repos only receive evaluation snapshots.
+2. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
+3. **Plan the next phase of the full game** (§5.4) and get approval. Suggested order: weapons and spawn-room weapon selection; health, medkits, checkpoints and respawn; keys and locked stair gates; enemies; floors G3–G6; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -800,7 +811,7 @@ These are designs, not yet implemented.
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
 | 9 | Extraction sequence details | G6 phase |
 | 10 | Tab inventory contents (must stay simple) | UI phase |
-| 11 | Git remote (e.g. GitHub) or local only | Any time |
+| ~~11~~ | ~~Git remote~~ Resolved: GitHub, two private repos (§7.11) | — |
 | ~~12~~ | ~~Fedora version~~ Resolved: Fedora 44 (§6) | — |
 
 ---
