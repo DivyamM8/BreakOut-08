@@ -65,6 +65,7 @@ namespace BreakOut08.Editor
             public Material Metal;
             public Material Glass;
             public Material Lamp;
+            public Material DoorPanel;
         }
 
         [MenuItem("BreakOut08/Phase 2/Build Architecture Kit")]
@@ -156,6 +157,7 @@ namespace BreakOut08.Editor
                 Metal = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Metal_Dark", new Color(0.2f, 0.21f, 0.22f), 0.8f, 0.45f),
                 Glass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, "Glass", new Color(0.65f, 0.75f, 0.8f, 0.18f), 0.9f),
                 Lamp = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, "Lamp_Emissive", new Color(0.9f, 0.85f, 0.75f), new Color(2.2f, 1.9f, 1.5f)),
+                DoorPanel = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Door_Panel", new Color(0.2f, 0.25f, 0.23f), 0.5f, 0.3f),
             };
         }
 
@@ -204,6 +206,23 @@ namespace BreakOut08.Editor
             BlockoutGeometry.Box(frameGroup, "Jamb_Left", new Vector3(-halfDoor - frame, 0f, -frameDepth), new Vector3(-halfDoor + OverlapInset, doorHeight - OverlapInset, frameDepth), materials.Metal, false);
             BlockoutGeometry.Box(frameGroup, "Jamb_Right", new Vector3(halfDoor - OverlapInset, 0f, -frameDepth), new Vector3(halfDoor + frame, doorHeight - OverlapInset, frameDepth), materials.Metal, false);
             BlockoutGeometry.Box(frameGroup, "Head", new Vector3(-halfDoor - frame, doorHeight - OverlapInset, -frameDepth), new Vector3(halfDoor + frame, doorHeight + frame, frameDepth), materials.Metal, false);
+
+            // The door leaf: the "Door" object is the hinge (on the left jamb) and rotates; it starts closed.
+            // It moves, so nothing in it may be static (static batching would freeze it in place).
+            const float leafThickness = 0.05f;
+            const float gap = 0.02f;
+            float leafWidth = config.DoorWidth - 2f * OverlapInset - 2f * gap;
+            float leafHeight = doorHeight - OverlapInset - 2f * gap;
+            Transform hinge = BlockoutGeometry.Group(root, "Door");
+            hinge.localPosition = new Vector3(-halfDoor + OverlapInset + gap, gap, 0f);
+            BlockoutGeometry.Box(hinge, "Leaf", new Vector3(0f, 0f, -leafThickness * 0.5f), new Vector3(leafWidth, leafHeight, leafThickness * 0.5f), materials.DoorPanel);
+            float handleX = leafWidth - 0.12f;
+            const float handleY = 1.0f;
+            BlockoutGeometry.Box(hinge, "Handle_Front", new Vector3(handleX - 0.1f, handleY - 0.02f, leafThickness * 0.5f), new Vector3(handleX, handleY + 0.02f, leafThickness * 0.5f + 0.05f), materials.Metal, false);
+            BlockoutGeometry.Box(hinge, "Handle_Back", new Vector3(handleX - 0.1f, handleY - 0.02f, -leafThickness * 0.5f - 0.05f), new Vector3(handleX, handleY + 0.02f, -leafThickness * 0.5f), materials.Metal, false);
+            foreach (Transform part in hinge.GetComponentsInChildren<Transform>(true))
+                part.gameObject.isStatic = false;
+            hinge.gameObject.AddComponent<Door>();
         }
 
         private static void BuildWallWindow(Transform root, BuildingConfig config, KitMaterials materials)

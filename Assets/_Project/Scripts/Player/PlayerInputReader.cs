@@ -17,6 +17,7 @@ namespace BreakOut08.Player
         private InputAction jumpAction;
         private InputAction crouchAction;
         private InputAction sprintAction;
+        private InputAction interactAction;
         private InputAction freeCameraAction;
         private InputAction placePlayerAction;
 
@@ -25,6 +26,7 @@ namespace BreakOut08.Player
         public bool JumpPressed => jumpAction != null && jumpAction.WasPressedThisFrame();
         public bool CrouchPressed => crouchAction != null && crouchAction.WasPressedThisFrame();
         public bool SprintHeld => sprintAction != null && sprintAction.IsPressed();
+        public bool InteractPressed => interactAction != null && interactAction.WasPressedThisFrame();
         public bool JumpHeld => jumpAction != null && jumpAction.IsPressed();
         public bool CrouchHeld => crouchAction != null && crouchAction.IsPressed();
         /// <summary>F1: toggles the debug free-fly camera (Editor and development builds only).</summary>
@@ -48,6 +50,7 @@ namespace BreakOut08.Player
             jumpAction = playerMap.FindAction("Jump", throwIfNotFound: true);
             crouchAction = playerMap.FindAction("Crouch", throwIfNotFound: true);
             sprintAction = playerMap.FindAction("Sprint", throwIfNotFound: true);
+            interactAction = playerMap.FindAction("Interact", throwIfNotFound: true);
             freeCameraAction = playerMap.FindAction("ToggleFreeCamera", throwIfNotFound: true);
             placePlayerAction = playerMap.FindAction("PlacePlayerHere", throwIfNotFound: true);
         }

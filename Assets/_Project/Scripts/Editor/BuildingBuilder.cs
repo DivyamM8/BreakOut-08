@@ -640,6 +640,9 @@ namespace BreakOut08.Editor
                     if (edge == FloorLayoutParser.Open)
                         continue;
                     float rotation = grid.IsInside(x, zLine) && !grid.IsInside(x, zLine - 1) ? 180f : 0f;
+                    // Stair gates swing towards their local +Z: point it away from the stair block, into the room.
+                    if (edge == FloorLayoutParser.StairGate)
+                        rotation = grid.Cell(x, zLine - 1) == FloorLayoutParser.StairUp ? 0f : 180f;
                     Place(walls, PieceFor(edge, outdoor), new Vector3((x + 0.5f) * cell, 0f, zLine * cell), rotation, signature);
                     AddVertices(edge, new Vector2Int(x, zLine), new Vector2Int(x + 1, zLine));
                 }
@@ -652,6 +655,8 @@ namespace BreakOut08.Editor
                     if (edge == FloorLayoutParser.Open)
                         continue;
                     float rotation = grid.IsInside(xLine, z) && !grid.IsInside(xLine - 1, z) ? 270f : 90f;
+                    if (edge == FloorLayoutParser.StairGate)
+                        rotation = grid.Cell(xLine - 1, z) == FloorLayoutParser.StairUp ? 90f : 270f;
                     Place(walls, PieceFor(edge, outdoor), new Vector3(xLine * cell, 0f, (z + 0.5f) * cell), rotation, signature);
                     AddVertices(edge, new Vector2Int(xLine, z), new Vector2Int(xLine, z + 1));
                 }

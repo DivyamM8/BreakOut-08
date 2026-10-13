@@ -82,6 +82,11 @@ namespace BreakOut08.Editor
             serialized.FindProperty("playerCamera").objectReferenceValue = playerCamera;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var interactor = root.AddComponent<PlayerInteractor>();
+            var interactorSerialized = new SerializedObject(interactor);
+            interactorSerialized.FindProperty("view").objectReferenceValue = playerCamera;
+            interactorSerialized.ApplyModifiedPropertiesWithoutUndo();
+
             var freeCamera = root.AddComponent<DebugFreeCamera>();
             var freeCameraSerialized = new SerializedObject(freeCamera);
             freeCameraSerialized.FindProperty("input").objectReferenceValue = root.GetComponent<PlayerInputReader>();

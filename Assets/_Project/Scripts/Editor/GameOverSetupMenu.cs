@@ -115,6 +115,7 @@ namespace BreakOut08.Editor
                 player,
                 player.GetComponent<CursorLock>(),
                 player.GetComponent<PlayerInputReader>(),
+                player.GetComponent<PlayerInteractor>(),
             };
             var serialized = new SerializedObject(gameState);
             serialized.FindProperty("timer").objectReferenceValue = timer;
