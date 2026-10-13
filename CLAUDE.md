@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 13 October 2026, **Phase 9 closed: all eight floors and the escape exist; the game can be played from start to finish (win or lose).** Next: choose the next phase (§8).
+> **Last updated:** 13 October 2026, Phase 9 closed (all eight floors and the escape). **Next: Phase 10 (interaction, real doors, gate swing fix)**, then Phase 11 (furnishing and props); Phase 10 plan awaiting approval.
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -244,7 +244,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 26. **Pacing:** about 2–2.5 minutes per floor for a first-time player (§2.4). The countdown stays 20:00.
 27. **Shared floor grid:** all floors use the same grid so stair positions line up by coordinate. Was 18 × 12 cells in Phase 3; **enlarged to 28 × 20 cells (84 × 60 m) in Phase 4** (11 Oct 2026) for wide corridors and bigger rooms.
 28. **Interior lighting:** temporary flat ambient light in `Main` until Phase 5, which adds ceiling lamps (with a layout character) together with the night lighting.
-29. **Doors are open doorways** until the keys/keycards phase (§11 Q7).
+29. **Doors are open doorways** until the keys/keycards phase (§11 Q7). **Superseded 13 Oct 2026 by item 52:** real doors come in Phase 10, before keys.
 30. **Wide corridors (11 Oct 2026):** corridors are at least **2 cells (6 m)** wide, so they feel large and leave room for barricades and other obstacles. Short connecting passages and doorways between rooms are unaffected. B2's 1-cell corridors are revised to match in Phase 4.
 31. **Bigger rooms (11 Oct 2026):** rooms are mostly at least 3 × 3 cells (9 × 9 m), with larger halls, so props such as tables can be placed (e.g. to hide keys).
 32. **Locked stair gates (11 Oct 2026):** on every floor, both the real stair and the dead-end stair have a barred gate with a lock in front of them. **One key per floor opens both gates**, so after finding it the player still has to choose a stair. The key is hidden in the floor (e.g. on a table).
@@ -264,6 +264,10 @@ These were explicitly agreed. Do not change them without the developer's approva
 46. **Extraction (13 Oct 2026, open question 9 mostly resolved): simple escape sequence.** Reaching the helipad on G6 starts a short ending: the helicopter lifts off, the prison explodes behind, then an **"ESCAPED"** screen with the time left, Restart and Quit (adds the `Escaped` game state). A final encounter may be added in the enemy phases.
 47. **Lighting layers and light zones (Phase 8 fix, 13 Oct 2026).** Lamps light only their own floor through URP rendering layers (already enabled in `PC_RPAsset`): floors cycle through the project's "Light Layer 1–3" (a lamp's 8 m range never reaches three floors away), the yard uses "Light Layer 4", and every generated renderer keeps "Default" for the moonlight. Slabs also take the lamps of the floor below (they are its ceiling); stair cores take both floors they join. At runtime `LightZoneController` (`Level/Systems`) keeps only the lights of the camera's floor ±1 switched on, because URP draws at most 256 extra lights at once on desktop and the building has more. Both are applied by Build Building; nothing to set by hand.
 48. **G6 rooftop and the escape (Phase 9, 13 Oct 2026).** G6 is an **outdoor floor in the main floor list** (its slabs are the roof surface and G5's ceiling): open roof with a 1.1 m parapet (plus invisible blocker), two roofed stair houses (arrival with a door out; a sealed one for G5's dead-end stair), floodlights, vents as cover, and the helipad (`X`) with a placeholder helicopter built from boxes (replaceable by an Asset Store model). Stepping onto the pad calls `GameStateController.Escape()`: the countdown stops (`CountdownTimer.Stop()`), the player's controls turn off, and `EscapeSequence` plays the lift-off, the explosion (flash, shake, fireballs) and the **ESCAPED** screen with the time left and **PLAY AGAIN** / **QUIT**. Roof lights use their own rendering layer ("Light Layer 5").
+49. **Environment props (13 Oct 2026):** rooms are furnished according to their function, plus police barricades and prison/police props. Props come from **Asset Store packs** that the developer picks and imports (decision 16); they must work in URP on Unity 6 (no custom render passes, §6), textures no larger than 2K.
+50. **Prop placement (13 Oct 2026): automatic by room type.** Each layout file names its rooms (room type at a cell); the building tool furnishes each room by rules for its type, deterministically on every rebuild. Extra hand-placed props go under `Level` and survive rebuilds.
+51. **Phase order (13 Oct 2026):** **Phase 10** = interaction (E with on-screen prompt), real doors, stair-gate swing fix; **Phase 11** = furnishing all rooms, barricades and props. Weapons, health, keys, enemies, menus and audio follow.
+52. **Doors (13 Oct 2026):** every indoor doorway (`D` and the spawn exit `E`) gets a door, **closed at the start**; **E opens it, swinging away from the player, and E closes it.** Yard gateways and stair gates stay as they are (gates get their locks in the keys phase). **Stair gates must all swing out of the stairwell into the room** (they currently swing whichever way the grid edge runs: a bug).
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -771,7 +775,7 @@ Evidence (Editor.log): last compiles succeeded; three escapes logged (`Countdown
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. **Choose the next phase** with the developer. Remaining (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
+2. **Phase 10 plan** (decisions 51–52) awaiting approval; then Phase 11 (decisions 49–50). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
 3. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
