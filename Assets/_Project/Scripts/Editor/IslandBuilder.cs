@@ -422,9 +422,9 @@ namespace BreakOut08.Editor
             vignette.intensity.Override(0.25f);
             vignette.smoothness.Override(0.45f);
             var colour = AddOverride<ColorAdjustments>(profile);
-            colour.postExposure.Override(1.2f);
+            colour.postExposure.Override(2f);
             colour.contrast.Override(12f);
-            colour.saturation.Override(-18f);
+            colour.saturation.Override(40f);
             AddOverride<WhiteBalance>(profile).temperature.Override(-12f);
 
             AssetDatabase.SaveAssets();

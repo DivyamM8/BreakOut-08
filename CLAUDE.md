@@ -654,7 +654,7 @@ Look with post-processing on: **darker than before**; developer asked for a litt
 
 **Windows build check postponed by the developer** (12 Oct 2026): the first evaluation is shown in the Unity Editor on Fedora (§3 item 17), so the Phase 7 Windows build test is moved to after the evaluation. The build menus exist but have not been run.
 
-Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. Final checks (Editor.log): no compile errors; `GameRules`: `countdownSeconds` 1200, `useDebugCountdown` off. The imported `Assets/TextMesh Pro` (4 MB) is text YAML except the `.ttf` font, which `.gitattributes` already sends to LFS.
+Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. **Later (12–13 Oct 2026) the developer retuned it in Unity to post-exposure 2.0 and saturation +40** (more colourful) and confirmed it is intended; `IslandBuilder` defaults updated to match. `evaluation-1` keeps 1.2 / −18. Final checks (Editor.log): no compile errors; `GameRules`: `countdownSeconds` 1200, `useDebugCountdown` off. The imported `Assets/TextMesh Pro` (4 MB) is text YAML except the `.ttf` font, which `.gitattributes` already sends to LFS.
 
 ### 7.10 First evaluation snapshot ✅
 - The Phase 7 commit is tagged **`evaluation-1`** (annotated). It contains everything required by §5.2 except the postponed Windows build test.
