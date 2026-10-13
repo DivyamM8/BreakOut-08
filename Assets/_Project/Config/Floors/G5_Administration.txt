@@ -1,0 +1,51 @@
+// G5 - Administration Block (above ground). Grid: 28 x 20 cells of 3 m. Top line = north.
+// Cells:  ' ' nothing  . floor  P spawn  R weapon area  K wall clock  L lamp (floodlight outdoors, ceiling lamp in covered rooms)
+//         U stair up (2x2)  V stair from below (2x2)  T watchtower (2x2)  C cover block  H covered (roofed) cell  X helipad centre
+// Edges:  ' ' open  # wall (yard wall outdoors)  D doorway (gateway outdoors)  E spawn exit  W window  B cell bars
+//         O open cell bars  G stair gate  R railing  A parapet
+// Cell (x, z): x counts cells from the left (0-27), z from the bottom (0-19). Rebuild: BreakOut08 > Build Building.
+//
+// Arrival: security office, via the V at (16, 1) from G4, into the reception hall. Pocket (V at (2, 2) from G4's old stair): sealed, empty.
+// Main route: reception hall -> main corridor -> east passage (north) -> north corridor (the full length west) -> warden's office -> gated U (0, 16).
+// Side branches: server room, archive, offices, IT room, records, conference room, office with the dead-end stair (E gated U at (26, 16)).
++#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+
+W. . . . . . . . .#. . . . . . .#. . . . . . .#. . . . .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. L . . L . . L .#. L . . L . .#. L . . L . .#. L . . L#
++#+#+ + + + + + + + + + + + + + + + + + + + + + + + +#+#+
+#U U#. . . . . . K#. . . . . . .#. . . . . . .#K . .#U U#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#U UG. . . . . . .#. . . . . . .#. . . . . . .#. . .GU U#
++#+#+ + + + + + + + + + + + + + + + + + + + + + + + +#+#+
+W. L . . L . . L .#. L . . L . .#. L . . L . .#. L . . LW
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . .#. . . . . . .#. . . . . . .#. . . . .#
++#+#+#+#+#+D+#+#+#+#+#+#+D+#+#+#+#+#+#+D+#+#+#+#+D+#+#+#+
+W. L . . L . . L . . L . . L . . L . . L . . L . . L . .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#K . . . . . . . . . . . . . . . . . . . . . . . . . . .#
++#+#+D+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+D+D+
+W. . . . . .#. . . . . . . . . .#. . . . . .#. . . .#. .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. L . . L .#. . . . . . . . . .#. . . . . .#. . . .#. .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . . . .#. L . . L . . L . .#. L . . L .#. L . .#. .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . . . . . . . .#. . . . . .#. . . .#. .#
++ + + + + + +#+#+#+#+#+D+#+#+#+#+#+#+D+#+#+#+#+#+D+#+ + +
+W. L . . L .#. L . . L . . L . . L . . L . . L . . L . .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . . . . . . . . . . . . . . . . . . . K#
++#+#+#+#+#+#+#+#+#+D+#+#+#+#+#+#+#+#+#+#+#+#+D+#+#+#+#+#+
+W. . . . . .#. . . . . . .#. . . . .#. . . . . . . . . .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. L . . L .#. L . . L . .#. L . . LD. L . . L . . L . .#
++ + +D+#+ + + + + + + + + + + + + + + + + + + + + + + + +
+W. .#V V#. .#. . . . . . .#. . . . .#. . . . . . . . . .W
++ + + + + + + + + + + + + + + + +#+#+ + + + + + + + + + +
+#. .#V V#. .#. . . . . . .#. . .#V V#. . . . . . . . . K#
++ + +#+#+ + + + + + + + + + + + + + + + + + + + + + + + +
+W. L . . L .#. L . . L . .#. L .#V VD. L . . L . . L . .W
++ + + + + + + + + + + + + + + + +#+#+ + + + + + + + + + +
+#. . . . . .#. . . . . . .#. . . . .#. . . . . . . . . .#
++#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+

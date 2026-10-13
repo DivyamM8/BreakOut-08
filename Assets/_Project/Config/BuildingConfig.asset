@@ -39,6 +39,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 596b3b88aa8f4fe9bccc571db255ef73, type: 2}
   - {fileID: 11400000, guid: 0311606770024ab3a7348f3d949ecda9, type: 2}
   - {fileID: 11400000, guid: 897d05979b2a4006a102deab8fc12a85, type: 2}
+  - {fileID: 11400000, guid: 66b689533af849c7a9f32da8252d79b3, type: 2}
+  - {fileID: 11400000, guid: c82e535fbfee4ab58bc07129436d72c5, type: 2}
   annexes:
   - layout: {fileID: 11400000, guid: 6e82dd2bdff94dd488f7fb5f13988b0f, type: 2}
     floorIndex: 5

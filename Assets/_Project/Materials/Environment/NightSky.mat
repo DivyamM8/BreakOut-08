@@ -26,10 +26,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _HorizonBlend: 0.25
-    - _MoonGlowSize: 90
+    - _MoonGlowSize: 70
     - _MoonSize: 1.8
     - _StarBrightness: 1.2
-    - _StarDensity: 0.06
+    - _StarDensity: 0.01
     - _StarGrid: 220
     m_Colors:
     - _HorizonColor: {r: 0.045, g: 0.06, b: 0.085, a: 1}

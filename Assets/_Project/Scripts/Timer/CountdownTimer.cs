@@ -6,7 +6,7 @@ namespace BreakOut08.Timer
 {
     /// <summary>
     /// The single authoritative escape countdown. It waits at the full length until StartCountdown is called (once),
-    /// then counts down and stops at zero. It runs on scaled game time, so pausing the game with
+    /// then counts down and stops at zero, or earlier when the player escapes (Stop). It runs on scaled game time, so pausing the game with
     /// Time.timeScale = 0 freezes it; nothing else pauses or resets it.
     /// Other systems react to its events instead of keeping their own time.
     /// </summary>
@@ -30,7 +30,8 @@ namespace BreakOut08.Timer
         public int RemainingWholeSeconds => Mathf.CeilToInt(RemainingSeconds);
         public bool HasStarted { get; private set; }
         public bool HasExpired { get; private set; }
-        public bool IsRunning => HasStarted && !HasExpired;
+        public bool HasStopped { get; private set; }
+        public bool IsRunning => HasStarted && !HasExpired && !HasStopped;
 
         private void Awake()
         {
@@ -56,6 +57,16 @@ namespace BreakOut08.Timer
             HasStarted = true;
             Debug.Log("[CountdownTimer] Countdown started.");
             Started?.Invoke();
+        }
+
+        /// <summary>Stops a running countdown for good (the player escaped). Expired is never raised afterwards.</summary>
+        public void Stop()
+        {
+            if (!IsRunning)
+                return;
+
+            HasStopped = true;
+            Debug.Log($"[CountdownTimer] Countdown stopped with {RemainingWholeSeconds} s left.");
         }
 
         private void Update()

@@ -29,7 +29,6 @@ namespace BreakOut08.Editor
         private const string TerrainName = "Island";
         private const string OceanName = "Ocean";
         private const string MoonlightName = "Moonlight";
-        private const float OceanSize = 4000f;
         private const float PlateauBuildingSideSlope = 2f;
         private const int LayerTextureSize = 128;
 
@@ -323,22 +322,47 @@ namespace BreakOut08.Editor
             return texture;
         }
 
+        /// <summary>Replaces only the ocean (keeps the terrain and any hand sculpting).</summary>
+        [MenuItem("BreakOut08/Phase 5/Rebuild Ocean")]
+        private static void RebuildOcean()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(scene.path))
+            {
+                Debug.LogError("[IslandBuilder] Save the open scene first.");
+                return;
+            }
+
+            IslandConfig config = GetOrCreateConfig();
+            Footprint footprint = ReadFootprint(ArchitectureKitBuilder.GetOrCreateConfig(), config);
+            if (footprint == null)
+                return;
+
+            Transform environment = BuildingBuilder.GetOrCreateRoot(scene, EnvironmentRootName);
+            BuildOcean(environment, config, footprint.Building.center + config.IslandCentreOffset);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log($"[IslandBuilder] Rebuilt the ocean in {scene.path}.");
+        }
+
+        /// <summary>
+        /// The ocean: an OceanSurface (generated mesh, dense near the island so the shader can form waves) with the
+        /// Ocean material, centred on the island at sea level.
+        /// </summary>
         private static void BuildOcean(Transform environment, IslandConfig config, Vector2 centre)
         {
             Transform oldOcean = environment.Find(OceanName);
             if (oldOcean != null)
                 Object.DestroyImmediate(oldOcean.gameObject);
 
-            GameObject ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ocean.name = OceanName;
-            Object.DestroyImmediate(ocean.GetComponent<MeshCollider>());
+            var ocean = new GameObject(OceanName, typeof(MeshFilter), typeof(MeshRenderer));
             ocean.transform.SetParent(environment, false);
             ocean.transform.position = new Vector3(centre.x, config.SeaLevel, centre.y);
-            ocean.transform.localScale = new Vector3(OceanSize / 10f, 1f, OceanSize / 10f);
             var renderer = ocean.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = GetOrCreateShaderMaterial("Ocean", "BreakOut08/Ocean");
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            ocean.isStatic = true;
+            // Not static: the mesh is generated when the scene loads, after static batching would run.
+            ocean.AddComponent<OceanSurface>();
         }
 
         // ---------------------------------------------------------------- Apply Night Setup

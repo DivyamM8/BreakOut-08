@@ -227,7 +227,7 @@ namespace BreakOut08.Editor
             }
         }
 
-        private static CanvasGroup FullScreenImage(Transform parent, string objectName, Color color)
+        internal static CanvasGroup FullScreenImage(Transform parent, string objectName, Color color)
         {
             var imageObject = new GameObject(objectName, typeof(RectTransform));
             imageObject.transform.SetParent(parent, false);
@@ -238,7 +238,7 @@ namespace BreakOut08.Editor
             return imageObject.AddComponent<CanvasGroup>();
         }
 
-        private static TextMeshProUGUI Label(Transform parent, string objectName, string text, float size, Color color, FontStyles style, Vector2 position, Vector2 boxSize)
+        internal static TextMeshProUGUI Label(Transform parent, string objectName, string text, float size, Color color, FontStyles style, Vector2 position, Vector2 boxSize)
         {
             var labelObject = new GameObject(objectName, typeof(RectTransform));
             labelObject.transform.SetParent(parent, false);
@@ -255,7 +255,12 @@ namespace BreakOut08.Editor
             return label;
         }
 
-        private static Button MenuButton(Transform parent, string objectName, string text, Vector2 position)
+        internal static Button MenuButton(Transform parent, string objectName, string text, Vector2 position)
+        {
+            return MenuButton(parent, objectName, text, position, new Color(0.35f, 0.05f, 0.05f, 0.9f));
+        }
+
+        internal static Button MenuButton(Transform parent, string objectName, string text, Vector2 position, Color background)
         {
             var buttonObject = new GameObject(objectName, typeof(RectTransform));
             buttonObject.transform.SetParent(parent, false);
@@ -263,7 +268,7 @@ namespace BreakOut08.Editor
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(360f, 80f);
             var image = buttonObject.AddComponent<Image>();
-            image.color = new Color(0.35f, 0.05f, 0.05f, 0.9f);
+            image.color = background;
             var button = buttonObject.AddComponent<Button>();
             button.targetGraphic = image;
             ColorBlock colors = button.colors;
@@ -278,7 +283,7 @@ namespace BreakOut08.Editor
             return button;
         }
 
-        private static void Stretch(RectTransform rect)
+        internal static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -286,13 +291,13 @@ namespace BreakOut08.Editor
             rect.offsetMax = Vector2.zero;
         }
 
-        private static Transform GetOrCreateChild(Transform parent, string childName)
+        internal static Transform GetOrCreateChild(Transform parent, string childName)
         {
             Transform child = parent.Find(childName);
             return child != null ? child : BlockoutGeometry.Group(parent, childName);
         }
 
-        private static T FindInScene<T>(Scene scene) where T : Component
+        internal static T FindInScene<T>(Scene scene) where T : Component
         {
             foreach (GameObject root in scene.GetRootGameObjects())
             {

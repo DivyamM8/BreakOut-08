@@ -10,12 +10,14 @@ namespace BreakOut08.Core
         Playing,
         Paused,
         Failed,
+        Escaped,
     }
 
     /// <summary>
     /// Small game state machine. Countdown expiry means Failed (always final, §2.8): the listed player components are
     /// switched off and the world freezes (Time.timeScale = 0). Pausing also works through Time.timeScale; the pause
-    /// menu that calls SetPaused comes in a later phase. An Escaped state is added with the extraction.
+    /// menu that calls SetPaused comes in a later phase. Reaching the helicopter means Escaped (Escape): the countdown
+    /// stops and the same player components are switched off, but the world keeps running for the escape sequence.
     /// </summary>
     public class GameStateController : MonoBehaviour
     {
@@ -50,7 +52,7 @@ namespace BreakOut08.Core
 
         public void SetPaused(bool paused)
         {
-            if (State == GameState.Failed)
+            if (State == GameState.Failed || State == GameState.Escaped)
                 return;
 
             Time.timeScale = paused ? 0f : 1f;
@@ -73,18 +75,36 @@ namespace BreakOut08.Core
 #endif
         }
 
-        private void Fail()
+        /// <summary>The player reached the extraction: stop the countdown and hand control to the escape sequence.</summary>
+        public void Escape()
         {
-            if (State == GameState.Failed)
+            if (State == GameState.Failed || State == GameState.Escaped)
                 return;
 
+            if (timer != null)
+                timer.Stop();
+            DisablePlayer();
+            Time.timeScale = 1f;
+            ChangeState(GameState.Escaped);
+        }
+
+        private void Fail()
+        {
+            if (State == GameState.Failed || State == GameState.Escaped)
+                return;
+
+            DisablePlayer();
+            Time.timeScale = 0f;
+            ChangeState(GameState.Failed);
+        }
+
+        private void DisablePlayer()
+        {
             foreach (Behaviour component in disableOnFailure)
             {
                 if (component != null)
                     component.enabled = false;
             }
-            Time.timeScale = 0f;
-            ChangeState(GameState.Failed);
         }
 
         private void ChangeState(GameState state)

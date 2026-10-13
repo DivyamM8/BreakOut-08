@@ -7,7 +7,8 @@ namespace BreakOut08.Core
     /// <summary>
     /// Debug free-fly camera, Editor and development builds only (removed at start-up in release builds).
     /// F1 toggles between the player and a flying camera: WASD to move, mouse to look, Shift fast, Space up, C down.
-    /// The player stays where it was and resumes when you switch back. Input comes through PlayerInputReader.
+    /// The player stays where it was and resumes when you switch back; F2 while flying instead puts the player on the
+    /// floor below the camera and switches back. Input comes through PlayerInputReader.
     /// </summary>
     public class DebugFreeCamera : MonoBehaviour
     {
@@ -55,6 +56,11 @@ namespace BreakOut08.Core
                 else
                     StartFlying();
             }
+            else if (IsFlying && input.PlacePlayerPressed)
+            {
+                PlacePlayerBelowCamera();
+                StopFlying();
+            }
 
             if (IsFlying)
                 Fly(Time.unscaledDeltaTime);
@@ -80,6 +86,21 @@ namespace BreakOut08.Core
             playerCamera.enabled = false;
             flyCamera.enabled = true;
             Debug.Log("[DebugFreeCamera] Flying (F1 to return to the player).");
+        }
+
+        /// <summary>Moves the player onto the first surface below the free camera (or to the camera itself if there is none).</summary>
+        private void PlacePlayerBelowCamera()
+        {
+            Vector3 target = flyCamera.transform.position;
+            if (Physics.Raycast(target, Vector3.down, out RaycastHit hit, 500f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                target = hit.point + Vector3.up * 0.05f;
+
+            // A CharacterController overrides transform changes while enabled, so switch it off for the move.
+            var body = player.GetComponent<CharacterController>();
+            body.enabled = false;
+            player.transform.SetPositionAndRotation(target, Quaternion.Euler(0f, yaw, 0f));
+            body.enabled = true;
+            Debug.Log($"[DebugFreeCamera] Player placed at {target}.");
         }
 
         private void StopFlying()

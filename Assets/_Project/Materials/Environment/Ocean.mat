@@ -25,13 +25,20 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _GlintSharpness: 600
+    - _GlintSharpness: 799
+    - _WaveFadeEnd: 650
+    - _WaveFadeStart: 400
+    - _WaveHeight: 1.5
+    - _WaveLength: 38
     - _WaveScale: 0.12
     - _WaveSpeed: 0.7
-    - _WaveStrength: 0.3
+    - _WaveSpeedScale: 1
+    - _WaveSteepness: 0.4
+    - _WaveStrength: 0.59
     m_Colors:
-    - _DeepColor: {r: 0.008, g: 0.02, b: 0.032, a: 1}
+    - _CrestColor: {r: 0.13349947, g: 0.1819772, b: 0.2264151, a: 1}
+    - _DeepColor: {r: 0.090340875, g: 0.14150941, b: 0.07943217, a: 1}
     - _GlintColor: {r: 1.6, g: 1.7, b: 1.9, a: 1}
-    - _ReflectionColor: {r: 0.049999982, g: 0.07499998, b: 0.10999996, a: 1}
+    - _ReflectionColor: {r: 0.22583659, g: 0.24493593, b: 0.2735849, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

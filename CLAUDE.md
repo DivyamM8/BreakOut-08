@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 13 October 2026, **Phase 8 closed** (G3, G4 and the yard; lighting layers and light zones). Next: Phase 9 plan (G5 + G6 with the extraction).
+> **Last updated:** 13 October 2026, **Phase 9 closed: all eight floors and the escape exist; the game can be played from start to finish (win or lose).** Next: choose the next phase (§8).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -256,13 +256,14 @@ These were explicitly agreed. Do not change them without the developer's approva
 38. **Wall clocks (settled with the developer during Phase 6):** a **limited number of hand-picked clocks, about 4–6 per floor**, placed with `K` in the layouts: spawn room, main halls, main corridors (end walls, facing along them) and stair halls, with real and dead-end stairs treated alike so clocks never reveal the real route. **Wall-mounted only, no hanging clocks.** Each `K` clock goes on the solid wall of its cell that faces most towards the middle of its room. Bright red LED 7-segment MM:SS displays (1.2 m wide, built from simple geometry, no font needed), blinking colon while running. Rejected along the way: a clock in every room (too many for a prison), and clocks on the main route only (would give away the real stairs). The player is recognised by the built-in **`Player` tag**.
 39. **Evaluation snapshot (12 Oct 2026):** finish the first evaluation (Phase 7) first. Then **tag that commit** (e.g. `evaluation-1`), keep its Windows build, and continue the full game on `main`. For the evaluation, run the saved build or open a separate evaluation folder created with `git worktree` at the tag (e.g. `~/UnityProjects/Breakout08-eval`). The full-game project is never reverted. Rejected: building the full game first and then cutting it down (a mode switch in every system, or old commits without later fixes).
 40. **Game Over (Phase 7):** at 00:00 a white detonation flash and camera shake, the world freezes (`Time.timeScale = 0`), the screen fades to dark desaturated red (a `GameOverVolume` blends in), then **"THE BOMBS WENT OFF" / "You didn't make it out in time."** and **Restart** (reloads `Main`) / **Quit**. `GameStateController` (Playing / Paused / Failed) owns the state; the pause menu UI stays in its later phase.
-41. **Debug tools (Phase 7), Editor and development builds only (`Debug.isDebugBuild`):** **F1 free-fly camera** (WASD, mouse, Shift fast, Space up, C down; input through `PlayerInputReader`) and a **debug countdown** switch in `GameRules` (default 30 s). Release builds ignore both.
+41. **Debug tools (Phase 7), Editor and development builds only (`Debug.isDebugBuild`):** **F1 free-fly camera** (WASD, mouse, Shift fast, Space up, C down; input through `PlayerInputReader`); **F2 while flying** puts the player on the floor below the camera and switches back (Phase 9, so testing can jump ahead; Player action `PlacePlayerHere`) and a **debug countdown** switch in `GameRules` (default 30 s). Release builds ignore both.
 42. **Windows builds:** product name **`BREAKOUT 08`** (no colon, because Windows uses it in folder paths), Mono, 64-bit, menus under BreakOut08 → Phase 7; development build in `Builds/Windows-Development/`, release in `Builds/Windows/`.
 43. **GitHub (12 Oct 2026):** two private repositories. **`BreakOut-08`** holds the whole project (all of `main` and every tag) and becomes **public after the evaluation** as a portfolio showcase. **`BreakOut-E1`** holds only the first evaluation version (its `main` is the `evaluation-1` commit) and stays private; later evaluations may get their own repos. The public repo is **all rights reserved** (stated in `README.md`); third-party content keeps its own licence. Commits use the GitHub noreply email.
 44. **Remaining floors next (13 Oct 2026),** in two phases built bottom-up (the builder stacks floors by list order, so G5 needs G4 below it): **Phase 8 = G3 + G4 (with the yard)**, **Phase 9 = G5 + G6 (with the extraction)**. The developer's chosen split was "two phases"; the order G3+G5 / G4+G6 offered first was not buildable and was corrected.
 45. **G4 yard flow (13 Oct 2026): out and back in.** From G4 inside the building the player crosses a bridge over the 6 m gap onto the plateau yard (walls, watchtowers, open ground), then returns into a separate part of G4 by a second bridge or doorway, where the real way up to G5 is. The yard is the large open space for later long-range enemies.
 46. **Extraction (13 Oct 2026, open question 9 mostly resolved): simple escape sequence.** Reaching the helipad on G6 starts a short ending: the helicopter lifts off, the prison explodes behind, then an **"ESCAPED"** screen with the time left, Restart and Quit (adds the `Escaped` game state). A final encounter may be added in the enemy phases.
 47. **Lighting layers and light zones (Phase 8 fix, 13 Oct 2026).** Lamps light only their own floor through URP rendering layers (already enabled in `PC_RPAsset`): floors cycle through the project's "Light Layer 1–3" (a lamp's 8 m range never reaches three floors away), the yard uses "Light Layer 4", and every generated renderer keeps "Default" for the moonlight. Slabs also take the lamps of the floor below (they are its ceiling); stair cores take both floors they join. At runtime `LightZoneController` (`Level/Systems`) keeps only the lights of the camera's floor ±1 switched on, because URP draws at most 256 extra lights at once on desktop and the building has more. Both are applied by Build Building; nothing to set by hand.
+48. **G6 rooftop and the escape (Phase 9, 13 Oct 2026).** G6 is an **outdoor floor in the main floor list** (its slabs are the roof surface and G5's ceiling): open roof with a 1.1 m parapet (plus invisible blocker), two roofed stair houses (arrival with a door out; a sealed one for G5's dead-end stair), floodlights, vents as cover, and the helipad (`X`) with a placeholder helicopter built from boxes (replaceable by an Asset Store model). Stepping onto the pad calls `GameStateController.Escape()`: the countdown stops (`CountdownTimer.Stop()`), the player's controls turn off, and `EscapeSequence` plays the lift-off, the explosion (flash, shake, fireballs) and the **ESCAPED** screen with the time left and **PLAY AGAIN** / **QUIT**. Roof lights use their own rendering layer ("Light Layer 5").
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -706,6 +707,44 @@ Evidence (Editor.log): 0 compile errors, no Input System errors; three builds al
 
 **Watch:** `Main.unity` is 25.7 MB of text (one scene holds the whole generated building). GitHub warns above 50 MB and rejects files above 100 MB. After G5/G6, check the size; if it approaches 50 MB, consider moving the generated `Building` into its own scene or prefab.
 
+### 7.13 Phase 9 (floors G5 and G6, the escape) ✅ closed
+Approved plan (13 Oct 2026): G5 Administration Block; G6 rooftop as an outdoor floor with stair houses, parapets and the helipad; the escape sequence and screen; placeholder helicopter.
+
+Stairs (grid corner; entry side in brackets):
+
+| Floor | Arrives from below | Real way up | Dead-end stair up | Sealed pocket |
+|---|---|---|---|---|
+| G5 | (16, 1) [E] | (0, 16) [E], warden's office | (26, 16) [W], east office | (2, 2), empty |
+| G6 | (0, 16) [E], arrival stair house | — (helipad at (22, 4)) | — | (26, 16), sealed stair house |
+
+Created or modified so far:
+- Runtime: `CountdownTimer.Stop()` and `HasStopped`; `GameStateController`: `Escaped` state, `Escape()` (stops the timer, disables the player components, keeps time running); new `ExtractionZone`, `Helicopter` (static `Current`, `Seat`, rotor speed), `Spinner`, `Fireball` (swell/collapse sphere + fading point light), `UI/EscapeSequence` (board 1.5 s, flight 6 s climbing 18 m and travelling 45 m away from the building while the camera looks back, explosion at 4.5 s with 9 fireballs over 1.8 s plus flash and shake, screen at 8 s with "with MM:SS left on the clock").
+- `BuildingConfig.cs`: parapet height 1.1 m / thickness 0.3 m, helipad size 9 m. `FloorLayoutParser.cs`: `H`, `X`, `A`. `ArchitectureKitBuilder.cs`: `Wall_Parapet` (with blocker), `Wall_Parapet_Corner`, `Helipad` (pad, glowing H marking, 12 edge lights); 22 pieces.
+- `BuildingBuilder.cs`: `SceneLinks` (was `CountdownLinks`) also carries the `GameStateController` and the helicopter prefab; outdoor floors in the main list roof their stair blocks and covered rooms (`CoveredCells`, `BuildCoveredRoofs`); parapet edges and low parapet corners (no tall corner where only parapets meet); `BuildExtraction` places the helipad, the helicopter (nose away from the building centre) and the `ExtractionZone` trigger (7.2 × 3 × 7.2 m) at `X`; `ValidateHelipad`; lighting: annex → "Light Layer 4", outdoor main-list floor → "Light Layer 5", main-list floors keep the slab/stair rules.
+- `Scripts/Editor/EscapeSetupMenu.cs`: **BreakOut08 → Phase 9 → Set Up Escape** builds `Prefabs/Props/Helicopter.prefab` and `Fireball.prefab` (materials `Helicopter_Body`, `_Metal`, `_Glass`, `_Light`, `Fireball` in `Materials/Props`) and `Level/UI/EscapeCanvas` (EscapeSequence wired to the game state, timer and fireball; building bounds from the floor grid and floor count). `GameOverSetupMenu` UI helpers are now `internal` and `MenuButton` takes a colour.
+- Layouts (new throwaway generator for G5/G6 with walk checks): `G5_Administration.txt` (+ `G5.asset`): 61 lamps, 5 clocks; route to the real stair ≈ 144 m, dead-end stair ≈ 81 m from the arrival (passage to the north corridor moved east so the dead end comes first); pocket sealed. `G6_Rooftop.txt` (+ `G6.asset`, outdoor): arrival house → helipad ≈ 96 m; 76 parapet edges; 8 floodlights + 2 house lamps; 8 vents; 2 clocks; sealed house has no exit. `BuildingConfig.asset` floors: B2 … G6 (8).
+
+Compile fix (13 Oct 2026): the first compile failed with `CS0246: TMPro / TMP_Text not found` in `UI/EscapeSequence.cs` (the Phase 9 menu therefore did not appear). The runtime assembly lacked the TextMeshPro reference; `BreakOut08.Runtime.asmdef` now also references `Unity.TextMeshPro`.
+
+Play-test 1 (developer, 13 Oct 2026): everything works ("its good"). Editor.log after the compile fix: kit 22 pieces; Set Up Escape built the helicopter and fireball; `Built 8 floor(s) and 1 extra area(s), 10259 pieces and markers`, signature `8F7B73A6` (one build only so far); no stair warnings; an escape was logged (`Countdown stopped with 781 s left`, `[GameState] Escaped`). `Main.unity` 30.2 MB.
+
+**Developer request:** enhance the bombing at the end with fire and smoke covering the building (stylised, not realistic). Added:
+- `Scripts/Core/Flicker.cs`: fire-like light flicker (Perlin noise).
+- `EscapeSequence`: after the explosion starts, `Burn()` spawns 14 burn points over 2.5 s (even ones on the roof, odd ones on an outer wall in the upper 55 % of the building), each a `Fire` and a `Smoke` prefab; the screen appears at 10 s (was 8 s).
+- `EscapeSetupMenu`: generated soft round particle texture `Art/VFX/SoftParticle.png`; URP `Particles/Unlit` materials `Materials/Props/Fire` (additive, HDR orange) and `Smoke` (alpha, dark); `Prefabs/Props/Fire.prefab` (looping world-space particles, cone upwards, 30/s, 0.8–1.4 s, flickering orange point light) and `Smoke.prefab` (7/s, 7–10 s life, 5–10 m particles growing ×2.5, slow rotation); the escape screen's dark overlay is lighter (alpha 0.5, was 0.78) so the burning prison shows behind the text.
+
+Play-test 2 (developer, 13 Oct 2026): fire and smoke "very good". Two requests:
+1. **The ocean looked static.** Cause: it was one 4 km Unity plane of 10 × 10 quads (400 m each), so it could not form waves; the shader only faked small ripples in the lighting. Fix: new `Scripts/Environment/OceanSurface.cs` (`[ExecuteAlways]`, generates a grid mesh at runtime and in the Editor, never saved: 5 m spacing over the middle 1400 m, spacing growing ×1.12 per row to the 4 km edge, UInt32 indices); `Ocean.shader` rewritten with four Gerstner rolling waves moving the vertices (height 0.7 m, main wavelength 38 m, steepness 0.55; fading out between 400 and 650 m from the island so they stay on the dense part), wave normals plus the old ripples, a lighter crest colour, moon glints, fresnel and per-pixel fog. `IslandBuilder.BuildOcean` now creates the `OceanSurface` (not static) and a new **BreakOut08 → Phase 5 → Rebuild Ocean** replaces only the ocean.
+2. **The take-off view looked like a camera glitch.** Cause: the camera sat at the pilot's seat inside the helicopter and looked backwards through the cabin, tail and rotor. Fix: `EscapeSequence` uses a chase camera beside the helicopter (8 m to the side, 3 m up, 6 m beyond it away from the prison) that looks back past it at the prison (75 % towards the prison's centre). The unused `Helicopter.seat` was removed.
+
+Debug helper added on request (13 Oct 2026): **F2 while flying** the F1 camera puts the player on the floor below it (`DebugFreeCamera.PlacePlayerBelowCamera`, new Player action `PlacePlayerHere`). The earlier instruction to fly to the roof with F1 and press F1 again was wrong: F1 returns to where the player was left.
+
+Play-test 3 (developer, 13 Oct 2026): ocean waves and the chase camera approved ("better than before"); everything else approved earlier.
+
+Evidence (Editor.log): last compiles succeeded; three escapes logged (`Countdown stopped with 781 / 676 / 1182 s left`, each followed by `[GameState] Escaped`), one after an F2 placement; `Rebuilt the ocean`; Set Up Escape run three times. `GameRules`: 1200, debug countdown off. `Main.unity` 30.2 MB.
+
+**Not evidenced this phase (to check next time):** a second Build Building for the rebuild-is-identical check (only one 8-floor build logged, signature `8F7B73A6`); the Game Over test (test 6) since the Escaped state was added.
+
 ---
 
 ## 8. Current project state
@@ -722,17 +761,18 @@ Evidence (Editor.log): 0 compile errors, no Input System errors; three builds al
 - Phase 6: `Level/Systems/CountdownTimer` (with `GameRules`), 20 `WallClock`s under `Floor_<ID>/Clocks`, and `CountdownStartTrigger` at the B2 spawn exit.
 - Phase 7: `Level/Systems/GameStateController`, `Level/Systems/GameOverVolume`, `Level/UI/EventSystem`, `Level/UI/GameOverCanvas`; the player camera renders post-processing; F1 debug free camera on the player; `Assets/TextMesh Pro`.
 - Phase 8: `Building/Floor_G3`, `Floor_G4`, `Floor_G4_Yard` (outdoor, on the plateau north of the building); `Level/Systems/LightZoneController`; every floor has a `FloorLights` component and rendering-layer masks.
+- Phase 9: `Building/Floor_G5`, `Floor_G6` (outdoor roof with the helipad, helicopter and `ExtractionZone`); `Level/UI/EscapeCanvas`; `Environment/Ocean` is an `OceanSurface`.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- Floors G5–G6 and the extraction not built.
+- No weapons, health, pickups, keys, enemies, HUD, pause or main menu, or audio yet.
 - No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
-1. **Push every commit to `origin`** from now on (`git push`); evaluation repos only receive evaluation snapshots.
-2. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
-3. **Phase 9 (G5 + G6 with the extraction)**: plan next. G5 arrives at G4's real stair (16, 1) [E] and pocket (2, 2) [N]. Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
+1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
+2. **Choose the next phase** with the developer. Remaining (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
+3. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -760,8 +800,8 @@ These are designs, not yet implemented.
 - `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
 - `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
   - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
-  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall clock (mounted on the cell's wall facing the room), `L` ceiling lamp (Phase 5; a floodlight on outdoor layouts), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2), `T` watchtower (2 × 2, enclosed, one doorway; Phase 8), `C` cover block (Phase 8).
-  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4), `R` railing (Phase 8). On outdoor layouts `#` is a yard wall and `D` a yard gateway. Corners (`+`) are ignored; posts are automatic (none for railings).
+  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall clock (mounted on the cell's wall facing the room), `L` ceiling lamp (Phase 5; a floodlight on outdoor layouts), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2), `T` watchtower (2 × 2, enclosed, one doorway; Phase 8), `C` cover block (Phase 8), `H` covered cell (Phase 9: on outdoor floors every room containing an `H`, and every stair block, gets a roof, and its `L` lamps are ceiling lamps), `X` helipad centre (Phase 9: exactly one; the 8 cells around it must be plain floor).
+  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4), `R` railing (Phase 8), `A` parapet (Phase 9). On outdoor layouts `#` is a yard wall and `D` a yard gateway. Corners (`+`) are ignored; posts are automatic (none for railings).
   - **Extra areas (Phase 8):** `BuildingConfig.annexes` lists layouts outside the floor grid, each with a floor index (height). Their `FloorLayout` has `outdoor` (no roof, yard walls, floodlights, no open-edge warnings) and `cellOffset` (position on the building grid). Extra areas may have any grid size but no `U`/`V`, `P` or `E`.
   - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` entrance is a `G` gate (§3 item 32); every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
   - The legend can grow in later phases (locked doors, supply spots, lights).
@@ -791,6 +831,7 @@ These are designs, not yet implemented.
 | `GameStateController` | Small state machine: Playing / Paused / Failed now, Escaped later |
 | `GameOverScreen` | Fade-in overlay, post-processing pulse, Restart and Quit |
 | `FloorLights` / `LightZoneController` | Per-floor light lists; only the camera's floor ±1 stays lit (Phase 8) |
+| `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**
 - Unity Terrain for the island, stepped to allow the G4 plateau.

@@ -43,6 +43,9 @@ namespace BreakOut08.Editor
         public const string Watchtower = "Watchtower";
         public const string Floodlight = "Floodlight";
         public const string CoverBlock = "Cover_Block";
+        public const string WallParapet = "Wall_Parapet";
+        public const string WallParapetCorner = "Wall_Parapet_Corner";
+        public const string Helipad = "Helipad";
 
         private const float FrameProtrusion = 0.02f;
         private const float OverlapInset = 0.01f;
@@ -99,6 +102,9 @@ namespace BreakOut08.Editor
             SavePiece(Watchtower, root => BuildWatchtower(root, config, materials));
             SavePiece(Floodlight, root => BuildFloodlight(root, config, materials));
             SavePiece(CoverBlock, root => BuildCoverBlock(root, config, materials));
+            SavePiece(WallParapet, root => BuildWallParapet(root, config, materials));
+            SavePiece(WallParapetCorner, root => BuildWallParapetCorner(root, config, materials));
+            SavePiece(Helipad, root => BuildHelipad(root, config, materials));
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArchitectureKit] Built {AllPieces.Length} kit prefabs in {PrefabFolder}");
@@ -109,6 +115,7 @@ namespace BreakOut08.Editor
             FloorSlab, WallSolid, WallDoor, WallWindow, WallCellBars, WallCellBarsOpen, WallCorner, WallStairGate, CeilingLamp,
             StairCoreBottom, StairCore, StairCoreTop,
             WallYard, WallYardDoor, WallYardCorner, WallRailing, Watchtower, Floodlight, CoverBlock,
+            WallParapet, WallParapetCorner, Helipad,
         };
 
         /// <summary>True when every kit prefab exists (false after a new piece is added until the kit is rebuilt).</summary>
@@ -445,6 +452,48 @@ namespace BreakOut08.Editor
         private static void BuildCoverBlock(Transform root, BuildingConfig config, KitMaterials materials)
         {
             BlockoutGeometry.Box(root, "Block", new Vector3(-1.2f, 0f, -0.5f), new Vector3(1.2f, 1.2f, 0.5f), materials.Wall);
+        }
+
+        // ---------------------------------------------------------------- Roof pieces
+
+        /// <summary>Low roof-edge wall with an invisible blocker above it, so the player cannot jump off the roof.</summary>
+        private static void BuildWallParapet(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.ParapetThickness * 0.5f;
+            BlockoutGeometry.Box(root, "Parapet", new Vector3(-half, 0f, -halfThickness), new Vector3(half, config.ParapetHeight, halfThickness), materials.Wall);
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker", new Vector3(-half, config.ParapetHeight, -halfThickness), new Vector3(half, config.RailingBlockHeight, halfThickness));
+        }
+
+        private static void BuildWallParapetCorner(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float halfPost = config.ParapetThickness * 0.5f + OverlapInset;
+            BlockoutGeometry.Box(root, "Post", new Vector3(-halfPost, 0f, -halfPost), new Vector3(halfPost, config.ParapetHeight + OverlapInset, halfPost), materials.Wall);
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker", new Vector3(-halfPost, config.ParapetHeight, -halfPost), new Vector3(halfPost, config.RailingBlockHeight, halfPost));
+        }
+
+        /// <summary>Square landing pad with an H marking and edge lights, centred on its cell. Pivot at the floor surface.</summary>
+        private static void BuildHelipad(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.HelipadSize * 0.5f;
+            const float padHeight = 0.06f;
+            const float markHeight = padHeight + 0.01f;
+            BlockoutGeometry.Box(root, "Pad", new Vector3(-half, 0f, -half), new Vector3(half, padHeight, half), materials.Metal);
+
+            Transform marking = BlockoutGeometry.Group(root, "Marking");
+            float markHalf = half * 0.45f;
+            BlockoutGeometry.Box(marking, "H_Left", new Vector3(-markHalf, padHeight, -markHalf), new Vector3(-markHalf + 0.6f, markHeight, markHalf), materials.Lamp, false);
+            BlockoutGeometry.Box(marking, "H_Right", new Vector3(markHalf - 0.6f, padHeight, -markHalf), new Vector3(markHalf, markHeight, markHalf), materials.Lamp, false);
+            BlockoutGeometry.Box(marking, "H_Bar", new Vector3(-markHalf + 0.6f, padHeight, -0.3f), new Vector3(markHalf - 0.6f, markHeight, 0.3f), materials.Lamp, false);
+
+            Transform lights = BlockoutGeometry.Group(root, "EdgeLights");
+            for (int i = 0; i < 12; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 12f;
+                var point = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (half - 0.3f);
+                GameObject edgeLight = BlockoutGeometry.Box(lights, $"Light_{i:00}", point + new Vector3(-0.12f, padHeight, -0.12f), point + new Vector3(0.12f, padHeight + 0.12f, 0.12f), materials.Lamp, false);
+                edgeLight.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         private static void BuildWallCorner(Transform root, BuildingConfig config, KitMaterials materials)

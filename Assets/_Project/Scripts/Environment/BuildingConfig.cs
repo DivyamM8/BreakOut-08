@@ -77,6 +77,12 @@ namespace BreakOut08.Environment
         [SerializeField, Range(10f, 170f)] private float floodlightAngle = 110f;
         [SerializeField, Min(2f)] private float floodlightHeight = 6f;
 
+        [Header("Roof")]
+        [SerializeField, Min(0.3f)] private float parapetHeight = 1.1f;
+        [SerializeField, Min(0.05f)] private float parapetThickness = 0.3f;
+        [Tooltip("Side length of the square helipad, centred on its 'X' cell.")]
+        [SerializeField, Min(3f)] private float helipadSize = 9f;
+
         [Header("Floors")]
         [Tooltip("Floor layouts from bottom (B2) to top. Built by BreakOut08 > Build Building.")]
         [SerializeField] private List<FloorLayout> floors = new List<FloorLayout>();
@@ -116,6 +122,9 @@ namespace BreakOut08.Environment
         public float FloodlightRange => floodlightRange;
         public float FloodlightAngle => floodlightAngle;
         public float FloodlightHeight => floodlightHeight;
+        public float ParapetHeight => parapetHeight;
+        public float ParapetThickness => parapetThickness;
+        public float HelipadSize => helipadSize;
         public Color LampColor => lampColor;
         public float LampIntensity => lampIntensity;
         public float LampRange => lampRange;

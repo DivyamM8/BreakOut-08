@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
+using BreakOut08.Core;
 using BreakOut08.Environment;
 using BreakOut08.Player;
 using BreakOut08.Timer;
@@ -29,6 +31,7 @@ namespace BreakOut08.Editor
         // Rendering layers (URP light layers). Floors cycle through three layers: a lamp never reaches three floors away.
         private const uint DefaultLayer = 1u;
         private const uint YardLayer = 1u << 4;
+        private const uint RoofLayer = 1u << 5;
         private const int FloorLayerCount = 3;
 
         private enum Side { South, North, West, East }
@@ -41,11 +44,13 @@ namespace BreakOut08.Editor
             public Side? Entry;
         }
 
-        /// <summary>Countdown objects the generated clocks and start trigger are connected to, and how many were placed.</summary>
-        private sealed class CountdownLinks
+        /// <summary>Scene objects and prefabs that generated objects are connected to, and how many clocks/triggers were placed.</summary>
+        private sealed class SceneLinks
         {
             public CountdownTimer Timer;
             public GameObject ClockPrefab;
+            public GameStateController GameState;
+            public GameObject HelicopterPrefab;
             public int Clocks;
             public int Triggers;
         }
@@ -56,6 +61,7 @@ namespace BreakOut08.Editor
             public FloorGrid Grid;
             /// <summary>Floor index whose height this layout uses (0 = B2).</summary>
             public int LevelIndex;
+            public bool IsAnnex;
             public bool Outdoor => Layout.Outdoor;
             public readonly List<StairBlock> Towers = new List<StairBlock>();
             public readonly List<StairBlock> StairsUp = new List<StairBlock>();
@@ -109,6 +115,8 @@ namespace BreakOut08.Editor
             var warnings = new List<string>();
             List<FloorPlan> plans = ReadFloors(config, errors, warnings);
             List<FloorPlan> annexes = errors.Count == 0 ? ReadAnnexes(config, plans, errors, warnings) : new List<FloorPlan>();
+            if (errors.Count == 0)
+                ValidateHelipad(plans, annexes, errors, warnings);
 
             foreach (string warning in warnings)
                 Debug.LogWarning($"[BuildingBuilder] {warning}");
@@ -129,10 +137,12 @@ namespace BreakOut08.Editor
                 Object.DestroyImmediate(building.GetChild(i).gameObject);
             building.SetPositionAndRotation(config.BuildingOrigin, Quaternion.identity);
 
-            var links = new CountdownLinks
+            var links = new SceneLinks
             {
                 Timer = FindInScene<CountdownTimer>(scene),
                 ClockPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CountdownSetupMenu.WallClockPrefabPath),
+                GameState = FindInScene<GameStateController>(scene),
+                HelicopterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(EscapeSetupMenu.HelicopterPrefabPath),
             };
             if (links.Timer == null || links.ClockPrefab == null)
                 Debug.LogWarning("[BuildingBuilder] No CountdownTimer in the scene or no WallClock prefab; clocks and the start trigger " +
@@ -235,7 +245,7 @@ namespace BreakOut08.Editor
                 FloorGrid grid = FloorLayoutParser.Parse(layout.LayoutText.text, layout.LayoutText.name, errors);
                 if (grid == null)
                     continue;
-                var plan = new FloorPlan { Layout = layout, Grid = grid, LevelIndex = annex.floorIndex };
+                var plan = new FloorPlan { Layout = layout, Grid = grid, LevelIndex = annex.floorIndex, IsAnnex = true };
                 ValidateFloor(plan, errors, warnings);
                 if (plan.StairsUp.Count > 0 || plan.StairsArriving.Count > 0)
                     errors.Add($"{layout.FloorId}: extra areas cannot contain stairs ('U' or 'V').");
@@ -248,6 +258,38 @@ namespace BreakOut08.Editor
                 annexes.Add(plan);
             }
             return annexes;
+        }
+
+        /// <summary>At most one 'X' helipad in the building, with open floor on the 3 x 3 cells it covers.</summary>
+        private static void ValidateHelipad(List<FloorPlan> floors, List<FloorPlan> annexes, List<string> errors, List<string> warnings)
+        {
+            int count = 0;
+            foreach (FloorPlan plan in floors.Concat(annexes))
+            {
+                FloorGrid grid = plan.Grid;
+                for (int z = 0; z < grid.Depth; z++)
+                {
+                    for (int x = 0; x < grid.Width; x++)
+                    {
+                        if (grid.Cells[x, z] != FloorLayoutParser.Helipad)
+                            continue;
+                        count++;
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                bool open = grid.Cell(x + dx, z + dz) == FloorLayoutParser.Floor || (dx == 0 && dz == 0);
+                                if (!open)
+                                    errors.Add($"{plan.Layout.FloorId}: the helipad at ({x}, {z}) needs plain floor ('.') on the 8 cells around it.");
+                            }
+                        }
+                    }
+                }
+            }
+            if (count > 1)
+                errors.Add($"There are {count} 'X' helipads; the building needs at most one.");
+            else if (count == 0)
+                warnings.Add("No 'X' helipad yet, so the escape cannot be triggered.");
         }
 
         private static void ValidateFloor(FloorPlan plan, List<string> errors, List<string> warnings)
@@ -439,7 +481,7 @@ namespace BreakOut08.Editor
         /// no roof). <paramref name="below"/> is the floor underneath (for arriving stairs); <paramref name="above"/> decides
         /// where roof slabs go.
         /// </summary>
-        private static void BuildFloor(Transform building, BuildingConfig config, FloorPlan plan, FloorPlan below, FloorGrid above, CountdownLinks links, StringBuilder signature)
+        private static void BuildFloor(Transform building, BuildingConfig config, FloorPlan plan, FloorPlan below, FloorGrid above, SceneLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
@@ -472,22 +514,31 @@ namespace BreakOut08.Editor
             foreach (StairBlock tower in plan.Towers)
                 PlaceStair(stairs, ArchitectureKitBuilder.Watchtower, tower.Min, tower.Entry.Value, cell, signature);
 
+            HashSet<Vector2Int> covered = plan.Outdoor ? CoveredCells(grid) : null;
             Transform lamps = BlockoutGeometry.Group(floor, "Lamps");
             Transform props = BlockoutGeometry.Group(floor, "Props");
             for (int z = 0; z < grid.Depth; z++)
             {
                 for (int x = 0; x < grid.Width; x++)
                 {
-                    if (grid.Cells[x, z] == FloorLayoutParser.Lamp)
-                        Place(lamps, plan.Outdoor ? ArchitectureKitBuilder.Floodlight : ArchitectureKitBuilder.CeilingLamp, CellCentre(x, z, cell), 0f, signature);
-                    else if (grid.Cells[x, z] == FloorLayoutParser.Cover)
+                    char contents = grid.Cells[x, z];
+                    if (contents == FloorLayoutParser.Lamp)
+                    {
+                        bool floodlight = plan.Outdoor && !covered.Contains(new Vector2Int(x, z));
+                        Place(lamps, floodlight ? ArchitectureKitBuilder.Floodlight : ArchitectureKitBuilder.CeilingLamp, CellCentre(x, z, cell), 0f, signature);
+                    }
+                    else if (contents == FloorLayoutParser.Cover)
                         Place(props, ArchitectureKitBuilder.CoverBlock, CellCentre(x, z, cell), 0f, signature);
+                    else if (contents == FloorLayoutParser.Helipad)
+                        BuildExtraction(floor, grid, x, z, cell, links, signature);
                 }
             }
 
             BuildWalls(floor, grid, cell, plan.Outdoor, signature);
             if (!plan.Outdoor)
                 BuildCeiling(floor, config, grid, above, signature);
+            else
+                BuildCoveredRoofs(floor, config, covered, signature);
             BuildMarkers(floor, plan, config, links, signature);
             AssignLighting(floor, plan);
         }
@@ -506,9 +557,9 @@ namespace BreakOut08.Editor
         private static void AssignLighting(Transform floor, FloorPlan plan)
         {
             int level = plan.LevelIndex;
-            uint own = plan.Outdoor ? YardLayer : FloorLayer(level);
+            uint own = plan.IsAnnex ? YardLayer : plan.Outdoor ? RoofLayer : FloorLayer(level);
             SetRendererLayers(floor, DefaultLayer | own);
-            if (!plan.Outdoor)
+            if (!plan.IsAnnex)
             {
                 Transform slabs = floor.Find("Floor");
                 if (slabs != null)
@@ -567,10 +618,20 @@ namespace BreakOut08.Editor
         private static void BuildWalls(Transform floor, FloorGrid grid, float cell, bool outdoor, StringBuilder signature)
         {
             Transform walls = BlockoutGeometry.Group(floor, "Walls");
-            var vertices = new HashSet<Vector2Int>();
+            var wallVertices = new HashSet<Vector2Int>();
+            var parapetVertices = new HashSet<Vector2Int>();
 
             // Walls face their exterior side (local +Z) toward the outside where there is one.
-            // Railings get no corner posts.
+            // Railings get no corner posts; parapets get low ones unless a full wall also ends there.
+            void AddVertices(char edge, Vector2Int a, Vector2Int b)
+            {
+                if (edge == FloorLayoutParser.Railing)
+                    return;
+                HashSet<Vector2Int> set = edge == FloorLayoutParser.Parapet ? parapetVertices : wallVertices;
+                set.Add(a);
+                set.Add(b);
+            }
+
             for (int zLine = 0; zLine <= grid.Depth; zLine++)
             {
                 for (int x = 0; x < grid.Width; x++)
@@ -580,10 +641,7 @@ namespace BreakOut08.Editor
                         continue;
                     float rotation = grid.IsInside(x, zLine) && !grid.IsInside(x, zLine - 1) ? 180f : 0f;
                     Place(walls, PieceFor(edge, outdoor), new Vector3((x + 0.5f) * cell, 0f, zLine * cell), rotation, signature);
-                    if (edge == FloorLayoutParser.Railing)
-                        continue;
-                    vertices.Add(new Vector2Int(x, zLine));
-                    vertices.Add(new Vector2Int(x + 1, zLine));
+                    AddVertices(edge, new Vector2Int(x, zLine), new Vector2Int(x + 1, zLine));
                 }
             }
             for (int xLine = 0; xLine <= grid.Width; xLine++)
@@ -595,19 +653,91 @@ namespace BreakOut08.Editor
                         continue;
                     float rotation = grid.IsInside(xLine, z) && !grid.IsInside(xLine - 1, z) ? 270f : 90f;
                     Place(walls, PieceFor(edge, outdoor), new Vector3(xLine * cell, 0f, (z + 0.5f) * cell), rotation, signature);
-                    if (edge == FloorLayoutParser.Railing)
-                        continue;
-                    vertices.Add(new Vector2Int(xLine, z));
-                    vertices.Add(new Vector2Int(xLine, z + 1));
+                    AddVertices(edge, new Vector2Int(xLine, z), new Vector2Int(xLine, z + 1));
                 }
             }
 
-            var sortedVertices = new List<Vector2Int>(vertices);
-            sortedVertices.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
             Transform corners = BlockoutGeometry.Group(floor, "Corners");
-            string cornerPiece = outdoor ? ArchitectureKitBuilder.WallYardCorner : ArchitectureKitBuilder.WallCorner;
-            foreach (Vector2Int vertex in sortedVertices)
-                Place(corners, cornerPiece, new Vector3(vertex.x * cell, 0f, vertex.y * cell), 0f, signature);
+            PlaceCorners(corners, wallVertices, outdoor ? ArchitectureKitBuilder.WallYardCorner : ArchitectureKitBuilder.WallCorner, cell, signature);
+            parapetVertices.ExceptWith(wallVertices);
+            PlaceCorners(corners, parapetVertices, ArchitectureKitBuilder.WallParapetCorner, cell, signature);
+        }
+
+        private static void PlaceCorners(Transform parent, HashSet<Vector2Int> vertices, string piece, float cell, StringBuilder signature)
+        {
+            var sorted = new List<Vector2Int>(vertices);
+            sorted.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            foreach (Vector2Int vertex in sorted)
+                Place(parent, piece, new Vector3(vertex.x * cell, 0f, vertex.y * cell), 0f, signature);
+        }
+
+        /// <summary>
+        /// On outdoor floors: the cells that get a roof. These are stair blocks ('U', 'V') and every room (cells joined by
+        /// open edges) that contains an 'H' cell, e.g. a stair house on the roof. Lamps in them are ceiling lamps.
+        /// </summary>
+        private static HashSet<Vector2Int> CoveredCells(FloorGrid grid)
+        {
+            var covered = new HashSet<Vector2Int>();
+            var visited = new bool[grid.Width, grid.Depth];
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    char contents = grid.Cells[x, z];
+                    if (contents == FloorLayoutParser.StairUp || contents == FloorLayoutParser.StairArrival)
+                        covered.Add(new Vector2Int(x, z));
+                    if (contents != FloorLayoutParser.Covered || visited[x, z])
+                        continue;
+                    covered.UnionWith(FloodFill(grid, new Vector2Int(x, z), visited,
+                        (current, next) => IsRoomCell(grid, next.x, next.y) && EdgeBetween(grid, current, next) == FloorLayoutParser.Open));
+                }
+            }
+            return covered;
+        }
+
+        private static void BuildCoveredRoofs(Transform floor, BuildingConfig config, HashSet<Vector2Int> covered, StringBuilder signature)
+        {
+            var sorted = new List<Vector2Int>(covered);
+            sorted.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
+            Transform roofs = BlockoutGeometry.Group(floor, "Ceiling");
+            foreach (Vector2Int cell in sorted)
+                Place(roofs, ArchitectureKitBuilder.FloorSlab, CellCentre(cell.x, cell.y, config.CellSize) + Vector3.up * config.FloorHeight, 0f, signature);
+        }
+
+        /// <summary>Helipad, the waiting helicopter (nose pointing away from the building) and the extraction trigger.</summary>
+        private static void BuildExtraction(Transform floor, FloorGrid grid, int x, int z, float cell, SceneLinks links, StringBuilder signature)
+        {
+            Transform group = BlockoutGeometry.Group(floor, "Extraction");
+            Vector3 centre = CellCentre(x, z, cell);
+            Place(group, ArchitectureKitBuilder.Helipad, centre, 0f, signature);
+
+            Vector3 away = centre - new Vector3(grid.Width * cell * 0.5f, 0f, grid.Depth * cell * 0.5f);
+            float heading = away.sqrMagnitude > 0.01f ? Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg : 0f;
+            if (links.HelicopterPrefab != null)
+            {
+                var helicopter = (GameObject)PrefabUtility.InstantiatePrefab(links.HelicopterPrefab, group);
+                helicopter.transform.SetLocalPositionAndRotation(centre + Vector3.up * 0.06f, Quaternion.Euler(0f, heading, 0f));
+                AppendSignature(signature, group, links.HelicopterPrefab.name, centre, heading);
+            }
+            else
+            {
+                Debug.LogWarning("[BuildingBuilder] No helicopter prefab yet; run BreakOut08 > Phase 9 > Set Up Escape, then build again.");
+            }
+
+            var zoneObject = new GameObject(nameof(ExtractionZone));
+            zoneObject.transform.SetParent(group, false);
+            zoneObject.transform.localPosition = centre;
+            var box = zoneObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, 1.5f, 0f);
+            box.size = new Vector3(cell * 2.4f, 3f, cell * 2.4f);
+            var zone = zoneObject.AddComponent<ExtractionZone>();
+            var serialized = new SerializedObject(zone);
+            serialized.FindProperty("gameState").objectReferenceValue = links.GameState;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (links.GameState == null)
+                Debug.LogWarning("[BuildingBuilder] No GameStateController in the scene; the extraction trigger is not connected (Phase 7 > Set Up Game Over and Debug).");
+            AppendSignature(signature, group, zoneObject.name, centre, 0f);
         }
 
         /// <summary>Adds roof slabs over every cell that has no floor above it.</summary>
@@ -625,7 +755,7 @@ namespace BreakOut08.Editor
             }
         }
 
-        private static void BuildMarkers(Transform floor, FloorPlan plan, BuildingConfig config, CountdownLinks links, StringBuilder signature)
+        private static void BuildMarkers(Transform floor, FloorPlan plan, BuildingConfig config, SceneLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
@@ -673,7 +803,7 @@ namespace BreakOut08.Editor
         /// Mounts a wall clock in a 'K' cell, on the solid wall of that cell that faces most towards the middle of its
         /// room (a room is a group of cells joined by open edges), so the clock is seen from across the room.
         /// </summary>
-        private static void PlaceClock(Transform parent, FloorGrid grid, int x, int z, BuildingConfig config, bool outdoor, CountdownLinks links, StringBuilder signature)
+        private static void PlaceClock(Transform parent, FloorGrid grid, int x, int z, BuildingConfig config, bool outdoor, SceneLinks links, StringBuilder signature)
         {
             if (links.ClockPrefab == null)
                 return;
@@ -715,7 +845,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>Mounts a clock on the wall on the given side of a cell, facing into the cell.</summary>
-        private static void MountOnWall(Transform parent, Vector2Int cell, Vector2Int direction, BuildingConfig config, bool outdoor, CountdownLinks links, StringBuilder signature)
+        private static void MountOnWall(Transform parent, Vector2Int cell, Vector2Int direction, BuildingConfig config, bool outdoor, SceneLinks links, StringBuilder signature)
         {
             float size = config.CellSize;
             float wallThickness = outdoor ? config.YardWallThickness : config.WallThickness;
@@ -725,7 +855,7 @@ namespace BreakOut08.Editor
             MountClock(parent, position, rotation, links, signature);
         }
 
-        private static void MountClock(Transform parent, Vector3 localPosition, float rotationY, CountdownLinks links, StringBuilder signature)
+        private static void MountClock(Transform parent, Vector3 localPosition, float rotationY, SceneLinks links, StringBuilder signature)
         {
             var clock = (GameObject)PrefabUtility.InstantiatePrefab(links.ClockPrefab, parent);
             clock.transform.SetLocalPositionAndRotation(localPosition, Quaternion.Euler(0f, rotationY, 0f));
@@ -737,7 +867,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>Trigger volume just outside the spawn exit; the player walking through it starts the countdown.</summary>
-        private static void AddStartTrigger(Transform parent, Vector3 localPosition, Quaternion rotation, BuildingConfig config, CountdownLinks links, StringBuilder signature)
+        private static void AddStartTrigger(Transform parent, Vector3 localPosition, Quaternion rotation, BuildingConfig config, SceneLinks links, StringBuilder signature)
         {
             var triggerObject = new GameObject(nameof(CountdownStartTrigger));
             triggerObject.transform.SetParent(parent, false);
@@ -854,6 +984,8 @@ namespace BreakOut08.Editor
                     return ArchitectureKitBuilder.WallStairGate;
                 case FloorLayoutParser.Railing:
                     return ArchitectureKitBuilder.WallRailing;
+                case FloorLayoutParser.Parapet:
+                    return ArchitectureKitBuilder.WallParapet;
                 default:
                     return outdoor ? ArchitectureKitBuilder.WallYard : ArchitectureKitBuilder.WallSolid;
             }
