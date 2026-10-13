@@ -123,7 +123,7 @@ MonoBehaviour:
   active: 1
   postExposure:
     m_OverrideState: 1
-    m_Value: 1.2
+    m_Value: 2
   contrast:
     m_OverrideState: 1
     m_Value: 12
@@ -135,7 +135,7 @@ MonoBehaviour:
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -18
+    m_Value: 40
 --- !u!114 &3846062979396220479
 MonoBehaviour:
   m_ObjectHideFlags: 3

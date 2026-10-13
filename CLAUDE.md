@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 12 October 2026, **Phase 7 closed: the first evaluation build is complete**, tagged `evaluation-1` and backed up to GitHub (§7.10, §7.11). Next: Windows build check (postponed), then plan the next phase of the full game.
+> **Last updated:** 13 October 2026, first evaluation complete (`evaluation-1`). **Next: the remaining floors**, Phase 8 (G3 + G4 with the yard), then Phase 9 (G5 + G6 with the extraction); Phase 8 plan awaiting approval.
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -259,6 +259,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 41. **Debug tools (Phase 7), Editor and development builds only (`Debug.isDebugBuild`):** **F1 free-fly camera** (WASD, mouse, Shift fast, Space up, C down; input through `PlayerInputReader`) and a **debug countdown** switch in `GameRules` (default 30 s). Release builds ignore both.
 42. **Windows builds:** product name **`BREAKOUT 08`** (no colon, because Windows uses it in folder paths), Mono, 64-bit, menus under BreakOut08 → Phase 7; development build in `Builds/Windows-Development/`, release in `Builds/Windows/`.
 43. **GitHub (12 Oct 2026):** two private repositories. **`BreakOut-08`** holds the whole project (all of `main` and every tag) and becomes **public after the evaluation** as a portfolio showcase. **`BreakOut-E1`** holds only the first evaluation version (its `main` is the `evaluation-1` commit) and stays private; later evaluations may get their own repos. The public repo is **all rights reserved** (stated in `README.md`); third-party content keeps its own licence. Commits use the GitHub noreply email.
+44. **Remaining floors next (13 Oct 2026),** in two phases built bottom-up (the builder stacks floors by list order, so G5 needs G4 below it): **Phase 8 = G3 + G4 (with the yard)**, **Phase 9 = G5 + G6 (with the extraction)**. The developer's chosen split was "two phases"; the order G3+G5 / G4+G6 offered first was not buildable and was corrected.
+45. **G4 yard flow (13 Oct 2026): out and back in.** From G4 inside the building the player crosses a bridge over the 6 m gap onto the plateau yard (walls, watchtowers, open ground), then returns into a separate part of G4 by a second bridge or doorway, where the real way up to G5 is. The yard is the large open space for later long-range enemies.
+46. **Extraction (13 Oct 2026, open question 9 mostly resolved): simple escape sequence.** Reaching the helipad on G6 starts a short ending: the helicopter lifts off, the prison explodes behind, then an **"ESCAPED"** screen with the time left, Restart and Quit (adds the `Escaped` game state). A final encounter may be added in the enemy phases.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -691,7 +694,7 @@ Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. Final
 ### Immediate next tasks
 1. **Push every commit to `origin`** from now on (`git push`); evaluation repos only receive evaluation snapshots.
 2. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
-3. **Plan the next phase of the full game** (§5.4) and get approval. Suggested order: weapons and spawn-room weapon selection; health, medkits, checkpoints and respawn; keys and locked stair gates; enemies; floors G3–G6; HUD, pause and main menus; audio and polish.
+3. **Phase 8 (G3 + G4 with the yard)**: plan presented 13 Oct 2026, awaiting approval. Then Phase 9 (G5 + G6, extraction). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -809,7 +812,7 @@ These are designs, not yet implemented.
 | 6 | Form of weapon selection in the spawn room | Weapons phase |
 | 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
-| 9 | Extraction sequence details | G6 phase |
+| 9 | Extraction sequence details. **Mostly resolved:** simple escape sequence (§3 item 46). Open: presentation details, any final encounter. | Phase 9 / enemy phases |
 | 10 | Tab inventory contents (must stay simple) | UI phase |
 | ~~11~~ | ~~Git remote~~ Resolved: GitHub, two private repos (§7.11) | — |
 | ~~12~~ | ~~Fedora version~~ Resolved: Fedora 44 (§6) | — |
