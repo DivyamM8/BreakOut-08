@@ -36,6 +36,13 @@ namespace BreakOut08.Editor
         public const string StairCoreBottom = "Stair_Core_Bottom";
         public const string StairCore = "Stair_Core";
         public const string StairCoreTop = "Stair_Core_Top";
+        public const string WallYard = "Wall_Yard";
+        public const string WallYardDoor = "Wall_Yard_Door";
+        public const string WallYardCorner = "Wall_Yard_Corner";
+        public const string WallRailing = "Wall_Railing";
+        public const string Watchtower = "Watchtower";
+        public const string Floodlight = "Floodlight";
+        public const string CoverBlock = "Cover_Block";
 
         private const float FrameProtrusion = 0.02f;
         private const float OverlapInset = 0.01f;
@@ -85,6 +92,13 @@ namespace BreakOut08.Editor
             SavePiece(StairCoreBottom, root => BuildStairCore(root, config, materials, StairVariant.Bottom));
             SavePiece(StairCore, root => BuildStairCore(root, config, materials, StairVariant.Middle));
             SavePiece(StairCoreTop, root => BuildStairCore(root, config, materials, StairVariant.Top));
+            SavePiece(WallYard, root => BuildWallYard(root, config, materials));
+            SavePiece(WallYardDoor, root => BuildWallYardDoor(root, config, materials));
+            SavePiece(WallYardCorner, root => BuildWallYardCorner(root, config, materials));
+            SavePiece(WallRailing, root => BuildWallRailing(root, config, materials));
+            SavePiece(Watchtower, root => BuildWatchtower(root, config, materials));
+            SavePiece(Floodlight, root => BuildFloodlight(root, config, materials));
+            SavePiece(CoverBlock, root => BuildCoverBlock(root, config, materials));
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArchitectureKit] Built {AllPieces.Length} kit prefabs in {PrefabFolder}");
@@ -94,6 +108,7 @@ namespace BreakOut08.Editor
         {
             FloorSlab, WallSolid, WallDoor, WallWindow, WallCellBars, WallCellBarsOpen, WallCorner, WallStairGate, CeilingLamp,
             StairCoreBottom, StairCore, StairCoreTop,
+            WallYard, WallYardDoor, WallYardCorner, WallRailing, Watchtower, Floodlight, CoverBlock,
         };
 
         /// <summary>True when every kit prefab exists (false after a new piece is added until the kit is rebuilt).</summary>
@@ -320,6 +335,116 @@ namespace BreakOut08.Editor
             lamp.intensity = config.LampIntensity;
             lamp.range = config.LampRange;
             lamp.shadows = LightShadows.None;
+        }
+
+        // ---------------------------------------------------------------- Yard pieces (outdoor layouts)
+
+        /// <summary>Tall concrete yard wall with three strands of barbed wire along the top. Same conventions as Wall_Solid.</summary>
+        private static void BuildWallYard(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.YardWallThickness * 0.5f;
+            BlockoutGeometry.Box(root, "Wall", new Vector3(-half, 0f, -halfThickness), new Vector3(half, config.YardWallHeight, halfThickness), materials.Wall);
+            BarbedWire(root, -half, half, config, materials);
+        }
+
+        /// <summary>Yard wall with a wide gateway in the middle.</summary>
+        private static void BuildWallYardDoor(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            float halfThickness = config.YardWallThickness * 0.5f;
+            float halfGate = config.YardGateWidth * 0.5f;
+            float height = config.YardWallHeight;
+            BlockoutGeometry.Box(root, "Segment_Left", new Vector3(-half, 0f, -halfThickness), new Vector3(-halfGate, height, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Segment_Right", new Vector3(halfGate, 0f, -halfThickness), new Vector3(half, height, halfThickness), materials.Wall);
+            BlockoutGeometry.Box(root, "Above_Gate", new Vector3(-halfGate, config.YardGateHeight, -halfThickness), new Vector3(halfGate, height, halfThickness), materials.Wall);
+            BarbedWire(root, -half, half, config, materials);
+        }
+
+        private static void BuildWallYardCorner(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float halfPost = config.YardWallThickness * 0.5f + OverlapInset;
+            BlockoutGeometry.Box(root, "Post", new Vector3(-halfPost, 0f, -halfPost), new Vector3(halfPost, config.YardWallHeight + 0.5f, halfPost), materials.Wall);
+        }
+
+        private static void BarbedWire(Transform root, float fromX, float toX, BuildingConfig config, KitMaterials materials)
+        {
+            Transform wire = BlockoutGeometry.Group(root, "BarbedWire");
+            float top = config.YardWallHeight;
+            const float strand = 0.025f;
+            for (int i = 1; i <= 3; i++)
+            {
+                float y = top + 0.13f * i;
+                BlockoutGeometry.Box(wire, $"Strand_{i}", new Vector3(fromX, y - strand, -strand), new Vector3(toX, y + strand, strand), materials.Metal, false);
+            }
+            foreach (float x in new[] { fromX + 0.3f, 0f, toX - 0.3f })
+                BlockoutGeometry.Box(wire, "Post", new Vector3(x - 0.03f, top, -0.03f), new Vector3(x + 0.03f, top + 0.45f, 0.03f), materials.Metal, false);
+        }
+
+        /// <summary>A railing along a cell edge (local X), with the invisible blocker above it. Used for bridges and drops.</summary>
+        private static void BuildWallRailing(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float half = config.CellSize * 0.5f;
+            Railing(root, "Railing", new Vector3(-half, 0f, 0f), new Vector3(half, 0f, 0f), config, materials.Metal);
+        }
+
+        /// <summary>
+        /// Watchtower on a 2 x 2 cell block, same pivot and orientation as the stair cores (entered from local -Z).
+        /// A full flight of stairs rises one floor height to a railed lookout under a roof. The layout's yard walls
+        /// around the block enclose the base and form a low parapet around the lookout.
+        /// </summary>
+        private static void BuildWatchtower(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float size = 2f * config.CellSize;
+            float lookout = config.FloorHeight;
+            float roof = lookout + config.WatchtowerRoofHeight;
+
+            BuildStairCore(BlockoutGeometry.Group(root, "Stairs"), config, materials, StairVariant.Bottom);
+            Transform top = BlockoutGeometry.Group(root, "Lookout");
+            top.localPosition = new Vector3(0f, lookout, 0f);
+            BuildStairCore(top, config, materials, StairVariant.Top);
+
+            // Invisible blockers around the lookout edge so the player cannot jump off over the low parapet.
+            float edge = config.YardWallThickness * 0.5f;
+            float blockTop = lookout + config.RailingBlockHeight;
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker_South", new Vector3(0f, lookout, 0f), new Vector3(size, blockTop, edge));
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker_North", new Vector3(0f, lookout, size - edge), new Vector3(size, blockTop, size));
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker_West", new Vector3(0f, lookout, 0f), new Vector3(edge, blockTop, size));
+            BlockoutGeometry.InvisibleBlocker(root, "Blocker_East", new Vector3(size - edge, lookout, 0f), new Vector3(size, blockTop, size));
+
+            Transform roofGroup = BlockoutGeometry.Group(root, "Roof");
+            const float post = 0.15f;
+            foreach (Vector2 corner in new[] { new Vector2(edge, edge), new Vector2(size - edge - post, edge), new Vector2(edge, size - edge - post), new Vector2(size - edge - post, size - edge - post) })
+                BlockoutGeometry.Box(roofGroup, "Post", new Vector3(corner.x, config.YardWallHeight, corner.y), new Vector3(corner.x + post, roof, corner.y + post), materials.Metal);
+            BlockoutGeometry.Box(roofGroup, "Roof", new Vector3(-0.3f, roof, -0.3f), new Vector3(size + 0.3f, roof + 0.2f, size + 0.3f), materials.Metal);
+        }
+
+        /// <summary>Pole with a downward floodlight. Pivot at the cell centre, ground level.</summary>
+        private static void BuildFloodlight(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float height = config.FloodlightHeight;
+            BlockoutGeometry.Box(root, "Pole", new Vector3(-0.08f, 0f, -0.08f), new Vector3(0.08f, height, 0.08f), materials.Metal);
+            BlockoutGeometry.Box(root, "Head", new Vector3(-0.35f, height, -0.25f), new Vector3(0.35f, height + 0.2f, 0.25f), materials.Metal, false);
+            GameObject panel = BlockoutGeometry.Box(root, "Panel", new Vector3(-0.3f, height - 0.01f, -0.2f), new Vector3(0.3f, height, 0.2f), materials.Lamp, false);
+            panel.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var lightObject = new GameObject("Light");
+            lightObject.transform.SetParent(root, false);
+            lightObject.transform.localPosition = new Vector3(0f, height - 0.1f, 0f);
+            lightObject.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var spot = lightObject.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = config.FloodlightColor;
+            spot.intensity = config.FloodlightIntensity;
+            spot.range = config.FloodlightRange;
+            spot.spotAngle = config.FloodlightAngle;
+            spot.shadows = LightShadows.None;
+        }
+
+        /// <summary>Low concrete block for cover, centred in its cell.</summary>
+        private static void BuildCoverBlock(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            BlockoutGeometry.Box(root, "Block", new Vector3(-1.2f, 0f, -0.5f), new Vector3(1.2f, 1.2f, 0.5f), materials.Wall);
         }
 
         private static void BuildWallCorner(Transform root, BuildingConfig config, KitMaterials materials)

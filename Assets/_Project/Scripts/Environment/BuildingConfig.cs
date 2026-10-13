@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,6 +11,15 @@ namespace BreakOut08.Environment
     [CreateAssetMenu(fileName = "BuildingConfig", menuName = "BreakOut08/Building Config")]
     public class BuildingConfig : ScriptableObject
     {
+        /// <summary>An extra layout at a floor's height but outside the floor grid, e.g. the G4 yard on the plateau.</summary>
+        [Serializable]
+        public class Annex
+        {
+            public FloorLayout layout;
+            [Tooltip("Floor index whose height this area uses (0 = B2). 5 = G4.")]
+            [Min(0)] public int floorIndex;
+        }
+
         [Header("Grid (m)")]
         [SerializeField, Min(1f)] private float cellSize = 3f;
         [Tooltip("Distance from one floor surface to the next.")]
@@ -54,9 +64,24 @@ namespace BreakOut08.Environment
         [Tooltip("Keep this about room-sized: lamps cast no shadows, so a long range shines through walls.")]
         [SerializeField, Min(1f)] private float lampRange = 8f;
 
+        [Header("Yard (outdoor layouts)")]
+        [SerializeField, Min(1f)] private float yardWallHeight = 4.5f;
+        [SerializeField, Min(0.05f)] private float yardWallThickness = 0.4f;
+        [SerializeField, Min(1f)] private float yardGateWidth = 2.4f;
+        [SerializeField, Min(2f)] private float yardGateHeight = 3.2f;
+        [Tooltip("Height of the watchtower roof above its lookout floor.")]
+        [SerializeField, Min(2.2f)] private float watchtowerRoofHeight = 3f;
+        [SerializeField] private Color floodlightColor = new Color(0.85f, 0.9f, 1f);
+        [SerializeField, Min(0f)] private float floodlightIntensity = 20f;
+        [SerializeField, Min(1f)] private float floodlightRange = 25f;
+        [SerializeField, Range(10f, 170f)] private float floodlightAngle = 110f;
+        [SerializeField, Min(2f)] private float floodlightHeight = 6f;
+
         [Header("Floors")]
         [Tooltip("Floor layouts from bottom (B2) to top. Built by BreakOut08 > Build Building.")]
         [SerializeField] private List<FloorLayout> floors = new List<FloorLayout>();
+        [Tooltip("Extra areas outside the floor grid, such as the G4 yard. Built together with the floors.")]
+        [SerializeField] private List<Annex> annexes = new List<Annex>();
 
         public float CellSize => cellSize;
         public float FloorHeight => floorHeight;
@@ -80,6 +105,17 @@ namespace BreakOut08.Environment
         public float RailingHeight => railingHeight;
         public float RailingBlockHeight => railingBlockHeight;
         public IReadOnlyList<FloorLayout> Floors => floors;
+        public IReadOnlyList<Annex> Annexes => annexes;
+        public float YardWallHeight => yardWallHeight;
+        public float YardWallThickness => yardWallThickness;
+        public float YardGateWidth => yardGateWidth;
+        public float YardGateHeight => yardGateHeight;
+        public float WatchtowerRoofHeight => watchtowerRoofHeight;
+        public Color FloodlightColor => floodlightColor;
+        public float FloodlightIntensity => floodlightIntensity;
+        public float FloodlightRange => floodlightRange;
+        public float FloodlightAngle => floodlightAngle;
+        public float FloodlightHeight => floodlightHeight;
         public Color LampColor => lampColor;
         public float LampIntensity => lampIntensity;
         public float LampRange => lampRange;

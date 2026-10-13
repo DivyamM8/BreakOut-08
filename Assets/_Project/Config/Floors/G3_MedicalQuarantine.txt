@@ -1,0 +1,52 @@
+// G3 - Medical & Quarantine (above ground). Grid: 28 x 20 cells of 3 m. Top line = north.
+// Cells:  ' ' nothing  . floor  P spawn  R weapon area  K wall clock  L lamp (floodlight outdoors)  U stair up (2x2)
+//         V stair from below (2x2)  T watchtower (2x2)  C cover block
+// Edges:  ' ' open  # wall (yard wall outdoors)  D doorway (gateway outdoors)  E spawn exit  W window  B cell bars
+//         O open cell bars  G stair gate  R railing
+// Cell (x, z): x counts cells from the left (0-27), z from the bottom (0-19). Rebuild: BreakOut08 > Build Building.
+//
+// Arrival: lobby (SE V from G2). Pocket (NW V from G2's old stair): sealed, empty.
+// Main route: lobby -> main corridor -> laboratory -> quarantine corridor (west) -> stair hall -> gated U (6, 16).
+// Side branches: pharmacy (supplies), operating theatre and scrub room, two wards, linen room, quarantine cells,
+//   decontamination room, observation room and archive, specimen stair in the lab (W gated U at (20, 9): dead end, G4 pocket).
++#+#+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+
+#V V#. .#. . . . . . . .#. . . . . . . . . .#. L . . L .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#V V#. .#. . . . . . . .D. L . . L . . L . .#. . . . . .#
++#+D+ + + + +#+#+ + + + + + + + + + + + + + + + + + + + +
+W. . . .#. L#U U#L . . L#. . . . . . . . . .#. . . . . .W
++ + + + + + + + + + + + +#+#+#+#+#+#+#+#+#+#+ + + + + + +
+#. L . .#. .#U U#. . . .#.#.#.#.#.#.#.#.#.#.#. L . . L .#
++ + + + +#+#+G+#+#+D+#+#+ + + + + + + + + + + + + + + + +
+W. . . .#. . . . . . . K#.#.#.#.#.#.#.#.#.#.#. . . . . .W
++#+#+#+#+ + + + + + + + +B+B+O+B+B+B+B+O+B+B+#+#+D+#+#+#+
+#. L . .#. L . . L . . LD. L . . L . . L . . L . . L . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . .#. . . . . . . .#K . . . . . . . . . . . . . . .W
++#+D+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+D+#+#+
+#. . . . . . . . . . .#. . . . . . . . .#. . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. L . . L . . L . . L#. L . . L . . L .#. L . . L . . LW
++ + + + + + + + + + + + + + + + + + + + +#+#+ + + + + + +
+#. . . . . . . . . . .#. . . . . . . . .#U U#. . . . . K#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . . . . . . . . .#. . . . . . . . .GU U#. . . . . .W
++ + + + + + + + + + + + + + + + + + + + +#+#+ + + + + + +
+#. L . . L . . L . . L#. L . . L . . L .#. L . . L . . L#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . . . . . . . . .#. . . . . . . . .#. . . . . . . .W
++#+#+#+#+#+#+D+#+#+#+#+#+#+#+#+D+#+#+#+#+#+#+#+D+#+#+#+#+
+#K L . . L . . L . . L . . L . . L . . L . . L . . L . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . . . . . . . . . . . . . . . . . . . . . . . . . .W
++#+#+#+D+#+#+#+#+#+#+D+#+#+#+#+#+#+D+#+#+#+#+#+#+D+#+#+#+
+#. L . . L .#. L . . L . . L#. L . . L . . L#. L . . L .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+W. . . . . .#. . . . . . . .#. . . . . . . .#K . . . . .W
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . . . . . .D. . . . . . . .#. . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + +#+#+
+W. L . . L .#. L . . L . . L#. L . . L . . L#. L . .DV V#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . .#. . . . . . . .#. . . . . . . .#. . . .#V V#
++#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+#+

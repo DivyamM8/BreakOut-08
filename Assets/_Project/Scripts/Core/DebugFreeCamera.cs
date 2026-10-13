@@ -65,6 +65,8 @@ namespace BreakOut08.Core
             if (flyCamera == null)
             {
                 var cameraObject = new GameObject("DebugFreeCamera");
+                // Tagged so Camera.main (used e.g. by LightZoneController) follows the free camera while flying.
+                cameraObject.tag = "MainCamera";
                 flyCamera = cameraObject.AddComponent<Camera>();
             }
             flyCamera.CopyFrom(playerCamera);

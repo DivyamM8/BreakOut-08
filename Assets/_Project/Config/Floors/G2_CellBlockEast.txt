@@ -6,12 +6,12 @@
 // Arrival: guard gallery (north centre V from G1). Pocket (W V from G1's old stair): sealed room, supplies.
 // Main route (~129 m): guard gallery -> passage south -> cell hall corridor (west) -> passage south -> south corridor
 //   (east) -> stair lobby -> gated U (SE; ends at the ceiling until G3 exists).
-// Side branches: open cells, trash room, storage, showers, laundry, visiting room, recreation room, warden's office.
-+#+W+#+W+#+W+#+W+#+W+#+W+#+#+#+W+#+W+#+W+#+W+#+W+#+W+#+W+
-W. . . . . . . . .#. . . .#V V#. . . .#. . . . . . . . .W
+// Side branches: open cells, trash room, storage, showers, laundry, visiting room, recreation room with the old stair (NW gated U: dead end, G3 pocket), warden's office.
++#+#+#+W+#+W+#+W+#+W+#+W+#+#+#+W+#+W+#+W+#+W+#+W+#+W+#+W+
+#U U#. . . . . . .#. . . .#V V#. . . .#. . . . . . . . .W
 + + + + + + + + + + + + + + + + + + + + + + + + + + + + +
-#. . . . . . . . .#. L . .#V V#. L . .#. L . . L . . L .#
-+ + + + + + + + + + + + + +D+#+ + + + + + + + + + + + + +
+#U U#. . . . . . .#. L . .#V V#. L . .#. L . . L . . L .#
++#+G+ + + + + + + + + + + +D+#+ + + + + + + + + + + + + +
 W. L . . L . . L .#. . . . . . . . . K#. . . . . . . . .W
 + + + + + + + + + + + + + + + + + + + + + + + + + + + + +
 #. . . . . . . . .#. . . . . . . . . .#. . . . . . . . .#

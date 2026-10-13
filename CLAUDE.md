@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 13 October 2026, first evaluation complete (`evaluation-1`). **Next: the remaining floors**, Phase 8 (G3 + G4 with the yard), then Phase 9 (G5 + G6 with the extraction); Phase 8 plan awaiting approval.
+> **Last updated:** 13 October 2026, **Phase 8 closed** (G3, G4 and the yard; lighting layers and light zones). Next: Phase 9 plan (G5 + G6 with the extraction).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -262,6 +262,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 44. **Remaining floors next (13 Oct 2026),** in two phases built bottom-up (the builder stacks floors by list order, so G5 needs G4 below it): **Phase 8 = G3 + G4 (with the yard)**, **Phase 9 = G5 + G6 (with the extraction)**. The developer's chosen split was "two phases"; the order G3+G5 / G4+G6 offered first was not buildable and was corrected.
 45. **G4 yard flow (13 Oct 2026): out and back in.** From G4 inside the building the player crosses a bridge over the 6 m gap onto the plateau yard (walls, watchtowers, open ground), then returns into a separate part of G4 by a second bridge or doorway, where the real way up to G5 is. The yard is the large open space for later long-range enemies.
 46. **Extraction (13 Oct 2026, open question 9 mostly resolved): simple escape sequence.** Reaching the helipad on G6 starts a short ending: the helicopter lifts off, the prison explodes behind, then an **"ESCAPED"** screen with the time left, Restart and Quit (adds the `Escaped` game state). A final encounter may be added in the enemy phases.
+47. **Lighting layers and light zones (Phase 8 fix, 13 Oct 2026).** Lamps light only their own floor through URP rendering layers (already enabled in `PC_RPAsset`): floors cycle through the project's "Light Layer 1–3" (a lamp's 8 m range never reaches three floors away), the yard uses "Light Layer 4", and every generated renderer keeps "Default" for the moonlight. Slabs also take the lamps of the floor below (they are its ceiling); stair cores take both floors they join. At runtime `LightZoneController` (`Level/Systems`) keeps only the lights of the camera's floor ±1 switched on, because URP draws at most 256 extra lights at once on desktop and the building has more. Both are applied by Build Building; nothing to set by hand.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -669,6 +670,42 @@ Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. **Lat
 - Repositories created with `gh`, both **private**: `DivyamM8/BreakOut-08` (`main` and tags, remote `origin`) and `DivyamM8/BreakOut-E1` (only `evaluation-1` as its `main`, plus the tag, remote `evaluation`).
 - **After the evaluation:** make `BreakOut-08` public (GitHub → Settings → Danger Zone → Change visibility, or `gh repo edit DivyamM8/BreakOut-08 --visibility public --accept-visibility-change-consequences`). Adding screenshots to the README is recommended.
 
+### 7.12 Phase 8 (floors G3 and G4 with the yard) ✅ closed
+Approved plan (13 Oct 2026): G3 Medical & Quarantine; G4 inside the building in two parts joined only by the outdoor yard on the plateau; a dead-end stair added to G2; new yard kit pieces and layout characters.
+
+Stairs (grid corner of each 2 × 2 block; entry side in brackets):
+
+| Floor | Arrives from below | Real way up | Dead-end stair up | Sealed pocket |
+|---|---|---|---|---|
+| G2 (changed) | (13, 18) [S] | (26, 0) [W] | **(0, 18) [S], new** | (0, 9), supplies |
+| G3 | (26, 0) [W] | (6, 16) [S] | (20, 9) [W] | (0, 18), empty |
+| G4 | (6, 16) [S], west part | (16, 1) [E], east part; ends at the ceiling until G5 | (2, 2) [N], west part; ends at the ceiling until G5 | (20, 9), east part |
+
+Created or modified so far:
+- `FloorLayout.cs`: `outdoor`, `cellOffset`. `BuildingConfig.cs`: `Annex` (layout + floor index) list `annexes`; yard settings (wall height 4.5 m, thickness 0.4 m, gateway 2.4 × 3.2 m, watchtower roof 3 m above the lookout) and floodlight settings (colour, intensity 20, range 25 m, angle 110°, pole 6 m).
+- `FloorLayoutParser.cs`: cells `T`, `C`; edge `R`.
+- `ArchitectureKitBuilder.cs`: 7 new pieces (19 in total): `Wall_Yard` and `Wall_Yard_Door` (with barbed wire), `Wall_Yard_Corner`, `Wall_Railing` (railing with the 2 m invisible blocker), `Watchtower` (a `Stair_Core_Bottom` flight up to a `Stair_Core_Top` lookout one floor height up, invisible blockers round the lookout, roof on four posts; the layout's yard walls around the 2 × 2 block enclose the base and form a 0.5 m parapet), `Floodlight` (pole, emissive head, downward spot light without shadows), `Cover_Block` (2.4 × 1.0 × 1.2 m).
+- `BuildingBuilder.cs`: reads and validates extra areas; one `BuildFloor` builds floors and extra areas (floor index → height, `cellOffset` → position; outdoor: yard wall pieces, floodlights for `L`, no roof); watchtowers placed like stair cores; cover blocks; railings without corner posts; clocks on yard walls use the yard wall thickness.
+- Layouts (generated with a new throwaway script that also simulates walking them; the earlier script was lost when the scratch folder was cleared, so G2 was edited by hand):
+  - `G2_CellBlockEast.txt`: dead-end stair at (0, 18) in the recreation room (two exterior windows there became walls).
+  - `G3_MedicalQuarantine.txt` (+ `G3.asset`): 68 lamps, 5 clocks; main route ≈ 114 m; pocket sealed.
+  - `G4_YardLevel.txt` (+ `G4.asset`): two parts with no inside connection (west 260 cells, east 236); arrival → west yard exit ≈ 21 m; east yard entrance → real stair ≈ 90 m; 51 lamps, 5 clocks; pocket sealed.
+  - `G4_Yard.txt` (+ `G4_Yard.asset`, outdoor, `cellOffset` (0, 20)): rows 0–1 are the 6 m gap with two railed bridges (x 3–4 and 23–24), rows 2–19 the walled yard (84 × 54 m) with 3 watchtowers, 12 floodlights, 12 cover blocks, 2 clocks; everything reachable; ≈ 72 m between the bridges. It fits on the existing plateau (x −10…94 m, z 66…126 m), so the island does not need rebuilding.
+  - `BuildingConfig.asset`: floors B2, B1, G1, G2, **G3, G4**; annex **G4_Yard** at floor index 5.
+- Whole G4 route ≈ 195 m (inside west, bridge, yard, bridge, inside east).
+
+Play-test 1 (developer, 13 Oct 2026): "very good"; FPS around and above 100 (Game view Stats). **Bug:** while walking, lights seemed to switch on, and light appeared to come from the floor (sometimes floor and ceiling). Causes, both confirmed in the installed URP source:
+1. **Light leaking between floors.** Lamps have no shadows (decision 36) and an 8 m range; a lamp hangs 0.7 m under the slab, so it lit the lower part of the walls on the floor above, and lamps below lit the upper walls of the floor above.
+2. **Light limit.** `k_MaxVisibleLightCountDesktop = 256` (`com.unity.render-pipelines.universal-config`, `ShaderConfig.cs`); with G3 and G4 the building has about 349 lights (lamps + 12 floodlights). Lights are culled by the camera's view, not by walls, so views through the building exceed 256 and URP drops different distant lights as the camera moves.
+
+**Fix (decision 47):** `BuildingBuilder.AssignLighting` sets renderer rendering-layer masks and each light's `UniversalAdditionalLightData.renderingLayers` per floor, and adds a `FloorLights` component (level index + its lights) to every `Floor_<ID>`; `BuildingBuilder` also ensures `Level/Systems/LightZoneController` (new `Scripts/Environment/LightZoneController.cs`, `FloorLights.cs`), which keeps floors within ±1 of `Camera.main`'s floor lit (checked every 0.2 s of real time). `DebugFreeCamera` now tags its camera `MainCamera` so the zones follow it.
+
+Play-test 2 after the fix (developer, 13 Oct 2026): "all seem good" (no popping, no light from floors or ceilings, stairwells and yard fine).
+
+Evidence (Editor.log): 0 compile errors, no Input System errors; three builds all logged `Built 6 floor(s) and 1 extra area(s), 8737 pieces and markers`, signature `3C4D9F91`; `Placed 32 wall clock(s)` (B2 5, B1 5, G1 6, G2 4, G3 5, G4 5, yard 2); only the two expected warnings (G4's stairs end at the ceiling); `Added Level/Systems/LightZoneController`. `GameRules` at 1200, debug countdown off.
+
+**Watch:** `Main.unity` is 25.7 MB of text (one scene holds the whole generated building). GitHub warns above 50 MB and rejects files above 100 MB. After G5/G6, check the size; if it approaches 50 MB, consider moving the generated `Building` into its own scene or prefab.
+
 ---
 
 ## 8. Current project state
@@ -684,17 +721,18 @@ Brightness at post-exposure 1.2 / vignette 0.25 approved by the developer. **Lat
 - Phase 5: `Environment/Island` (terrain with holes under the building, G4 plateau north), `Environment/Ocean`, `Moonlight`, night skybox, fog, trilight ambient, Global Volume using `NightVolumeProfile`; ceiling lamps on all four floors.
 - Phase 6: `Level/Systems/CountdownTimer` (with `GameRules`), 20 `WallClock`s under `Floor_<ID>/Clocks`, and `CountdownStartTrigger` at the B2 spawn exit.
 - Phase 7: `Level/Systems/GameStateController`, `Level/Systems/GameOverVolume`, `Level/UI/EventSystem`, `Level/UI/GameOverCanvas`; the player camera renders post-processing; F1 debug free camera on the player; `Assets/TextMesh Pro`.
+- Phase 8: `Building/Floor_G3`, `Floor_G4`, `Floor_G4_Yard` (outdoor, on the plateau north of the building); `Level/Systems/LightZoneController`; every floor has a `FloorLights` component and rendering-layer masks.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- Floors G3–G6 not built.
+- Floors G5–G6 and the extraction not built.
 - No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** from now on (`git push`); evaluation repos only receive evaluation snapshots.
 2. **Optional before the evaluation:** run the Windows builds (BreakOut08 → Phase 7) and test on the laptop (§7.9).
-3. **Phase 8 (G3 + G4 with the yard)**: plan presented 13 Oct 2026, awaiting approval. Then Phase 9 (G5 + G6, extraction). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
+3. **Phase 9 (G5 + G6 with the extraction)**: plan next. G5 arrives at G4's real stair (16, 1) [E] and pocket (2, 2) [N]. Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -722,8 +760,9 @@ These are designs, not yet implemented.
 - `BuildingConfig`: grid cell size, floor height, wall thickness, building origin.
 - `FloorLayout`: one per floor (ID, name, underground flag, reference to a `.txt` grid in `Config/Floors/`). Format decided in Phase 3:
   - Every 3 m cell is one character; the walls between cells are the characters in between. A W × D floor is (2W + 1) columns × (2D + 1) lines; the top line is north; lines starting with `//` are comments. Cell (x, z): x from the left, z from the bottom.
-  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall clock (mounted on the cell's wall facing the room), `L` ceiling lamp (Phase 5), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2).
-  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4). Corners (`+`) are ignored; posts are automatic.
+  - Cells: ` ` nothing, `.` floor, `P` player spawn, `R` weapon-selection area, `K` wall clock (mounted on the cell's wall facing the room), `L` ceiling lamp (Phase 5; a floodlight on outdoor layouts), `U` stair up (2 × 2), `V` stair arriving from below (2 × 2), `T` watchtower (2 × 2, enclosed, one doorway; Phase 8), `C` cover block (Phase 8).
+  - Edges: ` ` open, `#` wall, `D` doorway, `E` spawn-room exit (timer start), `W` window, `B` cell bars, `O` open cell bars, `G` stair gate (Phase 4), `R` railing (Phase 8). On outdoor layouts `#` is a yard wall and `D` a yard gateway. Corners (`+`) are ignored; posts are automatic (none for railings).
+  - **Extra areas (Phase 8):** `BuildingConfig.annexes` lists layouts outside the floor grid, each with a floor index (height). Their `FloorLayout` has `outdoor` (no roof, yard walls, floodlights, no open-edge warnings) and `cellOffset` (position on the building grid). Extra areas may have any grid size but no `U`/`V`, `P` or `E`.
   - Rules the builder enforces: all floors the same grid size; `U`/`V` blocks exactly 2 × 2, enclosed by walls/doorways, doorway on one side only; every `U` entrance is a `G` gate (§3 item 32); every `U` has a `V` at the same cells on the floor above (top floor: warning); `V` doorway on the same side as the `U` below; one `P` in the building; `E` must lead out of the spawn room.
   - The legend can grow in later phases (locked doors, supply spots, lights).
 
@@ -751,6 +790,7 @@ These are designs, not yet implemented.
 | `WallClockDisplay` | Shows MM:SS from the timer; placed as a prefab |
 | `GameStateController` | Small state machine: Playing / Paused / Failed now, Escaped later |
 | `GameOverScreen` | Fade-in overlay, post-processing pulse, Restart and Quit |
+| `FloorLights` / `LightZoneController` | Per-floor light lists; only the camera's floor ±1 stays lit (Phase 8) |
 
 **Environment:**
 - Unity Terrain for the island, stepped to allow the G4 plateau.

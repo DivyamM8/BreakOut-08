@@ -48,10 +48,12 @@ namespace BreakOut08.Editor
     ///   #P RE.#
     ///   + + +B+      Cell characters (odd column, odd line):
     ///   #. .#.#        ' ' nothing   '.' floor   'P' player spawn   'R' weapon-selection area   'K' wall-clock spot
-    ///   +#+#+#+        'U' stair up (2 x 2)   'V' stair arriving from below (2 x 2)   'L' ceiling lamp
+    ///   +#+#+#+        'U' stair up (2 x 2)   'V' stair arriving from below (2 x 2)   'L' ceiling lamp (floodlight outdoors)
+    ///                  'T' watchtower (2 x 2)   'C' cover block
     ///                Edge characters (between cells):
     ///                  ' ' open   '#' wall   'D' doorway   'E' spawn-room exit (timer start)
-    ///                  'W' window   'B' cell bars   'O' open cell bars   'G' stair gate (entrance of every 'U')
+    ///                  'W' window   'B' cell bars   'O' open cell bars   'G' stair gate (entrance of every 'U')   'R' railing
+    ///                On outdoor layouts '#' is a yard wall and 'D' a yard gateway.
     ///                Corner characters (even column, even line) are ignored; '+' is the convention.
     /// </summary>
     internal static class FloorLayoutParser
@@ -64,6 +66,8 @@ namespace BreakOut08.Editor
         public const char StairUp = 'U';
         public const char StairArrival = 'V';
         public const char Lamp = 'L';
+        public const char Tower = 'T';
+        public const char Cover = 'C';
 
         public const char Open = ' ';
         public const char Wall = '#';
@@ -73,9 +77,10 @@ namespace BreakOut08.Editor
         public const char BarsClosed = 'B';
         public const char BarsOpen = 'O';
         public const char StairGate = 'G';
+        public const char Railing = 'R';
 
-        private const string CellCharacters = " .PRKUVL";
-        private const string EdgeCharacters = " #DEWBOG";
+        private const string CellCharacters = " .PRKUVLTC";
+        private const string EdgeCharacters = " #DEWBOGR";
         private const string CommentPrefix = "//";
 
         public static bool IsDoor(char edge)

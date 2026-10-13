@@ -1,0 +1,52 @@
+// G4 - Outdoor Yard & Watchtowers (outdoor). Grid: 28 x 20 cells of 3 m. Top line = north.
+// Cells:  ' ' nothing  . floor  P spawn  R weapon area  K wall clock  L lamp (floodlight outdoors)  U stair up (2x2)
+//         V stair from below (2x2)  T watchtower (2x2)  C cover block
+// Edges:  ' ' open  # wall (yard wall outdoors)  D doorway (gateway outdoors)  E spawn exit  W window  B cell bars
+//         O open cell bars  G stair gate  R railing
+// Cell (x, z): x counts cells from the left (0-27), z from the bottom (0-19). Rebuild: BreakOut08 > Build Building.
+//
+// Outdoor yard on the plateau at G4's height, north of the building. Cell (0, 0) here is cell (0, 20) of the building grid,
+// so rows 0-1 are the 6 m gap between the building and the plateau, crossed by two railed bridges (x 3-4 and 23-24).
+// Rows 2-19: the walled yard (about 84 x 54 m) with three watchtowers (optional lookouts), floodlights and cover blocks.
+// Route: west bridge -> across the yard -> east bridge -> back into G4's east part.
++#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+
+#. . . . . . . . . . . . . . K . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . . . . . . . . . . . . . . . .#
++ +#+#+ + + + + + + + + + + + + + + + + + + + + + +#+#+ +
+#.#T T#. L . . . . . L . . . . . . L . C . . . L .#T T#.#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#.#T T#. . . . . . . . . . . . . . . . . . . . . .#T T#.#
++ +D+#+ + + + + + + + + + + + + + + + + + + + + + +#+D+ +
+#. . . . . . . . C . . . . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . . . . C . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . C . . . . . . . . . . C . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . L . . . . . L . . . . . . L . . . . . L . . . .#
++ + + + + + + + + + + + + +#+#+ + + + + + + + + + + + + +
+#. . . . . C . . . . . . .#T T#. . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . .#T T#. . . . . . . . . . . . .#
++ + + + + + + + + + + + + +D+#+ + + + + + + + + + + + + +
+#. . C . . . . . . . . . . . . . . C . . . . C . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . C . . . . . . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . L . . . . . L . . . . . . L . . . . . L . C . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . C . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . . . . . . . . . . . . . . . .#
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+#. . . . . . . . . . . . . K . . . . . . . . . . . . . .#
++#+#+#+D+D+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+#+D+D+#+#+#+
+      R. .R                                   R. .R
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
+      R. .R                                   R. .R
++ + + + + + + + + + + + + + + + + + + + + + + + + + + + +
