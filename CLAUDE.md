@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 14 October 2026, Phase 11 closed (prison look). **Next: Phase 11b (security equipment, plan presented, awaiting approval)**, then Phase 12 (furnishing).
+> **Last updated:** 14 October 2026, Phase 11b closed (security equipment, deterrent signs). **Next: update the evaluation version (developer request, §8), then Phase 12 (furnishing).**
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -274,7 +274,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 56. **Phase 11 extras (13 Oct 2026):** yellow/black hazard stripes (stair gates, checkpoints) and painted floor lines in corridors; stencilled wall signs (floor and room names only, never pointing to the real stairs); rotating red emergency beacons in corridors and stairwells (brings forward part of decision 36). Not chosen now: ceiling pipes and cable trays.
 57. **Generated textures and metre UVs (Phase 11, 14 Oct 2026):** every generated box uses a mesh from `Art/Meshes/BoxMeshes.asset` whose texture coordinates are in metres (side faces: V = height above the piece's floor), so material tiling = 1 / metres per repeat and the painted wall band lines up on every piece. Exterior walls, windows and exterior doors put plain exterior concrete on their +Z (outside) face via a second submesh.
 58. **Beacons (Phase 11 play-test, 14 Oct 2026):** two back-to-back red spot lights (intensity 20, range 12 m) on a rotor turning 300°/s inside a see-through red dome with a visible glowing reflector, so the beam visibly sweeps round the room.
-59. **Security equipment next (14 Oct 2026, developer request):** many more cameras (every room, several in big halls, stairwells) and different equipment types, plus grilles on windows. Room-independent items go into **Phase 11b**; room-specific ones (CCTV monitors, control panels, surveillance racks, metal detector gates, weapon lockers, ammunition cabinets, tactical and riot-shield racks) into **Phase 12**. Weapon lockers might become the spawn-room weapon selection (open question 6, ask then).
+59. **Security equipment (14 Oct 2026, developer request; done in Phase 11b):** many more cameras (every room, several in big halls, stairwells) and different equipment types, plus grilles on windows. Room-independent items go into **Phase 11b**; room-specific ones (CCTV monitors, control panels, surveillance racks, metal detector gates, weapon lockers, ammunition cabinets, tactical and riot-shield racks) into **Phase 12**. Weapon lockers might become the spawn-room weapon selection (open question 6, ask then).
+60. **Merged meshes keep the scene small (Phase 11b, 14 Oct 2026):** every kit piece merges its static boxes into one mesh per material (`Art/Meshes/KitMeshes.asset`; boxes with colliders keep a collider-only object; moving parts such as door leaves, gate leaves, camera heads and rotors are non-static and stay separate), and each floor's floor markings are one mesh per material (`Art/Meshes/FloorMeshes.asset`). Merged meshes are overwritten in place by name. Reason: `Main.unity` stores about 3 KB per placed piece plus a rendering-layer override per renderer.
+61. **Deterrent texts (Phase 11b, 14 Oct 2026):** stencilled warning signs on corridor and hall walls (texts in `BuildingConfig`, used in turn; plain stencils **red or yellow**, because black did not show on the walls; texts starting WARNING/STOP on yellow plates with black text, RESTRICTED/AUTHORIZED on red plates with white text), floor stencils ("NO INMATES / BEYOND THIS LINE" at every stair gate, "STAY IN LINE / KEEP MOVING" in corridors; "WALK IN SINGLE FILE" was replaced as unclear), cell number plates ("B2-07"), "WARNING / LETHAL FORCE AUTHORIZED" outdoors. The floor-name signs above stair arrivals are now yellow.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -790,6 +792,19 @@ Evidence (Editor.log): 0 compile errors; kit 29 pieces; two builds with the same
 
 **Scene size:** `Main.unity` is now **36.4 MB** (was 30.2). Measured: each placed prefab costs about 3 KB of overrides, plus about 0.2 KB per renderer for its rendering-layer mask (27,420 such overrides). Phase 11b plans to merge floor markings and grilles into per-floor meshes and merge small kit parts per material to keep it under GitHub's 50 MB warning.
 
+### 7.16 Phase 11b (security equipment, deterrent texts) ✅ closed
+Approved plan (14 Oct 2026, decision 59).
+
+Created or modified:
+- `Scripts/Editor/MeshMerger.cs` (new): merging for kit pieces and floor markings (decision 60). `Scripts/Environment/Blinker.cs` (new): toggles renderers in a repeating pattern (motion detector LED, strobe flash).
+- `ArchitectureKitBuilder.cs`: **39 pieces**. New: `Security_Dome` (ceiling PTZ dome, pans ±90°), `Motion_Detector`, `Warning_Strobe`, `Siren`, `Alarm_Button`, `Fire_Alarm_Panel`, `Intercom`, `Exit_Sign` (green, letters built from bars), `Searchlight` (pedestal, sweeping head, spot light 60 / 55 m / 16°), `Vehicle_Barrier` (raised striped boom). Changed: `Wall_Window` has a full steel grille with a frame; yard walls, yard gateways and roof parapets carry razor wire coils; every `Watchtower` has a sweeping searchlight; the stair gate leaf is non-static (it will swing in the keys phase). New materials `Paint_Red`, `Exit_Green`, `Exit_White`. Every piece is merged after building.
+- `BuildingConfig.cs`: `windowGrilleSpacing` (0.15 m, replaces `windowBarCount`); security equipment settings (camera per 15 cells up to 4, dome per 25 cells up to 4, motion detectors from 6 cells, 6 strobes and 2 sirens per floor, searchlight colour/intensity/range); warning sign settings (8 per floor, 12 texts, gate/corridor floor texts, outdoor text, 4 outdoor signs).
+- `BuildingBuilder.cs`: cameras in every room, spread over the corners furthest apart, plus one inside every stairwell; motion detectors in a free corner; domes in large rooms away from lamps; beacons and other wall fittings share a per-floor set of used wall slots (clock cells excluded); EXIT sign above and alarm button beside every stair gate; fire alarm panels and intercoms beside the doors into the two largest rooms; strobes spread along corridor walls (≥ 9 m apart); sirens in the largest rooms; vehicle barriers at yard gateways; searchlights on the roof's outer parapet corners (searchlights also light the Default layer so their beams reach outside); floor markings merged per floor; `BuildWarnings` (decision 61). `BuildWalls` returns the placed doors.
+
+Play-tests (developer, 14 Oct 2026): equipment "all is good"; asked for deterrent texts and markings, then for red/yellow instead of black text and a clearer corridor text; then "all good". One compile error along the way (a duplicate local variable name in `BuildWarnings`), fixed.
+
+Evidence (Editor.log): kit 39 pieces; two builds with the same signature **`C0779479`** (12137 pieces and markers); 396 corner cameras, 85 domes, 67 motion detectors, 40 beacons, 141 other fittings, 902 floor markings, 247 signs and plates. `Main.unity` **35.6 MB** (36.4 MB before Phase 11b despite about 1,000 more objects; the merge brought it to 33.9 MB before the signs).
+
 ---
 
 ## 8. Current project state
@@ -817,8 +832,9 @@ Evidence (Editor.log): 0 compile errors; kit 29 pieces; two builds with the same
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. **Phase 11b (security equipment, decision 59)** plan presented 14 Oct 2026, awaiting approval; then **Phase 12 (furnishing, decisions 49–50, plus the room-specific equipment)**. Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
-3. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
+2. **Update the evaluation version (developer request, 14 Oct 2026):** `evaluation-1` (tag, worktree `~/UnityProjects/Breakout08-eval`, repo `BreakOut-E1`) still has the old look. Decision 39 froze it; how to update it is to be agreed with the developer (e.g. a new `evaluation-1.1` built from `main` with only the evaluation floors).
+3. Then **Phase 12 (furnishing, decisions 49–50, plus the room-specific equipment of decision 59)**. Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
+4. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
 
@@ -878,7 +894,8 @@ These are designs, not yet implemented.
 | `GameOverScreen` | Fade-in overlay, post-processing pulse, Restart and Quit |
 | `FloorLights` / `LightZoneController` | Per-floor light lists; only the camera's floor ±1 stays lit (Phase 8) |
 | `Interactable` / `Door` / `PlayerInteractor` / `InteractionPrompt` | Things usable with E; steel doors opening one fixed way, not blocking while open (Phase 11); look-at check within 2.5 m; HUD prompt (Phase 10) |
-| `SecurityCamera` | Decorative camera: panning head, blinking LED (Phase 11) |
+| `SecurityCamera` | Decorative camera / dome / searchlight: panning head, blinking LED (Phase 11) |
+| `Blinker` | Blinking LEDs and strobes (Phase 11b) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**

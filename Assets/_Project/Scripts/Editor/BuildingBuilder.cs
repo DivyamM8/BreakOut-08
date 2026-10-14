@@ -58,6 +58,9 @@ namespace BreakOut08.Editor
             public int Beacons;
             public int Markings;
             public int Signs;
+            public int Domes;
+            public int Detectors;
+            public int Equipment;
         }
 
         /// <summary>The rooms of one layout: groups of cells joined by open edges (stair and watchtower blocks excluded).</summary>
@@ -178,6 +181,7 @@ namespace BreakOut08.Editor
 
             EnsurePlayer(scene, building);
             EnsureLightZoneController(scene, config);
+            MeshMerger.SaveIfDirty(MeshMerger.FloorAssetPath);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
@@ -186,8 +190,8 @@ namespace BreakOut08.Editor
                       $"Layout signature: {Fnv1a(signature.ToString()):X8}");
             Debug.Log($"[BuildingBuilder] Placed {links.Clocks} wall clock(s) and {links.Triggers} countdown start trigger(s); " +
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
-            Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Beacons} emergency beacon(s), " +
-                      $"{links.Markings} floor marking(s) and {links.Signs} sign(s).");
+            Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
+                      $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s) and {links.Signs} sign(s).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -555,17 +559,24 @@ namespace BreakOut08.Editor
             }
 
             RoomMap rooms = FindRooms(grid);
-            BuildWalls(floor, grid, cell, plan.Outdoor, rooms, signature);
+            List<DoorSlot> doors = BuildWalls(floor, grid, cell, plan.Outdoor, rooms, signature);
             if (!plan.Outdoor)
                 BuildCeiling(floor, config, grid, above, signature);
             else
                 BuildCoveredRoofs(floor, config, covered, signature);
             BuildMarkers(floor, plan, config, links, signature);
             BuildCameras(floor, plan, config, rooms, covered, links, signature);
+            var usedSlots = new HashSet<(Vector2Int, Vector2Int)>();
             if (!plan.Outdoor)
-                BuildBeacons(floor, plan, config, rooms, links, signature);
+            {
+                BuildDomes(floor, plan, config, rooms, links, signature);
+                BuildBeacons(floor, plan, config, rooms, usedSlots, links, signature);
+                BuildEquipment(floor, plan, config, rooms, doors, usedSlots, links, signature);
+            }
+            BuildOutdoorSecurity(floor, plan, config, links, signature);
             BuildMarkings(floor, plan, config, rooms, links, signature);
             BuildSigns(floor, plan, config, links, signature);
+            BuildWarnings(floor, plan, config, rooms, covered, usedSlots, links, signature);
             AssignLighting(floor, plan);
         }
 
@@ -604,8 +615,9 @@ namespace BreakOut08.Editor
             }
 
             Light[] lights = floor.GetComponentsInChildren<Light>(true);
+            // Searchlights also light the Default layer, so their beams reach the terrain and the outside of the building.
             foreach (Light floorLight in lights)
-                floorLight.GetUniversalAdditionalLightData().renderingLayers = own;
+                floorLight.GetUniversalAdditionalLightData().renderingLayers = floorLight.GetComponentInParent<SecurityCamera>() != null ? own | DefaultLayer : own;
 
             var zone = floor.gameObject.AddComponent<FloorLights>();
             var serialized = new SerializedObject(zone);
@@ -641,9 +653,11 @@ namespace BreakOut08.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void BuildWalls(Transform floor, FloorGrid grid, float cell, bool outdoor, RoomMap rooms, StringBuilder signature)
+        /// <returns>Every door placed (indoor doorways and the spawn exit), for fittings beside them.</returns>
+        private static List<DoorSlot> BuildWalls(Transform floor, FloorGrid grid, float cell, bool outdoor, RoomMap rooms, StringBuilder signature)
         {
             Transform walls = BlockoutGeometry.Group(floor, "Walls");
+            var doors = new List<DoorSlot>();
             var wallVertices = new HashSet<Vector2Int>();
             var parapetVertices = new HashSet<Vector2Int>();
 
@@ -672,7 +686,11 @@ namespace BreakOut08.Editor
                     if (edge == FloorLayoutParser.StairGate)
                         rotation = grid.Cell(x, zLine - 1) == FloorLayoutParser.StairUp ? 0f : 180f;
                     else if (HasDoorLeaf(edge, outdoor))
-                        rotation = OpensTowardsSecond(grid, rooms, new Vector2Int(x, zLine - 1), new Vector2Int(x, zLine)) ? 0f : 180f;
+                    {
+                        bool north = OpensTowardsSecond(grid, rooms, new Vector2Int(x, zLine - 1), new Vector2Int(x, zLine));
+                        rotation = north ? 0f : 180f;
+                        doors.Add(new DoorSlot { Position = new Vector3((x + 0.5f) * cell, 0f, zLine * cell), Rotation = rotation, Front = new Vector2Int(x, north ? zLine : zLine - 1) });
+                    }
                     Place(walls, PieceFor(edge, outdoor, insideSouth != insideNorth), new Vector3((x + 0.5f) * cell, 0f, zLine * cell), rotation, signature);
                     AddVertices(edge, new Vector2Int(x, zLine), new Vector2Int(x + 1, zLine));
                 }
@@ -690,7 +708,11 @@ namespace BreakOut08.Editor
                     if (edge == FloorLayoutParser.StairGate)
                         rotation = grid.Cell(xLine - 1, z) == FloorLayoutParser.StairUp ? 90f : 270f;
                     else if (HasDoorLeaf(edge, outdoor))
-                        rotation = OpensTowardsSecond(grid, rooms, new Vector2Int(xLine - 1, z), new Vector2Int(xLine, z)) ? 90f : 270f;
+                    {
+                        bool east = OpensTowardsSecond(grid, rooms, new Vector2Int(xLine - 1, z), new Vector2Int(xLine, z));
+                        rotation = east ? 90f : 270f;
+                        doors.Add(new DoorSlot { Position = new Vector3(xLine * cell, 0f, (z + 0.5f) * cell), Rotation = rotation, Front = new Vector2Int(east ? xLine : xLine - 1, z) });
+                    }
                     Place(walls, PieceFor(edge, outdoor, insideWest != insideEast), new Vector3(xLine * cell, 0f, (z + 0.5f) * cell), rotation, signature);
                     AddVertices(edge, new Vector2Int(xLine, z), new Vector2Int(xLine, z + 1));
                 }
@@ -711,6 +733,7 @@ namespace BreakOut08.Editor
             }
             parapetVertices.ExceptWith(wallVertices);
             PlaceCorners(corners, parapetVertices, ArchitectureKitBuilder.WallParapetCorner, cell, signature);
+            return doors;
         }
 
         private static bool TouchesOutside(FloorGrid grid, Vector2Int vertex)
@@ -992,79 +1015,218 @@ namespace BreakOut08.Editor
         private static readonly Vector2Int[] CornerSigns = { new Vector2Int(-1, -1), new Vector2Int(1, -1), new Vector2Int(-1, 1), new Vector2Int(1, 1) };
         private static readonly Vector2Int[] WallDirections = { Vector2Int.down, Vector2Int.up, Vector2Int.left, Vector2Int.right };
 
+        /// <summary>A door placed by BuildWalls: its piece position and rotation, and the cell on its local +Z side (where it opens to).</summary>
+        private sealed class DoorSlot
+        {
+            public Vector3 Position;
+            public float Rotation;
+            public Vector2Int Front;
+        }
+
         /// <summary>
-        /// One security camera per room (of at least CameraMinRoomCells cells) in the inner corner, between two solid
-        /// walls, furthest from the room's middle so it overlooks the room; large rooms get a second one in the corner
-        /// furthest from the first. Outdoors they sit high on the yard walls.
+        /// Corner cameras in every room (between two solid walls; one more per CameraCellsPerCamera cells, spread over
+        /// the corners furthest apart), a motion detector in a free corner of rooms of MotionDetectorMinRoomCells, and a
+        /// camera inside every stairwell, high in the corner beside its doorway. Outdoors they sit high on the yard walls.
         /// </summary>
         private static void BuildCameras(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, HashSet<Vector2Int> covered, SceneLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
+            float wallThickness = plan.Outdoor ? config.YardWallThickness : config.WallThickness;
+            float inset = wallThickness * 0.5f + 0.025f;
             Transform group = BlockoutGeometry.Group(floor, "Cameras");
+
+            (Vector3 position, float yaw) Corner(Vector2Int roomCell, Vector2Int corner)
+            {
+                bool high = plan.Outdoor && (covered == null || !covered.Contains(roomCell));
+                float height = high ? config.YardWallHeight - config.WallHeight : 0f;
+                Vector3 position = CellCentre(roomCell.x, roomCell.y, cell)
+                                   + new Vector3(corner.x * (cell * 0.5f - inset), height, corner.y * (cell * 0.5f - inset));
+                return (position, Mathf.Repeat(Mathf.Atan2(-corner.x, -corner.y) * Mathf.Rad2Deg, 360f));
+            }
+
             foreach (List<Vector2Int> room in rooms.Rooms)
             {
-                if (room.Count < config.CameraMinRoomCells)
-                    continue;
-
                 var corners = new List<(Vector3 position, float yaw)>();
                 foreach (Vector2Int roomCell in room)
                 {
-                    bool high = plan.Outdoor && (covered == null || !covered.Contains(roomCell));
-                    float wallThickness = plan.Outdoor ? config.YardWallThickness : config.WallThickness;
-                    float inset = wallThickness * 0.5f + 0.025f;
-                    float height = high ? config.YardWallHeight - config.WallHeight : 0f;
                     foreach (Vector2Int corner in CornerSigns)
                     {
-                        if (EdgeBetween(grid, roomCell, roomCell + new Vector2Int(corner.x, 0)) != FloorLayoutParser.Wall
-                            || EdgeBetween(grid, roomCell, roomCell + new Vector2Int(0, corner.y)) != FloorLayoutParser.Wall)
-                            continue;
-                        Vector3 position = CellCentre(roomCell.x, roomCell.y, cell)
-                                           + new Vector3(corner.x * (cell * 0.5f - inset), height, corner.y * (cell * 0.5f - inset));
-                        float yaw = Mathf.Repeat(Mathf.Atan2(-corner.x, -corner.y) * Mathf.Rad2Deg, 360f);
-                        corners.Add((position, yaw));
+                        if (EdgeBetween(grid, roomCell, roomCell + new Vector2Int(corner.x, 0)) == FloorLayoutParser.Wall
+                            && EdgeBetween(grid, roomCell, roomCell + new Vector2Int(0, corner.y)) == FloorLayoutParser.Wall)
+                            corners.Add(Corner(roomCell, corner));
                     }
                 }
                 if (corners.Count == 0)
                     continue;
 
-                Vector3 middle = Vector3.zero;
-                foreach (Vector2Int roomCell in room)
-                    middle += CellCentre(roomCell.x, roomCell.y, cell);
-                middle /= room.Count;
-
-                int first = Furthest(corners, middle);
-                PlaceCamera(group, corners[first], links, signature);
-                if (room.Count >= config.CameraSecondRoomCells && corners.Count > 1)
+                int count = Mathf.Min(config.CameraMaxPerRoom, 1 + (room.Count - 1) / config.CameraCellsPerCamera, corners.Count);
+                List<Vector3> points = corners.Select(corner => corner.position).ToList();
+                List<int> chosen = SpreadOut(points, RoomMiddle(room, cell), count, false);
+                foreach (int i in chosen)
                 {
-                    int second = Furthest(corners, corners[first].position);
-                    if (second != first)
-                        PlaceCamera(group, corners[second], links, signature);
+                    Place(group, ArchitectureKitBuilder.SecurityCameraPiece, corners[i].position, corners[i].yaw, signature);
+                    links.Cameras++;
+                }
+
+                if (room.Count < config.MotionDetectorMinRoomCells)
+                    continue;
+                int free = FurthestFrom(points, chosen.Select(i => points[i]).ToList(), 3f);
+                if (free >= 0)
+                {
+                    Place(group, ArchitectureKitBuilder.MotionDetector, corners[free].position, corners[free].yaw, signature);
+                    links.Detectors++;
+                }
+            }
+
+            foreach (StairBlock block in plan.StairsUp.Concat(plan.StairsArriving))
+            {
+                if (!FindEntry(grid, block, out Vector2Int doorHalf, out Vector2Int outside))
+                    continue;
+                Vector2Int outward = outside - doorHalf;
+                Vector2Int other = OtherHalf(block, doorHalf, outward);
+                Vector2Int away = other - doorHalf;
+                if (EdgeBetween(grid, other, other + outward) != FloorLayoutParser.Wall || EdgeBetween(grid, other, other + away) != FloorLayoutParser.Wall)
+                    continue;
+                (Vector3 position, float yaw) corner = Corner(other, outward + away);
+                Place(group, ArchitectureKitBuilder.SecurityCameraPiece, corner.position, corner.yaw, signature);
+                links.Cameras++;
+            }
+        }
+
+        /// <summary>Ceiling dome (PTZ) cameras in large rooms, one per DomeCellsPerCamera cells, away from the lamps.</summary>
+        private static void BuildDomes(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, SceneLinks links, StringBuilder signature)
+        {
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+            Transform group = BlockoutGeometry.Group(floor, "Domes");
+            foreach (List<Vector2Int> room in rooms.Rooms)
+            {
+                int count = Mathf.Min(config.DomeMaxPerRoom, room.Count / config.DomeCellsPerCamera);
+                if (count == 0)
+                    continue;
+                List<Vector3> points = room.Where(c => grid.Cells[c.x, c.y] != FloorLayoutParser.Lamp)
+                    .Select(c => CellCentre(c.x, c.y, cell)).ToList();
+                foreach (int i in SpreadOut(points, RoomMiddle(room, cell), Mathf.Min(count, points.Count), true))
+                {
+                    Place(group, ArchitectureKitBuilder.SecurityDome, points[i], 0f, signature);
+                    links.Domes++;
                 }
             }
         }
 
-        private static int Furthest(List<(Vector3 position, float yaw)> corners, Vector3 from)
+        /// <summary>
+        /// Picks <paramref name="count"/> points spread out: the first nearest to (or furthest from) <paramref name="from"/>,
+        /// each next one as far as possible from those already picked.
+        /// </summary>
+        private static List<int> SpreadOut(List<Vector3> points, Vector3 from, int count, bool nearestFirst)
         {
-            int best = 0;
-            float bestDistance = -1f;
-            for (int i = 0; i < corners.Count; i++)
+            var chosen = new List<int>();
+            if (points.Count == 0 || count <= 0)
+                return chosen;
+            int first = 0;
+            float best = nearestFirst ? float.MaxValue : -1f;
+            for (int i = 0; i < points.Count; i++)
             {
-                Vector3 offset = corners[i].position - from;
-                float distance = offset.x * offset.x + offset.z * offset.z;
-                if (distance > bestDistance + 0.001f)
+                float distance = FlatDistance(points[i], from);
+                if (nearestFirst ? distance < best - 0.001f : distance > best + 0.001f)
                 {
-                    bestDistance = distance;
+                    best = distance;
+                    first = i;
+                }
+            }
+            chosen.Add(first);
+            while (chosen.Count < count)
+            {
+                int next = FurthestFrom(points, chosen.Select(i => points[i]).ToList(), 0f);
+                if (next < 0 || chosen.Contains(next))
+                    break;
+                chosen.Add(next);
+            }
+            return chosen;
+        }
+
+        /// <summary>The point furthest from all of <paramref name="taken"/>, if at least <paramref name="minimum"/> m away; else -1.</summary>
+        private static int FurthestFrom(List<Vector3> points, List<Vector3> taken, float minimum)
+        {
+            int best = -1;
+            float bestDistance = minimum * minimum + 0.001f;
+            for (int i = 0; i < points.Count; i++)
+            {
+                float nearest = float.MaxValue;
+                foreach (Vector3 point in taken)
+                    nearest = Mathf.Min(nearest, FlatDistance(points[i], point));
+                if (nearest > bestDistance)
+                {
+                    bestDistance = nearest + 0.001f;
                     best = i;
                 }
             }
             return best;
         }
 
-        private static void PlaceCamera(Transform group, (Vector3 position, float yaw) corner, SceneLinks links, StringBuilder signature)
+        private static float FlatDistance(Vector3 a, Vector3 b)
         {
-            Place(group, ArchitectureKitBuilder.SecurityCameraPiece, corner.position, corner.yaw, signature);
-            links.Cameras++;
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return dx * dx + dz * dz;
+        }
+
+        private static Vector3 RoomMiddle(List<Vector2Int> room, float cell)
+        {
+            Vector3 middle = Vector3.zero;
+            foreach (Vector2Int roomCell in room)
+                middle += CellCentre(roomCell.x, roomCell.y, cell);
+            return middle / room.Count;
+        }
+
+        /// <summary>The other cell along the doorway side of a 2 x 2 block.</summary>
+        private static Vector2Int OtherHalf(StairBlock block, Vector2Int half, Vector2Int outward)
+        {
+            if (outward.x != 0)
+                return half + (half.y == block.Min.y ? Vector2Int.up : Vector2Int.down);
+            return half + (half.x == block.Min.x ? Vector2Int.right : Vector2Int.left);
+        }
+
+        /// <summary>A solid wall of the room, not in a clock cell and not taken yet.</summary>
+        private static bool IsFreeWall(FloorGrid grid, HashSet<(Vector2Int, Vector2Int)> usedSlots, Vector2Int roomCell, Vector2Int direction)
+        {
+            return EdgeBetween(grid, roomCell, roomCell + direction) == FloorLayoutParser.Wall
+                   && grid.Cells[roomCell.x, roomCell.y] != FloorLayoutParser.Clock
+                   && !usedSlots.Contains((roomCell, direction));
+        }
+
+        /// <summary>The free wall slot of a room whose middle is nearest to <paramref name="near"/>.</summary>
+        private static (Vector2Int cell, Vector2Int direction)? NearestFreeSlot(FloorGrid grid, List<Vector2Int> room, Vector3 near, HashSet<(Vector2Int, Vector2Int)> usedSlots, float cell)
+        {
+            (Vector2Int, Vector2Int)? best = null;
+            float bestDistance = float.MaxValue;
+            foreach (Vector2Int roomCell in room)
+            {
+                foreach (Vector2Int direction in WallDirections)
+                {
+                    if (!IsFreeWall(grid, usedSlots, roomCell, direction))
+                        continue;
+                    float distance = FlatDistance(SlotMiddle(roomCell, direction, cell), near);
+                    if (distance < bestDistance - 0.001f)
+                    {
+                        bestDistance = distance;
+                        best = (roomCell, direction);
+                    }
+                }
+            }
+            return best;
+        }
+
+        private static Vector3 SlotMiddle(Vector2Int roomCell, Vector2Int direction, float cell)
+        {
+            return CellCentre(roomCell.x, roomCell.y, cell) + new Vector3(direction.x, 0f, direction.y) * cell * 0.5f;
+        }
+
+        private static void MountPiece(Transform group, string piece, Vector2Int roomCell, Vector2Int direction, BuildingConfig config, StringBuilder signature)
+        {
+            WallMount(roomCell, direction, config.WallThickness, config.CellSize, out Vector3 position, out float rotation);
+            Place(group, piece, position, rotation, signature);
         }
 
         /// <summary>
@@ -1072,43 +1234,22 @@ namespace BreakOut08.Editor
         /// they never single out the real stairs), then in the two largest rooms. Each goes on the solid wall nearest its
         /// spot, never in a clock cell.
         /// </summary>
-        private static void BuildBeacons(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, SceneLinks links, StringBuilder signature)
+        private static void BuildBeacons(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, HashSet<(Vector2Int, Vector2Int)> usedSlots, SceneLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
             Transform group = BlockoutGeometry.Group(floor, "Beacons");
-            var usedSlots = new HashSet<(Vector2Int, Vector2Int)>();
             var roomsWithBeacon = new HashSet<int>();
             int placed = 0;
 
             bool TryPlace(List<Vector2Int> room, Vector3 near)
             {
-                (Vector2Int cell, Vector2Int direction)? best = null;
-                float bestDistance = float.MaxValue;
-                foreach (Vector2Int roomCell in room)
-                {
-                    if (grid.Cells[roomCell.x, roomCell.y] == FloorLayoutParser.Clock)
-                        continue;
-                    foreach (Vector2Int direction in WallDirections)
-                    {
-                        if (EdgeBetween(grid, roomCell, roomCell + direction) != FloorLayoutParser.Wall || usedSlots.Contains((roomCell, direction)))
-                            continue;
-                        Vector3 offset = CellCentre(roomCell.x, roomCell.y, cell) + new Vector3(direction.x, 0f, direction.y) * cell * 0.5f - near;
-                        float distance = offset.sqrMagnitude;
-                        if (distance < bestDistance - 0.001f)
-                        {
-                            bestDistance = distance;
-                            best = (roomCell, direction);
-                        }
-                    }
-                }
-                if (!best.HasValue)
+                (Vector2Int cell, Vector2Int direction)? slot = NearestFreeSlot(grid, room, near, usedSlots, cell);
+                if (!slot.HasValue)
                     return false;
-
-                usedSlots.Add(best.Value);
-                WallMount(best.Value.cell, best.Value.direction, config.WallThickness, cell, out Vector3 position, out float rotation);
-                Place(group, ArchitectureKitBuilder.EmergencyBeacon, position, rotation, signature);
-                roomsWithBeacon.Add(rooms.Ids[best.Value.cell.x, best.Value.cell.y]);
+                usedSlots.Add(slot.Value);
+                MountPiece(group, ArchitectureKitBuilder.EmergencyBeacon, slot.Value.cell, slot.Value.direction, config, signature);
+                roomsWithBeacon.Add(rooms.Ids[slot.Value.cell.x, slot.Value.cell.y]);
                 links.Beacons++;
                 placed++;
                 return true;
@@ -1125,38 +1266,164 @@ namespace BreakOut08.Editor
                     TryPlace(room, CellCentre(outside.x, outside.y, cell));
             }
 
-            List<int> largest = Enumerable.Range(0, rooms.Rooms.Count).OrderByDescending(id => rooms.Rooms[id].Count).ThenBy(id => id).ToList();
             int extra = 0;
-            foreach (int id in largest)
+            foreach (int id in LargestRooms(rooms))
             {
                 if (placed >= config.BeaconsPerFloor || extra >= 2)
                     return;
-                if (roomsWithBeacon.Contains(id))
-                    continue;
-                Vector3 middle = Vector3.zero;
-                foreach (Vector2Int roomCell in rooms.Rooms[id])
-                    middle += CellCentre(roomCell.x, roomCell.y, cell);
-                if (TryPlace(rooms.Rooms[id], middle / rooms.Rooms[id].Count))
+                if (!roomsWithBeacon.Contains(id) && TryPlace(rooms.Rooms[id], RoomMiddle(rooms.Rooms[id], cell)))
                     extra++;
+            }
+        }
+
+        private static List<int> LargestRooms(RoomMap rooms)
+        {
+            return Enumerable.Range(0, rooms.Rooms.Count).OrderByDescending(id => rooms.Rooms[id].Count).ThenBy(id => id).ToList();
+        }
+
+        /// <summary>
+        /// Indoor security fittings: an EXIT sign above and an alarm button beside every stair gate (real and dead-end
+        /// alike); fire alarm panels and intercoms (alternating) beside the doors into the two largest rooms (corridors and
+        /// halls); red warning strobes spread along corridor walls; industrial sirens in the largest rooms.
+        /// </summary>
+        private static void BuildEquipment(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, List<DoorSlot> doors, HashSet<(Vector2Int, Vector2Int)> usedSlots, SceneLinks links, StringBuilder signature)
+        {
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+            Transform group = BlockoutGeometry.Group(floor, "Equipment");
+
+            void Add(string piece, Vector3 position, float rotation)
+            {
+                Place(group, piece, position, rotation, signature);
+                links.Equipment++;
+            }
+
+            foreach (StairBlock block in plan.StairsUp)
+            {
+                if (!FindEntry(grid, block, out Vector2Int gateHalf, out Vector2Int outside))
+                    continue;
+                Vector2Int outward = outside - gateHalf;
+                Vector3 edgeMiddle = (CellCentre(gateHalf.x, gateHalf.y, cell) + CellCentre(outside.x, outside.y, cell)) * 0.5f;
+                Add(ArchitectureKitBuilder.ExitSign, edgeMiddle + new Vector3(outward.x, 0f, outward.y) * 0.06f, YawFor(outward));
+
+                Vector2Int other = OtherHalf(block, gateHalf, outward);
+                Vector2Int otherOutside = other + outward;
+                if (EdgeBetween(grid, other, otherOutside) == FloorLayoutParser.Wall && IsRoomCell(grid, otherOutside.x, otherOutside.y))
+                {
+                    WallMount(otherOutside, -outward, config.WallThickness, cell, out Vector3 position, out float rotation);
+                    Vector2Int towardsGate = gateHalf - other;
+                    Add(ArchitectureKitBuilder.AlarmButton, position + new Vector3(towardsGate.x, 0f, towardsGate.y) * 0.95f, rotation);
+                }
+            }
+
+            var mainRooms = new HashSet<int>(LargestRooms(rooms).Take(2));
+            int doorIndex = 0;
+            foreach (DoorSlot door in doors)
+            {
+                if (!grid.IsInside(door.Front.x, door.Front.y) || !mainRooms.Contains(rooms.Ids[door.Front.x, door.Front.y]))
+                    continue;
+                Vector3 position = door.Position + Quaternion.Euler(0f, door.Rotation, 0f) * new Vector3(1.05f, 0f, config.WallThickness * 0.5f + 0.002f);
+                Add(doorIndex % 2 == 0 ? ArchitectureKitBuilder.FireAlarmPanel : ArchitectureKitBuilder.Intercom, position, door.Rotation);
+                doorIndex++;
+            }
+
+            var corridorSlots = new List<(Vector2Int cell, Vector2Int direction)>();
+            foreach (KeyValuePair<Vector2Int, Vector2Int[]> corridor in CorridorCells(grid, rooms))
+            {
+                foreach (Vector2Int side in corridor.Value)
+                {
+                    if (IsFreeWall(grid, usedSlots, corridor.Key, side))
+                        corridorSlots.Add((corridor.Key, side));
+                }
+            }
+            List<Vector3> slotPoints = corridorSlots.Select(slot => SlotMiddle(slot.cell, slot.direction, cell)).ToList();
+            var strobes = new List<Vector3>();
+            for (int i = 0; i < config.StrobesPerFloor && slotPoints.Count > 0; i++)
+            {
+                int pick = strobes.Count == 0 ? 0 : FurthestFrom(slotPoints, strobes, 9f);
+                if (pick < 0)
+                    break;
+                strobes.Add(slotPoints[pick]);
+                usedSlots.Add(corridorSlots[pick]);
+                MountPiece(group, ArchitectureKitBuilder.WarningStrobe, corridorSlots[pick].cell, corridorSlots[pick].direction, config, signature);
+                links.Equipment++;
+            }
+
+            foreach (int id in LargestRooms(rooms).Take(config.SirensPerFloor))
+            {
+                (Vector2Int cell, Vector2Int direction)? slot = NearestFreeSlot(grid, rooms.Rooms[id], RoomMiddle(rooms.Rooms[id], cell), usedSlots, cell);
+                if (!slot.HasValue)
+                    continue;
+                usedSlots.Add(slot.Value);
+                MountPiece(group, ArchitectureKitBuilder.Siren, slot.Value.cell, slot.Value.direction, config, signature);
+                links.Equipment++;
+            }
+        }
+
+        /// <summary>Raised vehicle barriers at the yard's gateways; sweeping searchlights on the outer corners of the roof.</summary>
+        private static void BuildOutdoorSecurity(Transform floor, FloorPlan plan, BuildingConfig config, SceneLinks links, StringBuilder signature)
+        {
+            if (!plan.Outdoor)
+                return;
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+            Transform group = BlockoutGeometry.Group(floor, "Equipment");
+            for (int z = 0; z < grid.Depth; z++)
+            {
+                for (int x = 0; x < grid.Width; x++)
+                {
+                    var here = new Vector2Int(x, z);
+                    if (!grid.IsInside(x, z))
+                        continue;
+                    if (plan.IsAnnex)
+                    {
+                        foreach (Vector2Int next in new[] { here + Vector2Int.right, here + Vector2Int.up })
+                        {
+                            if (!grid.IsInside(next.x, next.y) || EdgeBetween(grid, here, next) != FloorLayoutParser.Door)
+                                continue;
+                            Vector3 position = (CellCentre(x, z, cell) + CellCentre(next.x, next.y, cell)) * 0.5f;
+                            Place(group, ArchitectureKitBuilder.VehicleBarrier, position, YawFor(next - here), signature);
+                            links.Equipment++;
+                        }
+                        continue;
+                    }
+                    foreach (Vector2Int corner in CornerSigns)
+                    {
+                        if (EdgeBetween(grid, here, here + new Vector2Int(corner.x, 0)) != FloorLayoutParser.Parapet
+                            || EdgeBetween(grid, here, here + new Vector2Int(0, corner.y)) != FloorLayoutParser.Parapet)
+                            continue;
+                        const float inset = 0.8f;
+                        Vector3 position = CellCentre(x, z, cell) + new Vector3(corner.x * (cell * 0.5f - inset), 0f, corner.y * (cell * 0.5f - inset));
+                        Place(group, ArchitectureKitBuilder.Searchlight, position, Mathf.Repeat(Mathf.Atan2(corner.x, corner.y) * Mathf.Rad2Deg, 360f), signature);
+                        links.Equipment++;
+                    }
+                }
             }
         }
 
         /// <summary>
         /// Hazard stripes in front of every stair gate (on the room side), outside the spawn exit and on both sides of
-        /// outdoor gateways; yellow walking lines along the walls of corridors (rooms 2-3 cells across and at least
-        /// 4 cells and twice their width long).
+        /// outdoor gateways; yellow walking lines along the walls of corridors. All markings of a floor are merged into
+        /// one mesh per material (FloorMeshes.asset), which keeps the scene small.
         /// </summary>
         private static void BuildMarkings(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, SceneLinks links, StringBuilder signature)
         {
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
             Transform group = BlockoutGeometry.Group(floor, "Markings");
+            var batch = new MeshMerger.Batch();
+
+            void Mark(string piece, Vector3 position, float rotation)
+            {
+                batch.AddObject(ArchitectureKitBuilder.LoadPiece(piece), Matrix4x4.TRS(position, Quaternion.Euler(0f, rotation, 0f), Vector3.one));
+                AppendSignature(signature, group, piece, position, rotation);
+                links.Markings++;
+            }
 
             void Stripe(Vector2Int from, Vector2Int towards)
             {
                 Vector3 position = (CellCentre(from.x, from.y, cell) + CellCentre(towards.x, towards.y, cell)) * 0.5f;
-                Place(group, ArchitectureKitBuilder.FloorHazard, position, YawFor(towards - from), signature);
-                links.Markings++;
+                Mark(ArchitectureKitBuilder.FloorHazard, position, YawFor(towards - from));
             }
 
             foreach (StairBlock block in plan.StairsUp)
@@ -1187,9 +1454,35 @@ namespace BreakOut08.Editor
                         }
                     }
                 }
-                return;
+            }
+            else
+            {
+                foreach (KeyValuePair<Vector2Int, Vector2Int[]> corridor in CorridorCells(grid, rooms))
+                {
+                    Vector2Int roomCell = corridor.Key;
+                    foreach (Vector2Int side in corridor.Value)
+                    {
+                        char edge = EdgeBetween(grid, roomCell, roomCell + side);
+                        if (edge != FloorLayoutParser.Wall && edge != FloorLayoutParser.BarsClosed && edge != FloorLayoutParser.BarsOpen && edge != FloorLayoutParser.Window)
+                            continue;
+                        // Lines along Z sit a fraction higher than lines along X so they do not flicker where they cross.
+                        float lift = side.x != 0 ? 0.0005f : 0f;
+                        Mark(ArchitectureKitBuilder.FloorLine, SlotMiddle(roomCell, side, cell) + Vector3.up * lift, YawFor(-side));
+                    }
+                }
             }
 
+            if (!batch.IsEmpty)
+                batch.Build(group, MeshMerger.FloorAssetPath, $"Markings_{plan.Layout.FloorId}");
+        }
+
+        /// <summary>
+        /// Corridor cells (rooms 2-3 cells across and at least 4 cells and twice their width long) and their two long
+        /// sides, in a fixed order.
+        /// </summary>
+        private static List<KeyValuePair<Vector2Int, Vector2Int[]>> CorridorCells(FloorGrid grid, RoomMap rooms)
+        {
+            var result = new List<KeyValuePair<Vector2Int, Vector2Int[]>>();
             foreach (List<Vector2Int> room in rooms.Rooms)
             {
                 var cells = new HashSet<Vector2Int>(room);
@@ -1198,26 +1491,12 @@ namespace BreakOut08.Editor
                     int alongX = Run(grid, cells, roomCell, Vector2Int.right);
                     int alongZ = Run(grid, cells, roomCell, Vector2Int.up);
                     if (IsCorridor(alongZ, alongX))
-                        LinesAlong(roomCell, Vector2Int.down, Vector2Int.up);
+                        result.Add(new KeyValuePair<Vector2Int, Vector2Int[]>(roomCell, new[] { Vector2Int.down, Vector2Int.up }));
                     else if (IsCorridor(alongX, alongZ))
-                        LinesAlong(roomCell, Vector2Int.left, Vector2Int.right);
+                        result.Add(new KeyValuePair<Vector2Int, Vector2Int[]>(roomCell, new[] { Vector2Int.left, Vector2Int.right }));
                 }
             }
-
-            void LinesAlong(Vector2Int roomCell, Vector2Int sideA, Vector2Int sideB)
-            {
-                foreach (Vector2Int side in new[] { sideA, sideB })
-                {
-                    char edge = EdgeBetween(grid, roomCell, roomCell + side);
-                    if (edge != FloorLayoutParser.Wall && edge != FloorLayoutParser.BarsClosed && edge != FloorLayoutParser.BarsOpen && edge != FloorLayoutParser.Window)
-                        continue;
-                    // Lines along Z sit a fraction higher than lines along X so they do not flicker where they cross.
-                    float lift = side.x != 0 ? 0.0005f : 0f;
-                    Vector3 position = CellCentre(roomCell.x, roomCell.y, cell) + new Vector3(side.x, 0f, side.y) * cell * 0.5f + Vector3.up * lift;
-                    Place(group, ArchitectureKitBuilder.FloorLine, position, YawFor(-side), signature);
-                    links.Markings++;
-                }
-            }
+            return result;
         }
 
         private static bool IsCorridor(int across, int along)
@@ -1295,13 +1574,26 @@ namespace BreakOut08.Editor
             var sign = new GameObject("Sign");
             sign.transform.SetParent(parent, false);
             sign.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, rotationY, 0f));
+            AddLabel(sign.transform, font, text, new Vector3(0f, (bottom + top) * 0.5f, 0f), new Vector2(2.6f, Mathf.Max(0.3f, top - bottom)), StencilYellow);
+            AppendSignature(signature, parent, "Sign", position, rotationY);
+        }
 
-            // TextMeshPro text reads from its local -Z side; turn it round so it faces the room (+Z).
+        private static readonly Color StencilBlack = new Color(0.05f, 0.05f, 0.05f, 0.92f);
+        private static readonly Color StencilWhite = new Color(0.92f, 0.92f, 0.9f, 1f);
+        private static readonly Color StencilYellow = new Color(0.95f, 0.74f, 0.08f, 1f);
+        private static readonly Color StencilRed = new Color(0.86f, 0.07f, 0.05f, 1f);
+
+        /// <summary>
+        /// Stencilled text facing the parent's +Z (TextMeshPro reads from its local -Z side, so it is turned round),
+        /// auto-sized to fit <paramref name="size"/> (m).
+        /// </summary>
+        private static TextMeshPro AddLabel(Transform parent, TMP_FontAsset font, string text, Vector3 centre, Vector2 size, Color colour)
+        {
             var textObject = new GameObject("Text", typeof(RectTransform));
-            textObject.transform.SetParent(sign.transform, false);
-            textObject.transform.SetLocalPositionAndRotation(new Vector3(0f, (bottom + top) * 0.5f, 0f), Quaternion.Euler(0f, 180f, 0f));
+            textObject.transform.SetParent(parent, false);
+            textObject.transform.SetLocalPositionAndRotation(centre, Quaternion.Euler(0f, 180f, 0f));
             var label = textObject.AddComponent<TextMeshPro>();
-            label.rectTransform.sizeDelta = new Vector2(2.6f, Mathf.Max(0.3f, top - bottom));
+            label.rectTransform.sizeDelta = size;
             label.font = font;
             label.text = text;
             label.fontStyle = FontStyles.Bold | FontStyles.UpperCase;
@@ -1309,11 +1601,177 @@ namespace BreakOut08.Editor
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.enableAutoSizing = true;
-            label.fontSizeMin = 0.3f;
+            label.fontSizeMin = 0.2f;
             label.fontSizeMax = 8f;
-            label.color = new Color(0.05f, 0.05f, 0.05f, 0.92f);
+            label.color = colour;
             label.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            AppendSignature(signature, parent, "Sign", position, rotationY);
+            return label;
+        }
+
+        /// <summary>
+        /// Deterrent texts and markings: stencilled warning signs on corridor and hall walls (some on yellow or red
+        /// plates), floor stencils in front of every stair gate and in corridors, number plates above prison cells, and
+        /// lethal-force warnings on the yard walls and roof stair houses.
+        /// </summary>
+        private static void BuildWarnings(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, HashSet<Vector2Int> covered, HashSet<(Vector2Int, Vector2Int)> usedSlots, SceneLinks links, StringBuilder signature)
+        {
+            TMP_FontAsset font = TMP_Settings.defaultFontAsset;
+            if (font == null)
+                return;
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+            float wallThickness = plan.Outdoor ? config.YardWallThickness : config.WallThickness;
+            Transform group = BlockoutGeometry.Group(floor, "Warnings");
+            Material yellowPlate = LoadKitMaterial(ArchitectureKitBuilder.LinePaintMaterial);
+            Material redPlate = LoadKitMaterial(ArchitectureKitBuilder.RedPaintMaterial);
+            Material darkPlate = LoadKitMaterial(ArchitectureKitBuilder.MetalMaterial);
+
+            Transform Holder(string holderName, Vector3 position, Quaternion rotation)
+            {
+                var holder = new GameObject(holderName).transform;
+                holder.SetParent(group, false);
+                holder.SetLocalPositionAndRotation(position, rotation);
+                AppendSignature(signature, group, holderName, position, rotation.eulerAngles.y);
+                links.Signs++;
+                return holder;
+            }
+
+            int plainSigns = 0;
+            void WallSign(Vector2Int roomCell, Vector2Int direction, string text, float centreY, Vector2 size)
+            {
+                WallMount(roomCell, direction, wallThickness, cell, out Vector3 position, out float rotation);
+                Transform holder = Holder("Warning", position, Quaternion.Euler(0f, rotation, 0f));
+                string upper = text.ToUpperInvariant();
+                Material plate = upper.StartsWith("WARNING") || upper.StartsWith("STOP") ? yellowPlate
+                    : upper.StartsWith("RESTRICTED") || upper.StartsWith("AUTHORIZED") ? redPlate : null;
+                // Plain stencils alternate red and yellow, which stand out on the pale walls.
+                Color colour = plainSigns++ % 2 == 0 ? StencilRed : StencilYellow;
+                if (plate != null)
+                {
+                    BlockoutGeometry.Box(holder, "Plate", new Vector3(-size.x * 0.5f - 0.06f, centreY - size.y * 0.5f - 0.05f, 0f),
+                        new Vector3(size.x * 0.5f + 0.06f, centreY + size.y * 0.5f + 0.05f, 0.015f), plate, false);
+                    colour = plate == redPlate ? StencilWhite : StencilBlack;
+                }
+                AddLabel(holder, font, text.Replace('|', '\n'), new Vector3(0f, centreY, 0.02f), size, colour);
+            }
+
+            void FloorText(Vector3 position, Vector2Int readTowards, string text, Vector2 size)
+            {
+                // Lying flat, readable by someone walking towards readTowards.
+                Quaternion rotation = Quaternion.LookRotation(Vector3.down, new Vector3(readTowards.x, 0f, readTowards.y));
+                Transform holder = Holder("FloorText", position + Vector3.up * 0.007f, rotation);
+                AddLabel(holder, font, text.Replace('|', '\n'), Vector3.zero, size, StencilYellow).transform.localRotation = Quaternion.identity;
+            }
+
+            if (plan.Outdoor)
+            {
+                // Lethal-force warnings, spread over the outdoor walls.
+                var slots = new List<(Vector2Int cell, Vector2Int direction)>();
+                foreach (List<Vector2Int> room in rooms.Rooms)
+                    foreach (Vector2Int roomCell in room)
+                        foreach (Vector2Int direction in WallDirections)
+                            if ((covered == null || !covered.Contains(roomCell)) && IsFreeWall(grid, usedSlots, roomCell, direction))
+                                slots.Add((roomCell, direction));
+                List<Vector3> points = slots.Select(slot => SlotMiddle(slot.cell, slot.direction, cell)).ToList();
+                var taken = new List<Vector3>();
+                for (int i = 0; i < config.OutdoorWarningSigns && points.Count > 0; i++)
+                {
+                    int pick = taken.Count == 0 ? 0 : FurthestFrom(points, taken, 15f);
+                    if (pick < 0)
+                        break;
+                    taken.Add(points[pick]);
+                    usedSlots.Add(slots[pick]);
+                    WallSign(slots[pick].cell, slots[pick].direction, config.OutdoorWarningText, 2.4f, new Vector2(2.2f, 0.55f));
+                }
+                return;
+            }
+
+            // Wall warnings in corridors and the two largest rooms, spread out, texts in turn (offset per floor).
+            var mainRooms = new HashSet<int>(LargestRooms(rooms).Take(2));
+            var candidates = new List<(Vector2Int cell, Vector2Int direction)>();
+            var seen = new HashSet<(Vector2Int, Vector2Int)>();
+            foreach (KeyValuePair<Vector2Int, Vector2Int[]> corridor in CorridorCells(grid, rooms))
+                foreach (Vector2Int side in corridor.Value)
+                    if (IsFreeWall(grid, usedSlots, corridor.Key, side) && seen.Add((corridor.Key, side)))
+                        candidates.Add((corridor.Key, side));
+            foreach (int id in mainRooms)
+                foreach (Vector2Int roomCell in rooms.Rooms[id])
+                    foreach (Vector2Int direction in WallDirections)
+                        if (IsFreeWall(grid, usedSlots, roomCell, direction) && seen.Add((roomCell, direction)))
+                            candidates.Add((roomCell, direction));
+            List<Vector3> candidatePoints = candidates.Select(slot => SlotMiddle(slot.cell, slot.direction, cell)).ToList();
+            var placed = new List<Vector3>();
+            int texts = config.WarningTexts.Count;
+            for (int i = 0; i < config.WarningSignsPerFloor && texts > 0 && candidatePoints.Count > 0; i++)
+            {
+                int pick = placed.Count == 0 ? 0 : FurthestFrom(candidatePoints, placed, 9f);
+                if (pick < 0)
+                    break;
+                placed.Add(candidatePoints[pick]);
+                usedSlots.Add(candidates[pick]);
+                string text = config.WarningTexts[(plan.LevelIndex * 5 + i) % texts];
+                WallSign(candidates[pick].cell, candidates[pick].direction, text, 1.95f, new Vector2(2.3f, 0.55f));
+            }
+
+            // Floor stencils: in front of every stair gate (beyond the hazard stripes) and in two corridor cells.
+            foreach (StairBlock block in plan.StairsUp)
+            {
+                if (!FindEntry(grid, block, out Vector2Int gateHalf, out Vector2Int outside))
+                    continue;
+                Vector2Int outward = outside - gateHalf;
+                Vector3 edgeMiddle = (CellCentre(gateHalf.x, gateHalf.y, cell) + CellCentre(outside.x, outside.y, cell)) * 0.5f;
+                FloorText(edgeMiddle + new Vector3(outward.x, 0f, outward.y) * 1.3f, -outward, config.GateFloorText, new Vector2(2.4f, 0.6f));
+            }
+            List<KeyValuePair<Vector2Int, Vector2Int[]>> corridors = CorridorCells(grid, rooms);
+            List<Vector3> corridorPoints = corridors.Select(c => CellCentre(c.Key.x, c.Key.y, cell)).ToList();
+            var stencils = new List<Vector3>();
+            for (int i = 0; i < 2 && corridorPoints.Count > 0; i++)
+            {
+                int pick = stencils.Count == 0 ? 0 : FurthestFrom(corridorPoints, stencils, 12f);
+                if (pick < 0)
+                    break;
+                stencils.Add(corridorPoints[pick]);
+                // Read along the corridor (its long sides are corridor.Value).
+                Vector2Int[] sides = corridors[pick].Value;
+                Vector2Int along = sides[0].x == 0 ? Vector2Int.right : Vector2Int.up;
+                FloorText(corridorPoints[pick], along, config.CorridorFloorText, new Vector2(2.4f, 0.6f));
+            }
+
+            // Cell numbers: a plate above the bars of every small barred room (a prison cell), on the corridor side.
+            int number = 0;
+            foreach (List<Vector2Int> room in rooms.Rooms)
+            {
+                if (room.Count > 2)
+                    continue;
+                foreach (Vector2Int roomCell in room)
+                {
+                    Vector2Int? front = null;
+                    foreach (Vector2Int direction in WallDirections)
+                    {
+                        char edge = EdgeBetween(grid, roomCell, roomCell + direction);
+                        if ((edge == FloorLayoutParser.BarsClosed || edge == FloorLayoutParser.BarsOpen) && IsRoomCell(grid, roomCell.x + direction.x, roomCell.y + direction.y))
+                        {
+                            front = direction;
+                            break;
+                        }
+                    }
+                    if (!front.HasValue)
+                        continue;
+                    number++;
+                    Vector2Int outward = front.Value;
+                    Vector3 position = SlotMiddle(roomCell, outward, cell) + new Vector3(outward.x, 0f, outward.y) * 0.06f;
+                    Transform holder = Holder("CellNumber", position, Quaternion.Euler(0f, YawFor(outward), 0f));
+                    float y = config.DoorHeight + 0.35f;
+                    BlockoutGeometry.Box(holder, "Plate", new Vector3(-0.3f, y - 0.11f, -0.01f), new Vector3(0.3f, y + 0.11f, 0.01f), darkPlate, false);
+                    AddLabel(holder, font, $"{plan.Layout.FloorId}-{number:00}", new Vector3(0f, y, 0.015f), new Vector2(0.52f, 0.17f), StencilWhite);
+                    break;
+                }
+            }
+        }
+
+        private static Material LoadKitMaterial(string materialName)
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>($"{ArchitectureKitBuilder.MaterialFolder}/{materialName}.mat");
         }
 
         /// <summary>The doorway of a 2 x 2 block: the block cell and the cell outside it on either side of that edge.</summary>

@@ -54,6 +54,16 @@ namespace BreakOut08.Editor
         public const string EmergencyBeacon = "Emergency_Beacon";
         public const string FloorHazard = "Floor_Hazard";
         public const string FloorLine = "Floor_Line";
+        public const string SecurityDome = "Security_Dome";
+        public const string MotionDetector = "Motion_Detector";
+        public const string WarningStrobe = "Warning_Strobe";
+        public const string Siren = "Siren";
+        public const string AlarmButton = "Alarm_Button";
+        public const string FireAlarmPanel = "Fire_Alarm_Panel";
+        public const string Intercom = "Intercom";
+        public const string ExitSign = "Exit_Sign";
+        public const string Searchlight = "Searchlight";
+        public const string VehicleBarrier = "Vehicle_Barrier";
 
         // Material names (Materials/Architecture). Phase 11 > Apply Prison Look gives them textures and colours.
         internal const string FloorMaterial = "Concrete_Floor";
@@ -70,6 +80,9 @@ namespace BreakOut08.Editor
         internal const string LedMaterial = "LED_Red";
         internal const string BeaconMaterial = "Beacon_Red";
         internal const string BeaconGlassMaterial = "Beacon_Glass";
+        internal const string RedPaintMaterial = "Paint_Red";
+        internal const string ExitGreenMaterial = "Exit_Green";
+        internal const string ExitWhiteMaterial = "Exit_White";
 
         /// <summary>Height of the floor markings; lines along Z sit slightly higher than lines along X so crossings do not flicker.</summary>
         internal const float MarkingHeight = 0.004f;
@@ -103,6 +116,9 @@ namespace BreakOut08.Editor
             public Material Led;
             public Material Beacon;
             public Material BeaconGlass;
+            public Material RedPaint;
+            public Material ExitGreen;
+            public Material ExitWhite;
         }
 
         [MenuItem("BreakOut08/Phase 2/Build Architecture Kit")]
@@ -150,6 +166,16 @@ namespace BreakOut08.Editor
             SavePiece(EmergencyBeacon, root => BuildEmergencyBeacon(root, config, materials));
             SavePiece(FloorHazard, root => BuildFloorHazard(root, config, materials));
             SavePiece(FloorLine, root => BuildFloorLine(root, config, materials));
+            SavePiece(SecurityDome, root => BuildSecurityDome(root, config, materials));
+            SavePiece(MotionDetector, root => BuildMotionDetector(root, config, materials));
+            SavePiece(WarningStrobe, root => BuildWarningStrobe(root, config, materials));
+            SavePiece(Siren, root => BuildSiren(root, config, materials));
+            SavePiece(AlarmButton, root => BuildAlarmButton(root, materials));
+            SavePiece(FireAlarmPanel, root => BuildFireAlarmPanel(root, materials));
+            SavePiece(Intercom, root => BuildIntercom(root, materials));
+            SavePiece(ExitSign, root => BuildExitSign(root, config, materials));
+            SavePiece(Searchlight, root => BuildSearchlight(root, config, materials));
+            SavePiece(VehicleBarrier, root => BuildVehicleBarrier(root, config, materials));
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[ArchitectureKit] Built {AllPieces.Length} kit prefabs in {PrefabFolder}");
@@ -163,6 +189,7 @@ namespace BreakOut08.Editor
             WallYard, WallYardDoor, WallYardCorner, WallRailing, Watchtower, Floodlight, CoverBlock,
             WallParapet, WallParapetCorner, Helipad,
             SecurityCameraPiece, EmergencyBeacon, FloorHazard, FloorLine,
+            SecurityDome, MotionDetector, WarningStrobe, Siren, AlarmButton, FireAlarmPanel, Intercom, ExitSign, Searchlight, VehicleBarrier,
         };
 
         /// <summary>True when every kit prefab exists (false after a new piece is added until the kit is rebuilt).</summary>
@@ -218,6 +245,9 @@ namespace BreakOut08.Editor
                 Led = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, LedMaterial, new Color(0.4f, 0f, 0f), new Color(6f, 0.03f, 0.015f)),
                 Beacon = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, BeaconMaterial, new Color(0.6f, 0.02f, 0.01f), new Color(10f, 0.1f, 0.05f)),
                 BeaconGlass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, BeaconGlassMaterial, new Color(0.85f, 0.05f, 0.03f, 0.45f), 0.85f),
+                RedPaint = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, RedPaintMaterial, new Color(0.6f, 0.05f, 0.04f), 0f, 0.45f),
+                ExitGreen = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, ExitGreenMaterial, new Color(0.05f, 0.5f, 0.15f), new Color(0.1f, 1.6f, 0.35f)),
+                ExitWhite = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, ExitWhiteMaterial, new Color(0.9f, 0.95f, 0.9f), new Color(1.8f, 2f, 1.8f)),
             };
         }
 
@@ -227,7 +257,9 @@ namespace BreakOut08.Editor
             try
             {
                 build(root.transform);
+                MeshMerger.MergePiece(root.transform, pieceName);
                 BoxMeshLibrary.SaveIfDirty();
+                MeshMerger.SaveIfDirty(MeshMerger.KitAssetPath);
                 PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabFolder}/{pieceName}.prefab");
             }
             finally
@@ -344,13 +376,27 @@ namespace BreakOut08.Editor
             GameObject glass = BlockoutGeometry.Box(root, "Glass", new Vector3(-halfWindow, sill, 0.02f), new Vector3(halfWindow, top, 0.04f), materials.Glass);
             glass.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 
-            Transform bars = BlockoutGeometry.Group(root, "Bars");
+            // Steel security grille on the interior side: a frame round the opening and a grid of bars (visual only;
+            // the glass blocks the player). Merged into one mesh with the rest of the piece.
+            Transform grille = BlockoutGeometry.Group(root, "Grille");
             float halfBar = config.BarThickness * 0.5f;
-            const float barsZ = -0.03f;
-            for (int i = 1; i <= config.WindowBarCount; i++)
+            const float grilleZ = -0.04f;
+            const float frameWidth = 0.05f;
+            BlockoutGeometry.Box(grille, "Frame_Bottom", new Vector3(-halfWindow, sill, grilleZ - 0.02f), new Vector3(halfWindow, sill + frameWidth, grilleZ + 0.02f), materials.Metal, false);
+            BlockoutGeometry.Box(grille, "Frame_Top", new Vector3(-halfWindow, top - frameWidth, grilleZ - 0.02f), new Vector3(halfWindow, top, grilleZ + 0.02f), materials.Metal, false);
+            BlockoutGeometry.Box(grille, "Frame_Left", new Vector3(-halfWindow, sill, grilleZ - 0.02f), new Vector3(-halfWindow + frameWidth, top, grilleZ + 0.02f), materials.Metal, false);
+            BlockoutGeometry.Box(grille, "Frame_Right", new Vector3(halfWindow - frameWidth, sill, grilleZ - 0.02f), new Vector3(halfWindow, top, grilleZ + 0.02f), materials.Metal, false);
+            int columns = Mathf.Max(2, Mathf.RoundToInt(config.WindowWidth / config.WindowGrilleSpacing));
+            for (int i = 1; i < columns; i++)
             {
-                float x = -halfWindow + config.WindowWidth * i / (config.WindowBarCount + 1);
-                BlockoutGeometry.Box(bars, $"Bar_{i}", new Vector3(x - halfBar, sill, barsZ - halfBar), new Vector3(x + halfBar, top, barsZ + halfBar), materials.Metal, false);
+                float x = -halfWindow + config.WindowWidth * i / columns;
+                BlockoutGeometry.Box(grille, $"Bar_{i}", new Vector3(x - halfBar, sill, grilleZ - halfBar), new Vector3(x + halfBar, top, grilleZ + halfBar), materials.Metal, false);
+            }
+            int rows = Mathf.Max(2, Mathf.RoundToInt(config.WindowHeight / config.WindowGrilleSpacing));
+            for (int i = 1; i < rows; i++)
+            {
+                float y = sill + config.WindowHeight * i / rows;
+                BlockoutGeometry.Box(grille, $"Rail_{i}", new Vector3(-halfWindow, y - 0.015f, grilleZ - 0.006f), new Vector3(halfWindow, y + 0.015f, grilleZ + 0.006f), materials.Metal, false);
             }
         }
 
@@ -396,6 +442,9 @@ namespace BreakOut08.Editor
                 float x = innerStart + innerWidth * i / (leafBars + 1);
                 BlockoutGeometry.Box(gate, $"Bar_{i:00}", new Vector3(x - halfBar, leafBottom, -halfBar), new Vector3(x + halfBar, leafTop, halfBar), materials.Metal);
             }
+            // The leaf will swing once gates lock (keys phase), so it stays out of the merged static mesh.
+            foreach (Transform part in gate.GetComponentsInChildren<Transform>(true))
+                part.gameObject.isStatic = false;
         }
 
         /// <summary>A full-width wall of vertical bars with a door opening between two stiles.</summary>
@@ -580,6 +629,233 @@ namespace BreakOut08.Editor
             BlockoutGeometry.Box(root, "Line", new Vector3(-half, 0f, 0.3f), new Vector3(half, MarkingHeight, 0.4f), materials.LinePaint, false);
         }
 
+        // ---------------------------------------------------------------- Security equipment (Phase 11b)
+        // Wall-mounted pieces: pivot on the wall face at floor level, facing local +Z (into the room), like the clocks.
+
+        /// <summary>Ceiling-hung PTZ dome camera that slowly turns. Pivot at the cell centre, floor level.</summary>
+        private static void BuildSecurityDome(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float ceiling = config.WallHeight;
+            BlockoutGeometry.Box(root, "Pipe", new Vector3(-0.025f, ceiling - 0.3f, -0.025f), new Vector3(0.025f, ceiling, 0.025f), materials.Metal, false);
+            BlockoutGeometry.Box(root, "Mount", new Vector3(-0.08f, ceiling - 0.34f, -0.08f), new Vector3(0.08f, ceiling - 0.3f, 0.08f), materials.CameraBody, false);
+
+            Transform head = BlockoutGeometry.Group(root, "Head");
+            head.localPosition = new Vector3(0f, ceiling - 0.34f, 0f);
+            BlockoutGeometry.Box(head, "Housing", new Vector3(-0.13f, -0.08f, -0.13f), new Vector3(0.13f, 0f, 0.13f), materials.CameraBody, false);
+            BlockoutGeometry.Box(head, "Dome", new Vector3(-0.1f, -0.17f, -0.1f), new Vector3(0.1f, -0.08f, 0.1f), materials.CameraLens, false);
+            BlockoutGeometry.Box(head, "Dome_Tip", new Vector3(-0.06f, -0.21f, -0.06f), new Vector3(0.06f, -0.17f, 0.06f), materials.CameraLens, false);
+            GameObject led = BlockoutGeometry.Box(head, "LED", new Vector3(-0.015f, -0.06f, 0.13f), new Vector3(0.015f, -0.03f, 0.14f), materials.Led, false);
+            MakeMoving(head);
+            AddSecurityCamera(root, head, led.GetComponent<MeshRenderer>(), 90f, 18f);
+        }
+
+        /// <summary>Small motion detector for a room corner (pivot and direction like Security_Camera) with a blinking LED.</summary>
+        private static void BuildMotionDetector(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float y = config.WallHeight - 0.25f;
+            BlockoutGeometry.Box(root, "Body", new Vector3(-0.06f, y - 0.09f, -0.05f), new Vector3(0.06f, y + 0.03f, 0.05f), materials.CameraBody, false);
+            BlockoutGeometry.Box(root, "Lens", new Vector3(-0.04f, y - 0.07f, 0.05f), new Vector3(0.04f, y, 0.065f), materials.CameraLens, false);
+            GameObject led = BlockoutGeometry.Box(root, "LED", new Vector3(0.02f, y + 0.005f, 0.05f), new Vector3(0.035f, y + 0.02f, 0.06f), materials.Led, false);
+            led.isStatic = false;
+            AddBlinker(root, led.GetComponent<MeshRenderer>(), 2.5f, 0.15f);
+        }
+
+        /// <summary>Red warning strobe: a lens with a flash inside that blinks quickly.</summary>
+        private static void BuildWarningStrobe(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float y = config.WallHeight - 0.8f;
+            BlockoutGeometry.Box(root, "Base", new Vector3(-0.07f, y - 0.05f, 0f), new Vector3(0.07f, y + 0.05f, 0.06f), materials.Metal, false);
+            GameObject lens = BlockoutGeometry.Box(root, "Lens", new Vector3(-0.05f, y - 0.04f, 0.06f), new Vector3(0.05f, y + 0.07f, 0.16f), materials.BeaconGlass, false);
+            lens.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            GameObject flash = BlockoutGeometry.Box(root, "Flash", new Vector3(-0.035f, y - 0.025f, 0.075f), new Vector3(0.035f, y + 0.055f, 0.145f), materials.Beacon, false);
+            flash.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            flash.isStatic = false;
+            AddBlinker(root, flash.GetComponent<MeshRenderer>(), 0.9f, 0.12f);
+        }
+
+        /// <summary>Industrial siren: red motor housing with a steel horn grille.</summary>
+        private static void BuildSiren(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float y = config.WallHeight - 0.65f;
+            BlockoutGeometry.Box(root, "Bracket", new Vector3(-0.05f, y - 0.14f, 0f), new Vector3(0.05f, y + 0.14f, 0.04f), materials.Metal, false);
+            BlockoutGeometry.Box(root, "Motor", new Vector3(-0.1f, y - 0.1f, 0.04f), new Vector3(0.1f, y + 0.1f, 0.2f), materials.RedPaint, false);
+            BlockoutGeometry.Box(root, "Horn", new Vector3(-0.13f, y - 0.13f, 0.2f), new Vector3(0.13f, y + 0.13f, 0.25f), materials.Metal, false);
+            for (int i = -2; i <= 2; i++)
+                BlockoutGeometry.Box(root, "Grille_Slat", new Vector3(-0.11f, y + i * 0.045f - 0.01f, 0.25f), new Vector3(0.11f, y + i * 0.045f + 0.01f, 0.265f), materials.CameraLens, false);
+            BlockoutGeometry.Box(root, "Cap", new Vector3(-0.05f, y - 0.05f, 0.265f), new Vector3(0.05f, y + 0.05f, 0.29f), materials.Metal, false);
+        }
+
+        /// <summary>Emergency alarm button in a yellow housing at hand height.</summary>
+        private static void BuildAlarmButton(Transform root, KitMaterials materials)
+        {
+            const float y = 1.4f;
+            BlockoutGeometry.Box(root, "Housing", new Vector3(-0.08f, y - 0.08f, 0f), new Vector3(0.08f, y + 0.08f, 0.05f), materials.LinePaint, false);
+            BlockoutGeometry.Box(root, "Button", new Vector3(-0.04f, y - 0.04f, 0.05f), new Vector3(0.04f, y + 0.04f, 0.08f), materials.RedPaint, false);
+            BlockoutGeometry.Box(root, "Guard", new Vector3(-0.07f, y + 0.05f, 0.05f), new Vector3(0.07f, y + 0.065f, 0.1f), materials.Metal, false);
+        }
+
+        /// <summary>Red fire alarm panel with a dark display and a bell.</summary>
+        private static void BuildFireAlarmPanel(Transform root, KitMaterials materials)
+        {
+            const float y = 1.5f;
+            BlockoutGeometry.Box(root, "Panel", new Vector3(-0.17f, y - 0.22f, 0f), new Vector3(0.17f, y + 0.22f, 0.08f), materials.RedPaint, false);
+            BlockoutGeometry.Box(root, "Display", new Vector3(-0.12f, y + 0.06f, 0.08f), new Vector3(0.12f, y + 0.16f, 0.086f), materials.CameraLens, false);
+            BlockoutGeometry.Box(root, "Bell", new Vector3(-0.06f, y - 0.18f, 0.08f), new Vector3(0.06f, y - 0.06f, 0.12f), materials.Metal, false);
+            GameObject led = BlockoutGeometry.Box(root, "Status_LED", new Vector3(0.1f, y - 0.02f, 0.08f), new Vector3(0.13f, y + 0.01f, 0.09f), materials.ExitGreen, false);
+            led.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>Steel wall intercom with a speaker grille and a call button.</summary>
+        private static void BuildIntercom(Transform root, KitMaterials materials)
+        {
+            const float y = 1.45f;
+            BlockoutGeometry.Box(root, "Plate", new Vector3(-0.08f, y - 0.14f, 0f), new Vector3(0.08f, y + 0.14f, 0.025f), materials.Metal, false);
+            for (int i = 0; i < 4; i++)
+                BlockoutGeometry.Box(root, "Speaker_Slot", new Vector3(-0.05f, y + 0.02f + i * 0.022f, 0.025f), new Vector3(0.05f, y + 0.032f + i * 0.022f, 0.03f), materials.CameraLens, false);
+            BlockoutGeometry.Box(root, "Button", new Vector3(-0.025f, y - 0.09f, 0.025f), new Vector3(0.025f, y - 0.04f, 0.045f), materials.LinePaint, false);
+        }
+
+        /// <summary>Glowing green EXIT sign above a doorway, with the letters built from bars.</summary>
+        private static void BuildExitSign(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float y = config.DoorHeight + 0.33f;
+            BlockoutGeometry.Box(root, "Housing", new Vector3(-0.22f, y - 0.1f, 0f), new Vector3(0.22f, y + 0.1f, 0.05f), materials.Metal, false);
+            GameObject face = BlockoutGeometry.Box(root, "Face", new Vector3(-0.2f, y - 0.085f, 0.05f), new Vector3(0.2f, y + 0.085f, 0.055f), materials.ExitGreen, false);
+            face.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Transform letters = BlockoutGeometry.Group(root, "Letters");
+            letters.localPosition = new Vector3(0f, y, 0.055f);
+            const float h = 0.1f;
+            const float w = 0.06f;
+            const float s = 0.016f;
+            const float depth = 0.003f;
+            float x0 = -(4f * w + 3f * 0.025f) * 0.5f;
+            void Bar(string barName, float xMin, float yMin, float xMax, float yMax) =>
+                BlockoutGeometry.Box(letters, barName, new Vector3(xMin, yMin, 0f), new Vector3(xMax, yMax, depth), materials.ExitWhite, false);
+
+            // E
+            Bar("E_Stem", x0, -h * 0.5f, x0 + s, h * 0.5f);
+            Bar("E_Top", x0, h * 0.5f - s, x0 + w, h * 0.5f);
+            Bar("E_Middle", x0, -s * 0.5f, x0 + w * 0.85f, s * 0.5f);
+            Bar("E_Bottom", x0, -h * 0.5f, x0 + w, -h * 0.5f + s);
+            // X: two diagonal bars
+            float xCentre = x0 + (w + 0.025f) + w * 0.5f;
+            float diagonal = Mathf.Sqrt(w * w + h * h);
+            float angle = Mathf.Atan2(w, h) * Mathf.Rad2Deg;
+            foreach (float sign in new[] { 1f, -1f })
+            {
+                Transform stroke = BlockoutGeometry.Group(letters, "X_Stroke");
+                stroke.localPosition = new Vector3(xCentre, 0f, 0f);
+                stroke.localRotation = Quaternion.Euler(0f, 0f, sign * angle);
+                BlockoutGeometry.Box(stroke, "Bar", new Vector3(-s * 0.5f, -diagonal * 0.5f, 0f), new Vector3(s * 0.5f, diagonal * 0.5f, depth), materials.ExitWhite, false);
+            }
+            // I
+            float iCentre = x0 + 2f * (w + 0.025f) + w * 0.5f;
+            Bar("I", iCentre - s * 0.5f, -h * 0.5f, iCentre + s * 0.5f, h * 0.5f);
+            // T
+            float tStart = x0 + 3f * (w + 0.025f);
+            Bar("T_Top", tStart, h * 0.5f - s, tStart + w, h * 0.5f);
+            Bar("T_Stem", tStart + (w - s) * 0.5f, -h * 0.5f, tStart + (w + s) * 0.5f, h * 0.5f - s);
+            foreach (MeshRenderer letter in letters.GetComponentsInChildren<MeshRenderer>(true))
+                letter.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>Searchlight on a pedestal that sweeps left and right. Pivot at its foot, aimed along local +Z.</summary>
+        private static void BuildSearchlight(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            BlockoutGeometry.Box(root, "Pedestal", new Vector3(-0.08f, 0f, -0.08f), new Vector3(0.08f, 1.05f, 0.08f), materials.Metal, false);
+            Transform head = BlockoutGeometry.Group(root, "Head");
+            head.localPosition = new Vector3(0f, 1.15f, 0f);
+            BlockoutGeometry.Box(head, "Yoke", new Vector3(-0.25f, -0.1f, -0.05f), new Vector3(0.25f, -0.06f, 0.05f), materials.Metal, false);
+            Transform lamp = BlockoutGeometry.Group(head, "Lamp");
+            lamp.localPosition = new Vector3(0f, 0.12f, 0f);
+            lamp.localRotation = Quaternion.Euler(12f, 0f, 0f);
+            BlockoutGeometry.Box(lamp, "Housing", new Vector3(-0.2f, -0.2f, -0.3f), new Vector3(0.2f, 0.2f, 0.25f), materials.Metal, false);
+            GameObject lens = BlockoutGeometry.Box(lamp, "Lens", new Vector3(-0.17f, -0.17f, 0.25f), new Vector3(0.17f, 0.17f, 0.27f), materials.Lamp, false);
+            lens.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var lightObject = new GameObject("Light");
+            lightObject.transform.SetParent(lamp, false);
+            lightObject.transform.localPosition = new Vector3(0f, 0f, 0.3f);
+            var spot = lightObject.AddComponent<Light>();
+            spot.type = LightType.Spot;
+            spot.color = config.SearchlightColor;
+            spot.intensity = config.SearchlightIntensity;
+            spot.range = config.SearchlightRange;
+            spot.spotAngle = 16f;
+            spot.innerSpotAngle = 8f;
+            spot.shadows = LightShadows.None;
+            MakeMoving(head);
+            AddSecurityCamera(root, head, null, 70f, 14f);
+        }
+
+        /// <summary>
+        /// Vehicle barrier beside a yard gateway, its striped boom raised so the way stays open. Pivot at the middle of
+        /// the gateway edge (like the wall pieces); it stands on the local +Z side.
+        /// </summary>
+        private static void BuildVehicleBarrier(Transform root, BuildingConfig config, KitMaterials materials)
+        {
+            float x = config.YardGateWidth * 0.5f + 0.35f;
+            float z = config.YardWallThickness * 0.5f + 0.5f;
+            BlockoutGeometry.Box(root, "Post", new Vector3(x - 0.15f, 0f, z - 0.15f), new Vector3(x + 0.15f, 1.05f, z + 0.15f), materials.LinePaint);
+            BlockoutGeometry.Box(root, "Boom", new Vector3(x - 0.05f, 0.9f, z - 0.05f), new Vector3(x + 0.05f, 4.1f, z + 0.05f), materials.Hazard, false);
+            BlockoutGeometry.Box(root, "Counterweight", new Vector3(x - 0.09f, 0.55f, z - 0.09f), new Vector3(x + 0.09f, 0.9f, z + 0.09f), materials.Metal, false);
+        }
+
+        /// <summary>Coiled razor wire along local X at height y: rings of short segments, slightly tilted, merged with the piece.</summary>
+        private static void RazorWire(Transform root, float fromX, float toX, float y, float radius, KitMaterials materials)
+        {
+            Transform coil = BlockoutGeometry.Group(root, "RazorWire");
+            const float loopSpacing = 0.25f;
+            const int segments = 8;
+            const float thickness = 0.012f;
+            float segmentLength = 2f * Mathf.PI * radius / segments * 1.05f;
+            int loops = Mathf.Max(1, Mathf.RoundToInt((toX - fromX) / loopSpacing));
+            for (int l = 0; l < loops; l++)
+            {
+                Transform loop = BlockoutGeometry.Group(coil, "Loop");
+                loop.localPosition = new Vector3(fromX + (l + 0.5f) * (toX - fromX) / loops, y, 0f);
+                loop.localRotation = Quaternion.Euler(0f, 18f, 0f);
+                for (int i = 0; i < segments; i++)
+                {
+                    Transform segment = BlockoutGeometry.Group(loop, "Segment");
+                    segment.localRotation = Quaternion.Euler(i * 360f / segments, 0f, 0f);
+                    BlockoutGeometry.Box(segment, "Wire", new Vector3(-thickness * 0.5f, radius - thickness * 0.5f, -segmentLength * 0.5f),
+                        new Vector3(thickness * 0.5f, radius + thickness * 0.5f, segmentLength * 0.5f), materials.Metal, false);
+                }
+            }
+        }
+
+        /// <summary>Marks a moving part (and everything in it) non-static, so it is not merged or batched.</summary>
+        private static void MakeMoving(Transform part)
+        {
+            foreach (Transform child in part.GetComponentsInChildren<Transform>(true))
+                child.gameObject.isStatic = false;
+        }
+
+        private static void AddSecurityCamera(Transform root, Transform head, MeshRenderer led, float panAngle, float panPeriod)
+        {
+            var securityCamera = root.gameObject.AddComponent<SecurityCamera>();
+            var serialized = new SerializedObject(securityCamera);
+            serialized.FindProperty("head").objectReferenceValue = head;
+            serialized.FindProperty("led").objectReferenceValue = led;
+            serialized.FindProperty("panAngle").floatValue = panAngle;
+            serialized.FindProperty("panPeriod").floatValue = panPeriod;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AddBlinker(Transform root, MeshRenderer lit, float period, float litFraction)
+        {
+            var blinker = root.gameObject.AddComponent<Blinker>();
+            var serialized = new SerializedObject(blinker);
+            SerializedProperty list = serialized.FindProperty("lit");
+            list.arraySize = 1;
+            list.GetArrayElementAtIndex(0).objectReferenceValue = lit;
+            serialized.FindProperty("period").floatValue = period;
+            serialized.FindProperty("litFraction").floatValue = litFraction;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // ---------------------------------------------------------------- Yard pieces (outdoor layouts)
 
         /// <summary>Tall concrete yard wall with three strands of barbed wire along the top. Same conventions as Wall_Solid.</summary>
@@ -589,6 +865,7 @@ namespace BreakOut08.Editor
             float halfThickness = config.YardWallThickness * 0.5f;
             BlockoutGeometry.Box(root, "Wall", new Vector3(-half, 0f, -halfThickness), new Vector3(half, config.YardWallHeight, halfThickness), materials.Exterior);
             BarbedWire(root, -half, half, config, materials);
+            RazorWire(root, -half, half, config.YardWallHeight + 0.62f, 0.17f, materials);
         }
 
         /// <summary>Yard wall with a wide gateway in the middle.</summary>
@@ -602,6 +879,7 @@ namespace BreakOut08.Editor
             BlockoutGeometry.Box(root, "Segment_Right", new Vector3(halfGate, 0f, -halfThickness), new Vector3(half, height, halfThickness), materials.Exterior);
             BlockoutGeometry.Box(root, "Above_Gate", new Vector3(-halfGate, config.YardGateHeight, -halfThickness), new Vector3(halfGate, height, halfThickness), materials.Exterior);
             BarbedWire(root, -half, half, config, materials);
+            RazorWire(root, -half, half, config.YardWallHeight + 0.62f, 0.17f, materials);
         }
 
         private static void BuildWallYardCorner(Transform root, BuildingConfig config, KitMaterials materials)
@@ -660,6 +938,11 @@ namespace BreakOut08.Editor
             foreach (Vector2 corner in new[] { new Vector2(edge, edge), new Vector2(size - edge - post, edge), new Vector2(edge, size - edge - post), new Vector2(size - edge - post, size - edge - post) })
                 BlockoutGeometry.Box(roofGroup, "Post", new Vector3(corner.x, config.YardWallHeight, corner.y), new Vector3(corner.x + post, roof, corner.y + post), materials.Metal);
             BlockoutGeometry.Box(roofGroup, "Roof", new Vector3(-0.3f, roof, -0.3f), new Vector3(size + 0.3f, roof + 0.2f, size + 0.3f), materials.Metal);
+
+            // Sweeping searchlight in the back corner of the lookout.
+            Transform searchlight = BlockoutGeometry.Group(root, "Searchlight");
+            searchlight.localPosition = new Vector3(size - edge - 0.5f, lookout, size - edge - 0.5f);
+            BuildSearchlight(searchlight, config, materials);
         }
 
         /// <summary>Pole with a downward floodlight. Pivot at the cell centre, ground level.</summary>
@@ -698,6 +981,7 @@ namespace BreakOut08.Editor
             float half = config.CellSize * 0.5f;
             float halfThickness = config.ParapetThickness * 0.5f;
             BlockoutGeometry.Box(root, "Parapet", new Vector3(-half, 0f, -halfThickness), new Vector3(half, config.ParapetHeight, halfThickness), materials.Exterior);
+            RazorWire(root, -half, half, config.ParapetHeight + 0.17f, 0.16f, materials);
             BlockoutGeometry.InvisibleBlocker(root, "Blocker", new Vector3(-half, config.ParapetHeight, -halfThickness), new Vector3(half, config.RailingBlockHeight, halfThickness));
         }
 

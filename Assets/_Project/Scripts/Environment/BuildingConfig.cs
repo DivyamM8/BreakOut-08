@@ -38,7 +38,8 @@ namespace BreakOut08.Environment
         [SerializeField, Min(0.3f)] private float windowWidth = 1.5f;
         [SerializeField, Min(0.3f)] private float windowHeight = 1.5f;
         [SerializeField, Min(0f)] private float windowSillHeight = 1f;
-        [SerializeField, Min(0)] private int windowBarCount = 4;
+        [Tooltip("Spacing of the steel grille bars over every window (both directions).")]
+        [SerializeField, Min(0.08f)] private float windowGrilleSpacing = 0.15f;
 
         [Header("Cell bars (m)")]
         [SerializeField, Min(0.8f)] private float cellDoorWidth = 1f;
@@ -83,11 +84,48 @@ namespace BreakOut08.Environment
         [Tooltip("Doors, frames and bars.")]
         [SerializeField] private Color steelColor = new Color(0.46f, 0.49f, 0.5f);
 
-        [Header("Security cameras and beacons")]
-        [Tooltip("Rooms with at least this many cells get a security camera (prison cells and closets do not).")]
-        [SerializeField, Min(1)] private int cameraMinRoomCells = 4;
-        [Tooltip("Rooms with at least this many cells get a second camera in the opposite corner.")]
-        [SerializeField, Min(2)] private int cameraSecondRoomCells = 24;
+        [Header("Security equipment (placed by Build Building)")]
+        [Tooltip("Every room gets one corner camera; one more for each further this many cells (up to the maximum).")]
+        [SerializeField, Min(1)] private int cameraCellsPerCamera = 15;
+        [SerializeField, Min(1)] private int cameraMaxPerRoom = 4;
+        [Tooltip("Rooms with at least this many cells get ceiling dome (PTZ) cameras, one per this many cells.")]
+        [SerializeField, Min(1)] private int domeCellsPerCamera = 25;
+        [SerializeField, Min(0)] private int domeMaxPerRoom = 4;
+        [Tooltip("Rooms with at least this many cells get a motion detector in a free corner.")]
+        [SerializeField, Min(1)] private int motionDetectorMinRoomCells = 6;
+        [Tooltip("Red warning strobes along corridor walls per floor.")]
+        [SerializeField, Min(0)] private int strobesPerFloor = 6;
+        [Tooltip("Industrial sirens per floor, in the largest rooms.")]
+        [SerializeField, Min(0)] private int sirensPerFloor = 2;
+        [Header("Warning signs (placed by Build Building; '|' starts a new line)")]
+        [Tooltip("Stencilled warning signs per floor, on corridor and hall walls. Texts are used in turn.")]
+        [SerializeField, Min(0)] private int warningSignsPerFloor = 8;
+        [Tooltip("Indoor wall texts. Starting with WARNING or STOP: yellow plate; with RESTRICTED or AUTHORIZED: red plate; otherwise red or yellow stencil (in turn).")]
+        [SerializeField] private string[] warningTexts =
+        {
+            "AUTHORIZED PERSONNEL ONLY",
+            "THIS AREA IS UNDER|24-HOUR SURVEILLANCE",
+            "WARNING|INMATES MUST BE ESCORTED AT ALL TIMES",
+            "CONTRABAND IS A FELONY",
+            "RESTRICTED AREA|NO INMATES BEYOND THIS POINT",
+            "KEEP HANDS VISIBLE",
+            "NO LOITERING",
+            "STOP|AWAIT SECURITY CLEARANCE",
+            "ALL MOVEMENT IS MONITORED",
+            "NO TALKING IN CORRIDORS",
+            "WARNING|ASSAULT ON STAFF WILL BE PROSECUTED",
+            "STAY BEHIND THE YELLOW LINE",
+        };
+        [Tooltip("Painted on the floor in front of every stair gate.")]
+        [SerializeField] private string gateFloorText = "NO INMATES|BEYOND THIS LINE";
+        [Tooltip("Painted on the floor in corridors (two per floor).")]
+        [SerializeField] private string corridorFloorText = "STAY IN LINE|KEEP MOVING";
+        [Tooltip("Yellow plates on the yard walls and roof stair houses.")]
+        [SerializeField] private string outdoorWarningText = "WARNING|LETHAL FORCE AUTHORIZED";
+        [SerializeField, Min(0)] private int outdoorWarningSigns = 4;
+        [SerializeField] private Color searchlightColor = new Color(0.88f, 0.94f, 1f);
+        [SerializeField, Min(0f)] private float searchlightIntensity = 60f;
+        [SerializeField, Min(1f)] private float searchlightRange = 55f;
         [Tooltip("Most emergency beacons per floor (stair rooms first, then the largest rooms).")]
         [SerializeField, Min(0)] private int beaconsPerFloor = 6;
         [SerializeField] private Color beaconColor = new Color(1f, 0.03f, 0.02f);
@@ -130,7 +168,7 @@ namespace BreakOut08.Environment
         public float WindowWidth => windowWidth;
         public float WindowHeight => windowHeight;
         public float WindowSillHeight => windowSillHeight;
-        public int WindowBarCount => windowBarCount;
+        public float WindowGrilleSpacing => windowGrilleSpacing;
         public float CellDoorWidth => cellDoorWidth;
         public float BarSpacing => barSpacing;
         public float BarThickness => barThickness;
@@ -166,8 +204,22 @@ namespace BreakOut08.Environment
         public Color FloorConcreteColor => floorConcreteColor;
         public float FloorJointSpacing => floorJointSpacing;
         public Color SteelColor => steelColor;
-        public int CameraMinRoomCells => cameraMinRoomCells;
-        public int CameraSecondRoomCells => cameraSecondRoomCells;
+        public int CameraCellsPerCamera => cameraCellsPerCamera;
+        public int CameraMaxPerRoom => cameraMaxPerRoom;
+        public int DomeCellsPerCamera => domeCellsPerCamera;
+        public int DomeMaxPerRoom => domeMaxPerRoom;
+        public int MotionDetectorMinRoomCells => motionDetectorMinRoomCells;
+        public int StrobesPerFloor => strobesPerFloor;
+        public int SirensPerFloor => sirensPerFloor;
+        public int WarningSignsPerFloor => warningSignsPerFloor;
+        public IReadOnlyList<string> WarningTexts => warningTexts;
+        public string GateFloorText => gateFloorText;
+        public string CorridorFloorText => corridorFloorText;
+        public string OutdoorWarningText => outdoorWarningText;
+        public int OutdoorWarningSigns => outdoorWarningSigns;
+        public Color SearchlightColor => searchlightColor;
+        public float SearchlightIntensity => searchlightIntensity;
+        public float SearchlightRange => searchlightRange;
         public int BeaconsPerFloor => beaconsPerFloor;
         public Color BeaconColor => beaconColor;
         public float BeaconIntensity => beaconIntensity;
