@@ -28,6 +28,9 @@ namespace BreakOut08.Editor
         /// <summary>Edge on the line x = xLine between cells (xLine - 1, z) and (xLine, z), [xLine, z].</summary>
         public char[,] EdgesAlongZ { get; }
 
+        /// <summary>Room types from "@room x z type" lines: a cell of the room and the type name, with the line number.</summary>
+        public List<(UnityEngine.Vector2Int cell, string type, int line)> RoomTypes { get; } = new List<(UnityEngine.Vector2Int, string, int)>();
+
         public char Cell(int x, int z)
         {
             return x >= 0 && x < Width && z >= 0 && z < Depth ? Cells[x, z] : FloorLayoutParser.Outside;
@@ -56,6 +59,10 @@ namespace BreakOut08.Editor
     ///                  'A' parapet (low roof-edge wall)
     ///                On outdoor layouts '#' is a yard wall and 'D' a yard gateway.
     ///                Corner characters (even column, even line) are ignored; '+' is the convention.
+    ///
+    /// Lines starting with @ are directives, outside the grid (Phase 12):
+    ///   @room x z type   the room containing cell (x, z) is furnished as that type (e.g. "@room 12 4 armoury");
+    ///                    anything after // on the line is a comment.
     /// </summary>
     internal static class FloorLayoutParser
     {
@@ -86,6 +93,7 @@ namespace BreakOut08.Editor
         private const string CellCharacters = " .PRKUVLTCHX";
         private const string EdgeCharacters = " #DEWBOGRA";
         private const string CommentPrefix = "//";
+        private const string DirectivePrefix = "@";
 
         public static bool IsDoor(char edge)
         {
@@ -97,11 +105,17 @@ namespace BreakOut08.Editor
         {
             var lines = new List<string>();
             var lineNumbers = new List<int>();
+            var directives = new List<(string text, int line)>();
             string[] rawLines = text.Replace("\r", "").Split('\n');
             for (int i = 0; i < rawLines.Length; i++)
             {
                 if (rawLines[i].TrimStart().StartsWith(CommentPrefix))
                     continue;
+                if (rawLines[i].TrimStart().StartsWith(DirectivePrefix))
+                {
+                    directives.Add((rawLines[i].Trim(), i + 1));
+                    continue;
+                }
                 lines.Add(rawLines[i]);
                 lineNumbers.Add(i + 1);
             }
@@ -165,6 +179,17 @@ namespace BreakOut08.Editor
                     else
                         grid.EdgesAlongX[(column - 1) / 2, depth - row / 2] = character;
                 }
+            }
+
+            foreach ((string directive, int line) in directives)
+            {
+                int comment = directive.IndexOf(CommentPrefix, System.StringComparison.Ordinal);
+                string content = comment >= 0 ? directive.Substring(0, comment) : directive;
+                string[] parts = content.Substring(1).Split(new[] { ' ', '\t' }, System.StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 4 && parts[0] == "room" && int.TryParse(parts[1], out int x) && int.TryParse(parts[2], out int z))
+                    grid.RoomTypes.Add((new UnityEngine.Vector2Int(x, z), parts[3].ToLowerInvariant(), line));
+                else
+                    errors.Add($"{source} line {line}: '{directive}' is not a valid directive; expected '@room x z type'.");
             }
 
             return errors.Count == errorCountBefore ? grid : null;

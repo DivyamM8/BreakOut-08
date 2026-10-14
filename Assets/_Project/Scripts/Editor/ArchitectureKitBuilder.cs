@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BreakOut08.Core;
 using BreakOut08.Environment;
 using UnityEditor;
@@ -596,11 +597,13 @@ namespace BreakOut08.Editor
                     partRenderer.shadowCastingMode = ShadowCastingMode.Off;
             }
 
+            var beams = new List<Light>();
             foreach (float yaw in new[] { 0f, 180f })
             {
                 var lightObject = new GameObject(yaw == 0f ? "Light_Front" : "Light_Back");
                 lightObject.transform.SetParent(rotor, false);
-                lightObject.transform.localRotation = Quaternion.Euler(20f, yaw, 0f);
+                // Aimed well down, so the beam lands on this room's floor rather than reaching through far walls.
+                lightObject.transform.localRotation = Quaternion.Euler(32f, yaw, 0f);
                 var spot = lightObject.AddComponent<Light>();
                 spot.type = LightType.Spot;
                 spot.color = config.BeaconColor;
@@ -609,7 +612,18 @@ namespace BreakOut08.Editor
                 spot.spotAngle = 50f;
                 spot.innerSpotAngle = 25f;
                 spot.shadows = LightShadows.None;
+                beams.Add(spot);
             }
+
+            // The beams fade out while they point back at the wall, which they would otherwise shine through.
+            var fader = root.gameObject.AddComponent<BeaconLights>();
+            var faderSettings = new SerializedObject(fader);
+            SerializedProperty list = faderSettings.FindProperty("beams");
+            list.arraySize = beams.Count;
+            for (int i = 0; i < beams.Count; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = beams[i];
+            faderSettings.FindProperty("intensity").floatValue = config.BeaconIntensity;
+            faderSettings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>

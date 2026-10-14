@@ -21,7 +21,7 @@ namespace BreakOut08.Editor
     /// Only the "Building" root is cleared and rebuilt; hand-placed objects belong under "Level" and are never touched.
     /// The layouts are validated first; if anything is wrong, nothing in the scene changes.
     /// </summary>
-    public static class BuildingBuilder
+    public static partial class BuildingBuilder
     {
         private const string BuildingRootName = "Building";
         private const string LevelRootName = "Level";
@@ -61,6 +61,7 @@ namespace BreakOut08.Editor
             public int Domes;
             public int Detectors;
             public int Equipment;
+            public int Props;
         }
 
         /// <summary>The rooms of one layout: groups of cells joined by open edges (stair and watchtower blocks excluded).</summary>
@@ -151,6 +152,8 @@ namespace BreakOut08.Editor
 
             if (!ArchitectureKitBuilder.IsKitComplete())
                 ArchitectureKitBuilder.BuildKit();
+            if (!PropKitBuilder.IsComplete())
+                PropKitBuilder.BuildProps();
 
             Transform building = GetOrCreateRoot(scene, BuildingRootName);
             GetOrCreateRoot(scene, LevelRootName);
@@ -191,7 +194,7 @@ namespace BreakOut08.Editor
             Debug.Log($"[BuildingBuilder] Placed {links.Clocks} wall clock(s) and {links.Triggers} countdown start trigger(s); " +
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
             Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
-                      $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s) and {links.Signs} sign(s).");
+                      $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s), {links.Signs} sign(s) and {links.Props} prop(s).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -320,6 +323,13 @@ namespace BreakOut08.Editor
         {
             FloorGrid grid = plan.Grid;
             string id = plan.Layout.FloorId;
+            foreach ((Vector2Int cell, string type, int line) in grid.RoomTypes)
+            {
+                if (!IsRoomCell(grid, cell.x, cell.y))
+                    errors.Add($"{id} line {line}: '@room {cell.x} {cell.y}' is not a floor cell of a room.");
+                if (!IsKnownRoomType(type))
+                    errors.Add($"{id} line {line}: unknown room type '{type}'. Known: {string.Join(", ", KnownRoomTypes)}.");
+            }
             plan.StairsUp.AddRange(FindStairBlocks(grid, FloorLayoutParser.StairUp, id, errors));
             plan.StairsArriving.AddRange(FindStairBlocks(grid, FloorLayoutParser.StairArrival, id, errors));
             foreach (StairBlock tower in FindStairBlocks(grid, FloorLayoutParser.Tower, id, errors))
@@ -577,6 +587,8 @@ namespace BreakOut08.Editor
             BuildMarkings(floor, plan, config, rooms, links, signature);
             BuildSigns(floor, plan, config, links, signature);
             BuildWarnings(floor, plan, config, rooms, covered, usedSlots, links, signature);
+            if (!plan.Outdoor)
+                Furnish(floor, plan, config, rooms, usedSlots, links, signature);
             AssignLighting(floor, plan);
         }
 

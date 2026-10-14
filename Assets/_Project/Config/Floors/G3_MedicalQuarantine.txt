@@ -50,3 +50,21 @@ W. L . . L .#. L . . L . . L#. L . . L . . L#. L . .DV V#
 + + + + + + + + + + + + + + + + + + + + + + + + + + + + +
 #. . . . . .#. . . . . . . .#. . . . . . . .#. . . .#V V#
 +#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+W+#+#+
+
+// Room types (Phase 12): "@room x z type" furnishes the room containing cell (x, z) as that type.
+// Types: hall corridor office warden security armoury checkpoint guardroom medical lab storage mess kitchen showers laundry utility meeting lounge empty cell.
+// Prison cells, corridors and the spawn room are recognised automatically. Rebuild: BreakOut08 > Build Building.
+@room 22 0 hall             // lobby
+@room 0 15 empty            // sealed pocket (empty)
+@room 11 7 lab              // laboratory (specimen stair)
+@room 20 7 lab              // laboratory
+@room 4 13 hall             // stair hall
+@room 0 0 storage           // pharmacy
+@room 6 0 medical           // operating theatre
+@room 14 0 medical          // scrub room
+@room 0 7 medical           // ward
+@room 0 13 storage          // linen room
+@room 22 15 lab             // decontamination
+@room 4 16 security         // observation room
+@room 12 17 storage         // archive
+

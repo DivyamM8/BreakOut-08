@@ -123,6 +123,11 @@ namespace BreakOut08.Environment
         [Tooltip("Yellow plates on the yard walls and roof stair houses.")]
         [SerializeField] private string outdoorWarningText = "WARNING|LETHAL FORCE AUTHORIZED";
         [SerializeField, Min(0)] private int outdoorWarningSigns = 4;
+        [Header("Furnishing (Phase 12; room types are '@room' lines in the layouts)")]
+        [Tooltip("Scales how many wall props each room type gets (1 = the type's normal amount).")]
+        [SerializeField, Range(0f, 2f)] private float furnishingDensity = 1f;
+        [Tooltip("Police barricades per floor, across one side of wide corridors (never closing them).")]
+        [SerializeField, Min(0)] private int barricadesPerFloor = 3;
         [SerializeField] private Color searchlightColor = new Color(0.88f, 0.94f, 1f);
         [SerializeField, Min(0f)] private float searchlightIntensity = 60f;
         [SerializeField, Min(1f)] private float searchlightRange = 55f;
@@ -130,7 +135,7 @@ namespace BreakOut08.Environment
         [SerializeField, Min(0)] private int beaconsPerFloor = 6;
         [SerializeField] private Color beaconColor = new Color(1f, 0.03f, 0.02f);
         [SerializeField, Min(0f)] private float beaconIntensity = 20f;
-        [SerializeField, Min(1f)] private float beaconRange = 12f;
+        [SerializeField, Min(1f)] private float beaconRange = 9f;
 
         [Header("Yard (outdoor layouts)")]
         [SerializeField, Min(1f)] private float yardWallHeight = 4.5f;
@@ -217,6 +222,8 @@ namespace BreakOut08.Environment
         public string CorridorFloorText => corridorFloorText;
         public string OutdoorWarningText => outdoorWarningText;
         public int OutdoorWarningSigns => outdoorWarningSigns;
+        public float FurnishingDensity => furnishingDensity;
+        public int BarricadesPerFloor => barricadesPerFloor;
         public Color SearchlightColor => searchlightColor;
         public float SearchlightIntensity => searchlightIntensity;
         public float SearchlightRange => searchlightRange;

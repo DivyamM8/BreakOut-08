@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 14 October 2026, Phase 11b closed and **`evaluation-1.1`** made (first evaluation floors with the new look, §7.10). **Next: Phase 12 (furnishing).**
+> **Last updated:** 14 October 2026, **Phase 12 closed (rooms furnished by type)**. Next: plan the next phase (weapons and the spawn-room weapon selection need open question 6).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -276,6 +276,8 @@ These were explicitly agreed. Do not change them without the developer's approva
 58. **Beacons (Phase 11 play-test, 14 Oct 2026):** two back-to-back red spot lights (intensity 20, range 12 m) on a rotor turning 300°/s inside a see-through red dome with a visible glowing reflector, so the beam visibly sweeps round the room.
 59. **Security equipment (14 Oct 2026, developer request; done in Phase 11b):** many more cameras (every room, several in big halls, stairwells) and different equipment types, plus grilles on windows. Room-independent items go into **Phase 11b**; room-specific ones (CCTV monitors, control panels, surveillance racks, metal detector gates, weapon lockers, ammunition cabinets, tactical and riot-shield racks) into **Phase 12**. Weapon lockers might become the spawn-room weapon selection (open question 6, ask then).
 60. **Merged meshes keep the scene small (Phase 11b, 14 Oct 2026):** every kit piece merges its static boxes into one mesh per material (`Art/Meshes/KitMeshes.asset`; boxes with colliders keep a collider-only object; moving parts such as door leaves, gate leaves, camera heads and rotors are non-static and stay separate), and each floor's floor markings are one mesh per material (`Art/Meshes/FloorMeshes.asset`). Merged meshes are overwritten in place by name. Reason: `Main.unity` stores about 3 KB per placed piece plus a rendering-layer override per renderer.
+62. **Furnishing (Phase 12, 14 Oct 2026):** room types are `@room x z type` lines after the grid in each layout (anything after `//` is a comment); prison cells, corridors (≥ half corridor cells) and the spawn room are recognised automatically, and the spawn room stays empty until the weapon selection (open question 6). Props are **prefab instances** of `Prefabs/Props/Furniture` (not merged per floor: merged mesh data for ~1,000 props would be about 30 MB, instances cost about 3.5 KB each). Rules in `BuildingBuilder.Furnishing.cs`; wall props against solid walls (one per cell, never next to doorways, gates, open cell doors or stair blocks, never in clock cells or on used wall slots); centre props only in cells open on all sides, off the paths between doorways, and only if all doorways stay connected; barricades close one row of a wide corridor at most.
+63. **Beacon beams (Phase 12 play-test, 14 Oct 2026):** the beacon lights cast no shadows, so a beam pointing into its own wall lit the room behind. `BeaconLights` fades each beam out while it faces the wall (off below facing −0.15, full above 0.45); beams aim 32° down; range 9 m. A beam grazing a side wall can still tint the other side slightly (real shadows would cost too much); accepted by the developer ("somewhat better").
 61. **Deterrent texts (Phase 11b, 14 Oct 2026):** stencilled warning signs on corridor and hall walls (texts in `BuildingConfig`, used in turn; plain stencils **red or yellow**, because black did not show on the walls; texts starting WARNING/STOP on yellow plates with black text, RESTRICTED/AUTHORIZED on red plates with white text), floor stencils ("NO INMATES / BEYOND THIS LINE" at every stair gate, "STAY IN LINE / KEEP MOVING" in corridors; "WALK IN SINGLE FILE" was replaced as unclear), cell number plates ("B2-07"), "WARNING / LETHAL FORCE AUTHORIZED" outdoors. The floor-name signs above stair arrivals are now yellow.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
@@ -806,6 +808,20 @@ Play-tests (developer, 14 Oct 2026): equipment "all is good"; asked for deterren
 
 Evidence (Editor.log): kit 39 pieces; two builds with the same signature **`C0779479`** (12137 pieces and markers); 396 corner cameras, 85 domes, 67 motion detectors, 40 beacons, 141 other fittings, 902 floor markings, 247 signs and plates. `Main.unity` **35.6 MB** (36.4 MB before Phase 11b despite about 1,000 more objects; the merge brought it to 33.9 MB before the signs).
 
+### 7.17 Phase 12 (furnishing) ✅ closed
+Approved plan (14 Oct 2026, decisions 49–50, 59).
+
+Created or modified:
+- `Scripts/Editor/PropKitBuilder.cs` (new): **BreakOut08 → Phase 12 → Build Props Kit** (also run automatically by Build Building when a prop is missing) builds **45 props** from boxes into `Prefabs/Props/Furniture` (merged per material like the kit; invisible blockers for their footprint), with materials in `Materials/Props/Furniture` (created only when missing; painted metals use the generated worn-metal texture). Wall props: bunk bed, toilet and sink, desk with chair and computer, filing cabinet, bookshelf, notice board, locker row, weapon locker, ammunition cabinet, tactical rack, riot shield rack, CCTV monitor wall, control panel, surveillance rack, medical bed with IV stand, medicine cabinet, lab counter, biohazard drums, shelving unit, crates, barrels, electrical cabinet, serving counter, kitchen counter, fridge, shower stall, washing machines, bench, guard desk, vending machine. Centre props: mess table, table with chairs, meeting table, warden's desk, lab table, gurney, crate stack, generator, laundry cart, prep table, free bench, metal detector gate (walk-through), police barricade, scattered papers, overturned chair.
+- `Scripts/Editor/BuildingBuilder.Furnishing.cs` (new; `BuildingBuilder` is now `partial`): room types and rules (decision 62): hall, corridor, office, warden, security, armoury, checkpoint (metal detector on the path), guardroom, medical, lab, storage, mess, kitchen, showers, laundry, utility, meeting, lounge, empty, cell (bunk on a side wall, toilet/sink on the back wall); story clutter (papers, overturned chairs); up to `barricadesPerFloor` police barricades per floor.
+- `FloorLayoutParser.cs`: `@room` directives (`FloorGrid.RoomTypes`); `BuildingBuilder` validates the cell and the type. Layouts B2–G5: 94 `@room` lines with the room names from each file's header.
+- `BuildingConfig.cs`: `furnishingDensity` (1), `barricadesPerFloor` (3); beacon range 9 m.
+- `Scripts/Environment/BeaconLights.cs` (new) and `Emergency_Beacon` change (decision 63).
+
+Play-test (developer, 14 Oct 2026): "everything is good enough"; the beacon light leak found and improved.
+
+Evidence (Editor.log): 0 compile errors; props kit 45 prefabs; kit 39 pieces; three builds with the same signature **`D5C25F43`** (13151 pieces and markers), the last after the beacon change; **1014 props**. `Main.unity` **38.9 MB**.
+
 ---
 
 ## 8. Current project state
@@ -824,6 +840,7 @@ Evidence (Editor.log): kit 39 pieces; two builds with the same signature **`C077
 - Phase 8: `Building/Floor_G3`, `Floor_G4`, `Floor_G4_Yard` (outdoor, on the plateau north of the building); `Level/Systems/LightZoneController`; every floor has a `FloorLights` component and rendering-layer masks.
 - Phase 9: `Building/Floor_G5`, `Floor_G6` (outdoor roof with the helipad, helicopter and `ExtractionZone`); `Level/UI/EscapeCanvas`; `Environment/Ocean` is an `OceanSurface`.
 - Phase 10–11: steel doors on every indoor doorway; prison look (generated textures, two-tone walls, cold lamps); per floor `Cameras`, `Beacons`, `Markings`, `Signs` groups; `Level/UI/HudCanvas` (interaction prompt).
+- Phase 11b–12: per floor `Domes`, `Equipment`, `Warnings`, `Props` groups (security equipment, warning signs, furniture by room type).
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
@@ -834,7 +851,7 @@ Evidence (Editor.log): kit 39 pieces; two builds with the same signature **`C077
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
 2. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
-3. Then **Phase 12 (furnishing, decisions 49–50, plus the room-specific equipment of decision 59)**. Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
+3. ~~Phase 12 (furnishing)~~ done (§7.17). **Next:** plan the next phase with the developer; weapons and the spawn-room weapon selection need open question 6 first. `Main.unity` is 38.9 MB: before adding many more placed objects, consider splitting the generated building out of `Main` (GitHub warns at 50 MB). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
 4. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
