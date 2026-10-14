@@ -4,9 +4,11 @@ using UnityEngine;
 namespace BreakOut08.Environment
 {
     /// <summary>
-    /// A hinged door leaf. This object is the hinge: it sits at the hinge edge inside its wall piece (whose local X runs
-    /// along the wall and Z through it) and rotates about Y. Open swings it away from the given position, so it never
-    /// swings into whoever opens it. Placed by the Wall_Door kit piece.
+    /// A hinged steel door leaf. This object is the hinge: it sits at the hinge edge inside its wall piece (whose local X
+    /// runs along the wall and Z through it) and rotates about Y. It always opens towards the wall's local +Z side; the
+    /// building tool turns each door so that side is the corridor or larger room (out of the smaller room).
+    /// While open, the leaf does not block whoever opened it, so it never snags or shoves the player; only a closed door
+    /// blocks. Placed by the Wall_Door kit pieces.
     /// </summary>
     public class Door : Interactable
     {
@@ -14,6 +16,8 @@ namespace BreakOut08.Environment
         [SerializeField, Min(0.05f)] private float swingDuration = 0.4f;
         [SerializeField] private bool startOpen;
 
+        private Collider[] leafColliders;
+        private Collider passingUser;
         private float currentAngle;
         private float targetAngle;
 
@@ -21,12 +25,16 @@ namespace BreakOut08.Environment
 
         public override string Prompt => IsOpen ? "Close door" : "Open door";
 
+        // A negative angle swings the leaf towards the wall's local +Z side.
+        private float OpenAngle => -openAngle;
+
         private void Awake()
         {
+            leafColliders = GetComponentsInChildren<Collider>(true);
             if (startOpen)
             {
                 IsOpen = true;
-                currentAngle = targetAngle = openAngle;
+                currentAngle = targetAngle = OpenAngle;
                 transform.localRotation = Quaternion.Euler(0f, currentAngle, 0f);
             }
         }
@@ -36,16 +44,15 @@ namespace BreakOut08.Environment
             if (IsOpen)
                 Close();
             else
-                Open(user.position);
+                Open(user);
         }
 
-        /// <summary>Opens the door, swinging it to the side of the wall away from <paramref name="awayFrom"/>.</summary>
-        public void Open(Vector3 awayFrom)
+        /// <summary>Opens the door; <paramref name="user"/>'s collider passes through the leaf until it is closed again.</summary>
+        public void Open(Transform user)
         {
-            // A positive angle swings the leaf towards the wall's local -Z side.
-            Transform wall = transform.parent != null ? transform.parent : transform;
-            bool userOnPositiveSide = wall.InverseTransformPoint(awayFrom).z >= 0f;
-            targetAngle = userOnPositiveSide ? openAngle : -openAngle;
+            if (user != null && user.TryGetComponent(out Collider userCollider))
+                SetPassThrough(userCollider);
+            targetAngle = OpenAngle;
             IsOpen = true;
         }
 
@@ -62,6 +69,28 @@ namespace BreakOut08.Environment
 
             currentAngle = Mathf.MoveTowards(currentAngle, targetAngle, openAngle / swingDuration * Time.deltaTime);
             transform.localRotation = Quaternion.Euler(0f, currentAngle, 0f);
+            if (!IsOpen && Mathf.Approximately(currentAngle, 0f))
+                SetPassThrough(null);
+        }
+
+        private void SetPassThrough(Collider user)
+        {
+            if (passingUser == user)
+                return;
+            if (passingUser != null)
+                SetIgnored(passingUser, false);
+            passingUser = user;
+            if (passingUser != null)
+                SetIgnored(passingUser, true);
+        }
+
+        private void SetIgnored(Collider user, bool ignore)
+        {
+            foreach (Collider leaf in leafColliders)
+            {
+                if (leaf != null && leaf.enabled)
+                    Physics.IgnoreCollision(leaf, user, ignore);
+            }
         }
     }
 }

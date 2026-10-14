@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 13 October 2026, Phase 10 closed (doors and interaction). **Next: Phase 11 (prison look)**, then Phase 12 (furnishing); Phase 11 plan awaiting approval.
+> **Last updated:** 14 October 2026, Phase 11 closed (prison look). **Next: Phase 11b (security equipment, plan presented, awaiting approval)**, then Phase 12 (furnishing).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -272,6 +272,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 54. **Doors (13 Oct 2026, replaces "swing away from the player" in decision 52):** steel security doors with a small barred window; each door has **one fixed direction: out of the smaller room into the corridor/larger space**, worked out by the building tool. An open door does not block the player (its collider only blocks while closed), so a door opening towards the player never snags.
 55. **Security cameras (13 Oct 2026):** wall-mounted CCTV props with a blinking red light, slowly panning, in rooms, corridors and stairwells; decoration only.
 56. **Phase 11 extras (13 Oct 2026):** yellow/black hazard stripes (stair gates, checkpoints) and painted floor lines in corridors; stencilled wall signs (floor and room names only, never pointing to the real stairs); rotating red emergency beacons in corridors and stairwells (brings forward part of decision 36). Not chosen now: ceiling pipes and cable trays.
+57. **Generated textures and metre UVs (Phase 11, 14 Oct 2026):** every generated box uses a mesh from `Art/Meshes/BoxMeshes.asset` whose texture coordinates are in metres (side faces: V = height above the piece's floor), so material tiling = 1 / metres per repeat and the painted wall band lines up on every piece. Exterior walls, windows and exterior doors put plain exterior concrete on their +Z (outside) face via a second submesh.
+58. **Beacons (Phase 11 play-test, 14 Oct 2026):** two back-to-back red spot lights (intensity 20, range 12 m) on a rotor turning 300°/s inside a see-through red dome with a visible glowing reflector, so the beam visibly sweeps round the room.
+59. **Security equipment next (14 Oct 2026, developer request):** many more cameras (every room, several in big halls, stairwells) and different equipment types, plus grilles on windows. Room-independent items go into **Phase 11b**; room-specific ones (CCTV monitors, control panels, surveillance racks, metal detector gates, weapon lockers, ammunition cabinets, tactical and riot-shield racks) into **Phase 12**. Weapon lockers might become the spawn-room weapon selection (open question 6, ask then).
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -769,6 +772,24 @@ Play-test (developer, 13 Oct 2026): "doors are working good". Evidence (Editor.l
 
 **Developer feedback that starts Phase 11:** the building, doors and colours look like a hotel, not a prison (yellow walls, wooden-looking doors, doors swinging both ways). Decisions 53–56.
 
+### 7.15 Phase 11 (prison look) ✅ closed
+Approved plan (13 Oct 2026, decisions 53–56).
+
+Created or modified:
+- `Scripts/Editor/BoxMeshLibrary.cs` (new): unit-cube meshes with metre UVs, cached as sub-assets of `Art/Meshes/BoxMeshes.asset` (decision 57); optional "split" mesh whose +Z face is a second submesh. `BlockoutGeometry.Box` uses it and has an overload taking a +Z-face material.
+- `Scripts/Editor/PrisonLookMenu.cs` (new): **BreakOut08 → Phase 11 → Apply Prison Look** generates tileable textures with normal maps in `Art/Textures/Prison/` (`Wall_Interior` 3 × 4 m with the dark band, trim line, chips and scuffs; `Wall_Exterior` weathered with streaks; `Floor_Concrete` with joints every 1.5 m; `Metal_Worn`; `Hazard_Stripes`), applies them and the colours to the architecture materials, sets the night look's saturation to **0** (exposure 2.0 kept), then rebuilds the kit and the building. Re-running it resets these materials; tune the colours in `BuildingConfig`.
+- `BuildingConfig.cs`: Prison look section (wall paint, band, trim, band height 1 m, exterior and floor concrete, joint spacing, steel colour), cold lamp colour (0.86, 0.93, 1), security section (camera minimum room 4 cells, second camera from 24 cells, 6 beacons per floor, beacon colour/intensity 20/range 12).
+- `ArchitectureKitBuilder.cs`: **29 pieces**. New: `Wall_Solid_Exterior`, `Wall_Door_Exterior`, `Wall_Corner_Exterior`, `Security_Camera` (corner mount, panning head, LED), `Emergency_Beacon` (decision 58), `Floor_Hazard`, `Floor_Line`. Changed: `Wall_Door` is a steel door (leaf with a barred vision window, kick plates, three hinges, lock plate, levers); `Ceiling_Lamp` is a caged fluorescent tube; windows get exterior concrete outside; yard walls, parapets, cover blocks and watchtowers use exterior concrete. New materials: `Concrete_Exterior`, `Paint_Yellow`, `Hazard_Stripes`, `Camera_Body`, `Camera_Lens`, `LED_Red`, `Beacon_Red`, `Beacon_Glass`.
+- `Scripts/Environment/Door.cs`: always opens towards its wall's local +Z; while open, `Physics.IgnoreCollision` between the leaf and whoever opened it, restored when fully closed (decision 54). `Scripts/Environment/SecurityCamera.cs` (new): pan ±35° over 10 s and LED blink, scaled time, random phase.
+- `BuildingBuilder.cs`: room map per layout; doors rotated to open into the larger room (out of stairwells into the room, outwards in exterior walls); exterior wall/door/corner variants where an edge or post touches the outside; automatic placement under each floor of `Cameras` (inner corners between two solid walls, furthest from the room's middle; second camera in the farthest corner for big rooms; high on yard walls outdoors), `Beacons` (beside every stair entrance, then the two largest rooms; never in clock cells), `Markings` (hazard stripes at stair gates, the spawn exit and outdoor gateways; yellow lines along corridor walls), `Signs` (TextMeshPro "B1 / CONTAMINATION WARD" above every stair arrival, inside and outside, real and dead-end alike, and inside the spawn exit). The log reports the counts.
+- `IslandBuilder.cs`: default saturation 0. `NightVolumeProfile.asset`: saturation 0.
+
+Play-tests (developer, 13–14 Oct 2026): the new look approved ("the whole look changes and it become so good"); doors open one way out of the room and do not snag; stair gates correct; cameras pan and blink. Beacons needed a brighter red and a visible circular rotation → decision 58, then approved ("everything is good now"). The developer reported the rest of the game as good; Game Over and the escape were not separately logged this phase.
+
+Evidence (Editor.log): 0 compile errors; kit 29 pieces; two builds with the same signature **`0726F801`** (11408 pieces and markers); 39 clocks, 178 security cameras, 40 beacons, 902 floor markings, 29 signs. Some red Console entries were reported once but none appear in Editor.log; not reproduced.
+
+**Scene size:** `Main.unity` is now **36.4 MB** (was 30.2). Measured: each placed prefab costs about 3 KB of overrides, plus about 0.2 KB per renderer for its rendering-layer mask (27,420 such overrides). Phase 11b plans to merge floor markings and grilles into per-floor meshes and merge small kit parts per material to keep it under GitHub's 50 MB warning.
+
 ---
 
 ## 8. Current project state
@@ -786,6 +807,7 @@ Play-test (developer, 13 Oct 2026): "doors are working good". Evidence (Editor.l
 - Phase 7: `Level/Systems/GameStateController`, `Level/Systems/GameOverVolume`, `Level/UI/EventSystem`, `Level/UI/GameOverCanvas`; the player camera renders post-processing; F1 debug free camera on the player; `Assets/TextMesh Pro`.
 - Phase 8: `Building/Floor_G3`, `Floor_G4`, `Floor_G4_Yard` (outdoor, on the plateau north of the building); `Level/Systems/LightZoneController`; every floor has a `FloorLights` component and rendering-layer masks.
 - Phase 9: `Building/Floor_G5`, `Floor_G6` (outdoor roof with the helipad, helicopter and `ExtractionZone`); `Level/UI/EscapeCanvas`; `Environment/Ocean` is an `OceanSurface`.
+- Phase 10–11: steel doors on every indoor doorway; prison look (generated textures, two-tone walls, cold lamps); per floor `Cameras`, `Beacons`, `Markings`, `Signs` groups; `Level/UI/HudCanvas` (interaction prompt).
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
@@ -795,7 +817,7 @@ Play-test (developer, 13 Oct 2026): "doors are working good". Evidence (Editor.l
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. **Phase 11 (prison look, decisions 53–56)** plan awaiting approval; then **Phase 12 (furnishing, decisions 49–50)**. Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
+2. **Phase 11b (security equipment, decision 59)** plan presented 14 Oct 2026, awaiting approval; then **Phase 12 (furnishing, decisions 49–50, plus the room-specific equipment)**. Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
 3. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
 ---
@@ -855,7 +877,8 @@ These are designs, not yet implemented.
 | `GameStateController` | Small state machine: Playing / Paused / Failed now, Escaped later |
 | `GameOverScreen` | Fade-in overlay, post-processing pulse, Restart and Quit |
 | `FloorLights` / `LightZoneController` | Per-floor light lists; only the camera's floor ±1 stays lit (Phase 8) |
-| `Interactable` / `Door` / `PlayerInteractor` / `InteractionPrompt` | Things usable with E; hinged doors swinging away from the user; look-at check within 2.5 m; HUD prompt (Phase 10) |
+| `Interactable` / `Door` / `PlayerInteractor` / `InteractionPrompt` | Things usable with E; steel doors opening one fixed way, not blocking while open (Phase 11); look-at check within 2.5 m; HUD prompt (Phase 10) |
+| `SecurityCamera` | Decorative camera: panning head, blinking LED (Phase 11) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**

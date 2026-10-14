@@ -11,18 +11,36 @@ namespace BreakOut08.Editor
     {
         private const string LitShaderName = "Universal Render Pipeline/Lit";
 
-        /// <summary>Creates a static cube spanning two corners in the parent's local space.</summary>
+        /// <summary>
+        /// Creates a static cube spanning two corners in the parent's local space. Its texture coordinates are in metres
+        /// (see BoxMeshLibrary), so set texture tiling on the material as 1 / metres per repeat.
+        /// </summary>
         public static GameObject Box(Transform parent, string name, Vector3 cornerA, Vector3 cornerB, Material material, bool hasCollider = true)
+        {
+            return Box(parent, name, cornerA, cornerB, material, null, hasCollider);
+        }
+
+        /// <summary>
+        /// Like Box, but the +Z face uses <paramref name="positiveZMaterial"/> (e.g. plain exterior concrete on the outside
+        /// of an exterior wall, whose inside has the painted band). Null uses <paramref name="material"/> everywhere.
+        /// </summary>
+        public static GameObject Box(Transform parent, string name, Vector3 cornerA, Vector3 cornerB, Material material, Material positiveZMaterial, bool hasCollider = true)
         {
             Vector3 min = Vector3.Min(cornerA, cornerB);
             Vector3 max = Vector3.Max(cornerA, cornerB);
+            bool split = positiveZMaterial != null && positiveZMaterial != material;
 
             GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
             box.name = name;
             box.transform.SetParent(parent, false);
             box.transform.localPosition = (min + max) * 0.5f;
             box.transform.localScale = max - min;
-            box.GetComponent<MeshRenderer>().sharedMaterial = material;
+            box.GetComponent<MeshFilter>().sharedMesh = BoxMeshLibrary.Get(max - min, min.y, split);
+            var renderer = box.GetComponent<MeshRenderer>();
+            if (split)
+                renderer.sharedMaterials = new[] { material, positiveZMaterial };
+            else
+                renderer.sharedMaterial = material;
             if (!hasCollider)
                 Object.DestroyImmediate(box.GetComponent<BoxCollider>());
             box.isStatic = true;

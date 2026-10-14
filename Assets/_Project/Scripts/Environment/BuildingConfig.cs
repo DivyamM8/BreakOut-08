@@ -59,10 +59,40 @@ namespace BreakOut08.Environment
         [SerializeField, Min(1f)] private float railingBlockHeight = 2f;
 
         [Header("Ceiling lamps")]
-        [SerializeField] private Color lampColor = new Color(1f, 0.88f, 0.72f);
+        [Tooltip("Cold fluorescent white.")]
+        [SerializeField] private Color lampColor = new Color(0.86f, 0.93f, 1f);
         [SerializeField, Min(0f)] private float lampIntensity = 4f;
         [Tooltip("Keep this about room-sized: lamps cast no shadows, so a long range shines through walls.")]
         [SerializeField, Min(1f)] private float lampRange = 8f;
+
+        [Header("Prison look (BreakOut08 > Phase 11 > Apply Prison Look)")]
+        [Tooltip("Upper interior walls: pale painted concrete.")]
+        [SerializeField] private Color wallPaintColor = new Color(0.7f, 0.69f, 0.66f);
+        [Tooltip("Lower interior walls: the dark painted band.")]
+        [SerializeField] private Color bandPaintColor = new Color(0.2f, 0.27f, 0.25f);
+        [Tooltip("Thin line along the top of the band.")]
+        [SerializeField] private Color bandTrimColor = new Color(0.1f, 0.12f, 0.11f);
+        [Tooltip("Height of the painted band above the floor.")]
+        [SerializeField, Min(0.2f)] private float bandHeight = 1f;
+        [Tooltip("Outside of the building, yard walls and the roof.")]
+        [SerializeField] private Color exteriorConcreteColor = new Color(0.64f, 0.63f, 0.6f);
+        [Tooltip("Floors and ceilings (one slab is both).")]
+        [SerializeField] private Color floorConcreteColor = new Color(0.4f, 0.4f, 0.41f);
+        [Tooltip("Spacing of the joint lines in the floor concrete. Keep it a whole fraction of the cell size.")]
+        [SerializeField, Min(0.5f)] private float floorJointSpacing = 1.5f;
+        [Tooltip("Doors, frames and bars.")]
+        [SerializeField] private Color steelColor = new Color(0.46f, 0.49f, 0.5f);
+
+        [Header("Security cameras and beacons")]
+        [Tooltip("Rooms with at least this many cells get a security camera (prison cells and closets do not).")]
+        [SerializeField, Min(1)] private int cameraMinRoomCells = 4;
+        [Tooltip("Rooms with at least this many cells get a second camera in the opposite corner.")]
+        [SerializeField, Min(2)] private int cameraSecondRoomCells = 24;
+        [Tooltip("Most emergency beacons per floor (stair rooms first, then the largest rooms).")]
+        [SerializeField, Min(0)] private int beaconsPerFloor = 6;
+        [SerializeField] private Color beaconColor = new Color(1f, 0.03f, 0.02f);
+        [SerializeField, Min(0f)] private float beaconIntensity = 20f;
+        [SerializeField, Min(1f)] private float beaconRange = 12f;
 
         [Header("Yard (outdoor layouts)")]
         [SerializeField, Min(1f)] private float yardWallHeight = 4.5f;
@@ -128,6 +158,20 @@ namespace BreakOut08.Environment
         public Color LampColor => lampColor;
         public float LampIntensity => lampIntensity;
         public float LampRange => lampRange;
+        public Color WallPaintColor => wallPaintColor;
+        public Color BandPaintColor => bandPaintColor;
+        public Color BandTrimColor => bandTrimColor;
+        public float BandHeight => bandHeight;
+        public Color ExteriorConcreteColor => exteriorConcreteColor;
+        public Color FloorConcreteColor => floorConcreteColor;
+        public float FloorJointSpacing => floorJointSpacing;
+        public Color SteelColor => steelColor;
+        public int CameraMinRoomCells => cameraMinRoomCells;
+        public int CameraSecondRoomCells => cameraSecondRoomCells;
+        public int BeaconsPerFloor => beaconsPerFloor;
+        public Color BeaconColor => beaconColor;
+        public float BeaconIntensity => beaconIntensity;
+        public float BeaconRange => beaconRange;
 
         /// <summary>Wall height between the top of one slab and the underside of the next.</summary>
         public float WallHeight => floorHeight - slabThickness;
@@ -150,6 +194,7 @@ namespace BreakOut08.Environment
             cellDoorWidth = Mathf.Min(cellDoorWidth, cellSize * 0.5f);
             stairGateWidth = Mathf.Min(stairGateWidth, cellSize - 2f * wallThickness);
             barThickness = Mathf.Min(barThickness, barSpacing * 0.5f);
+            bandHeight = Mathf.Min(bandHeight, WallHeight - 0.5f);
         }
     }
 }

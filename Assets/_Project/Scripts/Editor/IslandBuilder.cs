@@ -448,7 +448,7 @@ namespace BreakOut08.Editor
             var colour = AddOverride<ColorAdjustments>(profile);
             colour.postExposure.Override(2f);
             colour.contrast.Override(12f);
-            colour.saturation.Override(40f);
+            colour.saturation.Override(0f);
             AddOverride<WhiteBalance>(profile).temperature.Override(-12f);
 
             AssetDatabase.SaveAssets();
