@@ -575,6 +575,7 @@ namespace BreakOut08.Editor
             else
                 BuildCoveredRoofs(floor, config, covered, signature);
             BuildMarkers(floor, plan, config, links, signature);
+            PlaceWeaponRack(floor, plan, config, signature);
             BuildCameras(floor, plan, config, rooms, covered, links, signature);
             var usedSlots = new HashSet<(Vector2Int, Vector2Int)>();
             if (!plan.Outdoor)
@@ -935,6 +936,50 @@ namespace BreakOut08.Editor
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// The weapon rack (Phase 14) against the solid wall shared by the 'R' cells (the spawn room's weapon area),
+        /// centred along them and facing into the room. Skipped with a warning until Set Up Weapons has made it.
+        /// </summary>
+        private static void PlaceWeaponRack(Transform floor, FloorPlan plan, BuildingConfig config, StringBuilder signature)
+        {
+            FloorGrid grid = plan.Grid;
+            var cells = new List<Vector2Int>();
+            for (int z = 0; z < grid.Depth; z++)
+                for (int x = 0; x < grid.Width; x++)
+                    if (grid.Cells[x, z] == FloorLayoutParser.WeaponArea)
+                        cells.Add(new Vector2Int(x, z));
+            if (cells.Count == 0)
+                return;
+
+            Vector2Int? wall = null;
+            foreach (Vector2Int direction in WallDirections)
+            {
+                if (cells.All(c => EdgeBetween(grid, c, c + direction) == FloorLayoutParser.Wall))
+                {
+                    wall = direction;
+                    break;
+                }
+            }
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(WeaponSetupMenu.RackPrefabPath);
+            if (!wall.HasValue || prefab == null)
+            {
+                Debug.LogWarning(prefab == null
+                    ? "[BuildingBuilder] No weapon rack yet; run BreakOut08 > Phase 14 > Set Up Weapons."
+                    : $"[BuildingBuilder] {plan.Layout.FloorId}: the 'R' cells share no solid wall; no weapon rack placed.");
+                return;
+            }
+
+            Vector3 position = Vector3.zero;
+            foreach (Vector2Int cell in cells)
+                position += SlotMiddle(cell, wall.Value, config.CellSize);
+            position /= cells.Count;
+            float rotation = YawFor(-wall.Value);
+            Transform group = BlockoutGeometry.Group(floor, "Weapon_Rack");
+            var rack = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
+            rack.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, rotation, 0f));
+            AppendSignature(signature, group, prefab.name, position, rotation);
         }
 
         /// <summary>

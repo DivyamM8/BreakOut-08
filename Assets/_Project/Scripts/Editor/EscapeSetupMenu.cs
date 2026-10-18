@@ -220,7 +220,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>A URP Particles/Unlit material, additive (glowing fire) or alpha-blended (smoke). Kept once created.</summary>
-        private static Material GetOrCreateParticleMaterial(string materialName, Texture2D texture, Color color, bool additive)
+        internal static Material GetOrCreateParticleMaterial(string materialName, Texture2D texture, Color color, bool additive)
         {
             string path = $"{MaterialFolder}/{materialName}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);

@@ -1,5 +1,58 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4191422635395414114
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8007919549892581846}
+  - component: {fileID: 5503977965980150346}
+  m_Layer: 0
+  m_Name: WeaponHolder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8007919549892581846
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4191422635395414114}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5481251976149431144}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5503977965980150346
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4191422635395414114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 747b7b82a63e3409e950ddc9631007c8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Weapons.WeaponViewPose
+  aimSpeed: 10
+  swayAmount: 0.012
+  swayLimit: 0.04
+  bobAmount: 0.012
+  bobSpeed: 9
+  kickRecovery: 14
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &8109692828841125526
 GameObject:
   m_ObjectHideFlags: 0
@@ -31,7 +84,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 1.65, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8007919549892581846}
   m_Father: {fileID: 4841472706550701626}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!20 &666141020083204893
@@ -65,7 +119,7 @@ Camera:
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.05
+  near clip plane: 0.02
   far clip plane: 1000
   field of view: 75
   orthographic: 0
@@ -153,6 +207,8 @@ GameObject:
   - component: {fileID: 5729797756817173053}
   - component: {fileID: 1004503139724510644}
   - component: {fileID: 7764576353565841399}
+  - component: {fileID: 3972064822858570}
+  - component: {fileID: 2321947432724759526}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -287,3 +343,45 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Audio.FootstepAudio
   landingAirTime: 0.3
+--- !u!114 &3972064822858570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8837263754598548047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a285d5c11ffd6b9c847f336f10cdec0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Weapons.WeaponEffects
+  flashMaterial: {fileID: 2100000, guid: 48985bb7316c8c637b3e10e5567df689, type: 2}
+  sparkMaterial: {fileID: 2100000, guid: 24acbe70f84304849be797a4b869cbfd, type: 2}
+  dustMaterial: {fileID: 2100000, guid: c984b7b0a0442a6988e02ba225328760, type: 2}
+  holeMaterial: {fileID: 2100000, guid: 83d8923871d32d2a1ab03e8029487ad6, type: 2}
+  shellMaterial: {fileID: 2100000, guid: e07ca48548a02f55a9c562c2d466f81c, type: 2}
+  holeCount: 80
+  shellCount: 24
+  flashLightColor: {r: 1, g: 0.75, b: 0.4, a: 1}
+  flashLightIntensity: 6
+  flashSeconds: 0.05
+--- !u!114 &2321947432724759526
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8837263754598548047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae42b13ed6de3497a80ffe345204e709, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Weapons.PlayerWeapons
+  pistol: {fileID: 11400000, guid: 4cb443dbfad974f8ca76cdcb5c22f3c9, type: 2}
+  view: {fileID: 666141020083204893}
+  holder: {fileID: 5503977965980150346}
+  effects: {fileID: 3972064822858570}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  switchSeconds: 0.25

@@ -43,6 +43,7 @@ namespace BreakOut08.Editor
                 ("doorPitch", "Door pitch (lower = heavier)", null),
                 ("explosionLevel", "Escape explosions", c => c.Explosions),
                 ("bigExplosionLevel", "Big detonation (escape, Game Over)", c => c.BigExplosions),
+                ("gunshotLevel", "Weapons (shots, reloads, clicks)", null),
                 ("ringingLevel", "Drone after the Game Over blast", c => One(c.Ringing)),
             }),
             ("Ambience", new (string, string, Func<AudioConfig, AudioClip[]>)[]

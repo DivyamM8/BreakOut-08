@@ -18,6 +18,9 @@ namespace BreakOut08.Audio
     [DefaultExecutionOrder(-50)]
     public class SoundSystem : MonoBehaviour
     {
+        /// <summary>Volume group of a short sound (each has its own level in AudioConfig).</summary>
+        public enum Group { Effects, Gunshots }
+
         [SerializeField] private AudioConfig config;
         [SerializeField] private CountdownTimer timer;
         [SerializeField] private GameStateController gameState;
@@ -74,7 +77,8 @@ namespace BreakOut08.Audio
             alarm.spatialBlend = 0f;
             alarm.loop = true;
             alarm.volume = 0f;
-            flatVoices = new AudioSource[4];
+            // Enough flat voices for fast gunfire overlapping footsteps and reloads.
+            flatVoices = new AudioSource[8];
             for (int i = 0; i < flatVoices.Length; i++)
             {
                 flatVoices[i] = gameObject.AddComponent<AudioSource>();
@@ -166,7 +170,7 @@ namespace BreakOut08.Audio
         }
 
         /// <summary>Plays one of <paramref name="clips"/> without position (the player's own sounds, stingers).</summary>
-        public static void PlayFlat(AudioClip[] clips, float volume, float pitchJitter = 0f, float pitch = 1f)
+        public static void PlayFlat(AudioClip[] clips, float volume, float pitchJitter = 0f, float pitch = 1f, Group group = Group.Effects)
         {
             AudioClip clip = Pick(clips);
             if (Instance == null || clip == null)
@@ -174,7 +178,7 @@ namespace BreakOut08.Audio
             AudioSource voice = Instance.flatVoices[Instance.nextFlatVoice];
             Instance.nextFlatVoice = (Instance.nextFlatVoice + 1) % Instance.flatVoices.Length;
             voice.pitch = pitch + UnityEngine.Random.Range(-pitchJitter, pitchJitter);
-            voice.volume = volume * Instance.config.EffectsVolume;
+            voice.volume = volume * Instance.config.EffectsVolume * (group == Group.Gunshots ? Instance.config.GunshotLevel : 1f);
             voice.clip = clip;
             voice.Play();
         }

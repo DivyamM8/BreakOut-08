@@ -22,9 +22,43 @@ namespace BreakOut08.Environment
         private float currentAngle;
         private float targetAngle;
 
+        private Transform lockedAgainst;
+        private Vector3 lockOutside;
+        private Vector3 lockWallPoint;
+
         public bool IsOpen { get; private set; }
 
+        /// <summary>Locked doors cannot be used; the spawn-room door locks once the countdown starts.</summary>
+        public bool IsLocked { get; private set; }
+
         public override string Prompt => IsOpen ? "Close door" : "Open door";
+
+        public override bool CanInteract => base.CanInteract && !IsLocked;
+
+        /// <summary>
+        /// Locks the door. If it is open, it closes only once <paramref name="watch"/> (the player) is on the
+        /// <paramref name="outside"/> side of the wall and clear of the door's swing, so it never sweeps into them and
+        /// never shuts them back in (stepping back through just keeps it open until they leave again).
+        /// </summary>
+        public void LockWhenClear(Transform watch, Vector3 outside)
+        {
+            IsLocked = true;
+            lockedAgainst = watch;
+            outside.y = 0f;
+            lockOutside = outside.sqrMagnitude > 0.001f ? outside.normalized : Vector3.zero;
+            lockWallPoint = transform.parent != null ? transform.parent.position : transform.position;
+        }
+
+        private bool WatchedIsOutAndClear()
+        {
+            if (lockedAgainst == null)
+                return true;
+            Vector3 offset = lockedAgainst.position - lockWallPoint;
+            offset.y = 0f;
+            if (lockOutside == Vector3.zero)
+                return offset.magnitude > 2.2f;
+            return Vector3.Dot(offset, lockOutside) > 2.2f;
+        }
 
         // A negative angle swings the leaf towards the wall's local +Z side.
         private float OpenAngle => -openAngle;
@@ -66,6 +100,8 @@ namespace BreakOut08.Environment
 
         private void Update()
         {
+            if (IsLocked && IsOpen && WatchedIsOutAndClear())
+                Close();
             if (Mathf.Approximately(currentAngle, targetAngle))
                 return;
 

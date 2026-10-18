@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af9c04800838afa82822ab9213d84dbc, type: 3}
+  m_Name: AssaultRifle
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Weapons.WeaponData
+  displayName: Assault Rifle
+  summary: "automatic \xB7 30 rounds \xB7 steady at range"
+  viewPrefab: {fileID: 460264827636446831, guid: 29c01cbc9d6ce6e1e80565db8ca4966c, type: 3}
+  measuredModel: AssaultRifle2_1
+  fireMode: 0
+  roundsPerMinute: 600
+  damage: 24
+  pellets: 1
+  range: 150
+  falloffStart: 50
+  hipSpread: 2.2
+  aimSpread: 0.35
+  movingSpread: 2.5
+  spreadPerShot: 0.35
+  recoilUp: 0.9
+  recoilSide: 0.35
+  kickBack: 0.04
+  magazineSize: 30
+  startingReserve: 90
+  reloadSeconds: 2.1
+  reloadsOneByOne: 0
+  aimFieldOfView: 48
+  hipPosition: {x: 0.15, y: -0.2689523, z: 0.3608}
+  aimPosition: {x: 0.029612556, y: -0.10286417, z: 0.17652202}
+  aimRotation: {x: -3.5, y: -4, z: 0}
+  muzzle: {x: -0.00000008941628, y: 0.07675646, z: 0.43}
+  ejectionPort: {x: 0.028817855, y: 0.07447616, z: 0.086}
+  shots:
+  - {fileID: 8300000, guid: 5b34d6f040caf7fe692cfc8e39f54710, type: 3}
+  - {fileID: 8300000, guid: 3e4c16467eb5c667e8cf120ee9faa034, type: 3}
+  - {fileID: 8300000, guid: 0cd36292068e18d3294a9a2d60799c4c, type: 3}
+  reload: {fileID: 8300000, guid: 1ea1d3b204c101069bc02d79ec2a44cc, type: 3}
+  action: {fileID: 0}
+  dryFire: {fileID: 8300000, guid: 26a791cd96b49eee29febf17c873209f, type: 3}
+  equip: {fileID: 8300000, guid: 4a88fdee51429ca41a1d4e4e66422bc0, type: 3}

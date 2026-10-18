@@ -44,6 +44,8 @@ namespace BreakOut08.Audio
         [SerializeField, Range(0f, 1f)] private float landingLevel = 1f;
         [SerializeField, Range(0f, 1f)] private float explosionLevel = 1f;
         [SerializeField, Range(0f, 1f)] private float bigExplosionLevel = 1f;
+        [Tooltip("Weapons: shots, reloads, clicks (Phase 14).")]
+        [SerializeField, Range(0f, 1f)] private float gunshotLevel = 0.8f;
         [Tooltip("Played lower than recorded, so the doors sound like heavy steel.")]
         [SerializeField, Range(0.5f, 1.5f)] private float doorPitch = 0.8f;
         [SerializeField] private AudioClip[] explosions = new AudioClip[0];
@@ -108,6 +110,7 @@ namespace BreakOut08.Audio
         public float LandingLevel => landingLevel;
         public float ExplosionLevel => explosionLevel;
         public float BigExplosionLevel => bigExplosionLevel;
+        public float GunshotLevel => gunshotLevel;
         public float DripLevel => dripLevel;
         public float KlaxonLevel => klaxonLevel;
         public float KlaxonPitch => klaxonPitch;

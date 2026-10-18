@@ -23,6 +23,13 @@ namespace BreakOut08.Player
         public bool IsCrouched { get; private set; }
         public bool IsSprinting { get; private set; }
 
+        /// <summary>Kicks the view up (degrees) and sideways (degrees), e.g. weapon recoil.</summary>
+        public void AddRecoil(float upDegrees, float sideDegrees)
+        {
+            pitch = Mathf.Clamp(pitch - upDegrees, -config.MaxLookAngle, config.MaxLookAngle);
+            transform.Rotate(0f, sideDegrees, 0f);
+        }
+
         private void Awake()
         {
             controller = GetComponent<CharacterController>();

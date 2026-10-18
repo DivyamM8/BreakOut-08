@@ -20,6 +20,10 @@ namespace BreakOut08.Player
         private InputAction interactAction;
         private InputAction freeCameraAction;
         private InputAction placePlayerAction;
+        private InputAction attackAction;
+        private InputAction aimAction;
+        private InputAction reloadAction;
+        private InputAction switchWeaponAction;
 
         public Vector2 Move => moveAction?.ReadValue<Vector2>() ?? Vector2.zero;
         public Vector2 Look => lookAction?.ReadValue<Vector2>() ?? Vector2.zero;
@@ -33,6 +37,14 @@ namespace BreakOut08.Player
         public bool FreeCameraTogglePressed => freeCameraAction != null && freeCameraAction.WasPressedThisFrame();
         /// <summary>F2: while flying the debug camera, put the player where the camera is (Editor and development builds only).</summary>
         public bool PlacePlayerPressed => placePlayerAction != null && placePlayerAction.WasPressedThisFrame();
+        /// <summary>Left mouse button.</summary>
+        public bool AttackHeld => attackAction != null && attackAction.IsPressed();
+        public bool AttackPressed => attackAction != null && attackAction.WasPressedThisFrame();
+        /// <summary>Right mouse button.</summary>
+        public bool AimHeld => aimAction != null && aimAction.IsPressed();
+        public bool ReloadPressed => reloadAction != null && reloadAction.WasPressedThisFrame();
+        /// <summary>Q or the scroll wheel (either direction).</summary>
+        public bool SwitchWeaponPressed => switchWeaponAction != null && switchWeaponAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -53,6 +65,10 @@ namespace BreakOut08.Player
             interactAction = playerMap.FindAction("Interact", throwIfNotFound: true);
             freeCameraAction = playerMap.FindAction("ToggleFreeCamera", throwIfNotFound: true);
             placePlayerAction = playerMap.FindAction("PlacePlayerHere", throwIfNotFound: true);
+            attackAction = playerMap.FindAction("Attack", throwIfNotFound: true);
+            aimAction = playerMap.FindAction("Aim", throwIfNotFound: true);
+            reloadAction = playerMap.FindAction("Reload", throwIfNotFound: true);
+            switchWeaponAction = playerMap.FindAction("SwitchWeapon", throwIfNotFound: true);
         }
 
         private void OnEnable()

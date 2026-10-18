@@ -87,7 +87,7 @@ namespace BreakOut08.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void BuildHud(Transform ui, PlayerInteractor interactor)
+        internal static void BuildHud(Transform ui, PlayerInteractor interactor)
         {
             Transform old = ui.Find(CanvasName);
             if (old != null)

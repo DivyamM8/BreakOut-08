@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 18 October 2026, **Phase 13 closed (sound)**. Next: plan the next phase (weapons and the spawn-room weapon selection need open question 6).
+> **Last updated:** 19 October 2026, **Phase 14 closed (weapons)**. Next: plan Phase 15 (health, medkits, ammunition pickups, checkpoints, respawn). The developer is looking for better gun and helicopter models (§8).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -126,7 +126,7 @@ Ctrl is currently unassigned.
 - No weapon replacement, attachments, or upgrades.
 - The B2 spawn room layout must reserve space for weapon selection.
 
-❓ The form of weapon selection is not designed (e.g. weapon lockers or racks). Do not design it without asking.
+- **Weapon selection (open question 6, resolved 18 Oct 2026, decision 67):** a glass-fronted gun rack on the spawn room's weapon wall. E opens it (it stays open); look at a gun and press E to take it; taking another swaps them, so weapons can be tried in the spawn room. Leaving the spawn room starts the countdown and the spawn door locks behind the player, so the last choice is final.
 
 ### 2.7 Health and healing
 - Maximum health: **100 HP**. No passive regeneration.
@@ -283,6 +283,10 @@ These were explicitly agreed. Do not change them without the developer's approva
 64. **Sound sources (Phase 13, 17–18 Oct 2026):** recorded sounds are **CC0** (free for any use, no credit required): Kenney *Impact Sounds*, *RPG Audio* and *Sci-fi Sounds*, OpenGameArt *Beach Ocean Waves* (jasinski), *Sea and river wave sounds* (RandomMind) and *Icy Heights* wind (Écrivain), fetched and cut into loops by Claude (ffmpeg); listed in `Audio/CREDITS.md`. Sounds no CC0 library had are **synthesised by our own tool** (`Audio/Generated`). The developer chose CC0 packs over all-generated sound. The first generated sounds and two Kenney sci-fi loops were harsh ("very high pitch"); generated sounds are now smooth and gently low-passed, the computer and generator hums are generated.
 65. **One building-wide alarm (Phase 13, developer request):** instead of every wall siren wailing, the `SoundSystem` plays **one 2D alarm wail in waves** (15 s on, 25 s off) once the countdown starts, after the klaxon; silent before the countdown and after Game Over or the escape. Wall sirens are silent props; beacons stay visual. The wail and klaxon keep their original pitch (550–1000 Hz wail, 330/392 Hz klaxon), with a smoother tone.
 66. **Helicopter sound only on the roof (Phase 13, developer request):** while idle it is heard only when the listener is up on G6 (fading in over the top of the roof stairs, silent on G5); once the rotors speed up for the escape it is heard everywhere. **Sound Mixer** (editor window): every level and the klaxon, alarm and clock pitches are sliders, heard live in Play Mode with ▶ test buttons; values live in `Config/AudioConfig.asset` (the developer's tuned values: klaxon pitch 1.24, computers 0.22, helicopter 0.69, alarm wail 0.5). An in-game settings panel is left for the pause/main menu phase.
+67. **Weapon rack and final choice (Phase 14, 18–19 Oct 2026; open question 6):** see §2.6. The rack's doors open once and never close (a closing door trapped the developer). The spawn-room door (`E`) locks when the countdown starts and closes only once the player is outside and clear of its swing (re-entering keeps it open); E no longer works on it. Guns stand upright at eye level (middles at 1.45 m) on pegs with name plates, lit by a small warm bulb.
+68. **Weapons (Phase 14):** hitscan from the camera with spread, range and damage fall-off. Assault rifle (automatic 600 rpm, 24 dmg, 30/90), SMG (automatic 840 rpm, 16 dmg, 35/105), pump shotgun (70 rpm, 8 × 14 dmg, 6/24, loads shell by shell), pistol (semi, 26 dmg, 12/36, always carried). Aim (RMB) zooms and steadies; no firing while sprinting; Q / scroll switches; R reloads. Values in `Config/Weapons/*.asset`.
+69. **Weapon look and sound sources (Phase 14):** models are CC0 **Quaternius Ultimate Gun Pack** (OBJ: `AssaultRifle2_1`, `SubmachineGun_5`, `Shotgun_1`, `Pistol_2`); shots are cut from the CC0 **Free Firearm Sound Library** (AR-15, Carl Gustav M45, Mossberg, Walther PPQ), reloads from CC0 *Gun reload sounds*, clicks from Kenney. The developer may replace the gun and helicopter models with ones they choose (FBX preferred, one upright gun per file, ≤ 20k triangles, ≤ 2K textures, CC0/CC-BY or Asset Store); Set Up Weapons accepts FBX or OBJ, finds the long axis and the muzzle, and re-measures hold and aim positions when a model changes.
+70. **Aiming and crosshair (Phase 14 play-test):** aiming brings the barrel in from the lower right with the **muzzle tip on the crosshair** (`aimRotation`, `aimPosition`, calculated when `aimRotation` is zero); the crosshair is bigger and becomes an **X** while aiming.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -839,6 +843,19 @@ Play-tests (developer, 18 Oct 2026): helicopter and explosions good from the sta
 
 Evidence (Editor.log): 0 compile errors; three builds with the unchanged signature **`D5C25F43`**. `Main.unity` 38.9 MB.
 
+### 7.19 Phase 14 (weapons) ✅ closed
+Approved plan (18 Oct 2026); choices: CC0 gun models, look-and-press-E selection, CC0 recordings.
+
+Created or modified:
+- `Art/Models/Weapons/` (OBJ + MTL, `CREDITS.md`), `Audio/Weapons/` (19 sounds; `Audio/CREDITS.md` extended), `Art/VFX/Muzzle_Flash.png`, `Bullet_Hole.png`, `Materials/Weapons/`, `Materials/Props/Muzzle_Flash|Impact_Spark|Impact_Dust|Bullet_Hole`.
+- `Scripts/Weapons/` (new, `BreakOut08.Weapons`): `WeaponData` (stats, view positions, aim rotation, sounds), `PlayerWeapons` (slots, ammo, fire modes, pellets, spread, recoil, reload incl. one-by-one, switching, aim zoom, `GivePrimary` swaps and returns the previous weapon), `WeaponViewPose` (hip/aim blend, sway, bob, kick, sprint pose, lowering, wall pull-back; view models on all rendering layers, no shadows), `WeaponEffects` (pooled muzzle flash + light, shells, sparks, dust, bullet holes), `WeaponRack` / `RackWeapon` (decision 67), `ShootingTarget`. `Scripts/Core/IDamageable.cs`. `Scripts/UI/WeaponHud.cs` (ammo, weapon name, spread crosshair, X while aiming).
+- Changed: `PlayerInputReader` (Attack, Aim, Reload, SwitchWeapon), `FirstPersonController.AddRecoil`, `Door` (`IsLocked`, `LockWhenClear`), `CountdownStartTrigger` (locks the nearest door, outside = its forward), `AudioConfig.gunshotLevel` + Sound Mixer row, `SoundSystem.PlayFlat` group, `BuildingBuilder.PlaceWeaponRack` (on the wall shared by the `R` cells), `EscapeSetupMenu.GetOrCreateParticleMaterial` and `InteractionSetupMenu.BuildHud` now `internal`.
+- `Scripts/Editor/WeaponSetupMenu.cs` (new): **BreakOut08 → Phase 14 → Set Up Weapons** (import, view prefabs `Prefabs/Weapons/*`, `Config/Weapons/*`, rack `Prefabs/Props/Weapon_Rack.prefab`, player prefab: `PlayerWeapons`, `WeaponHolder`, `WeaponEffects`, near clip 0.02 m; Game Over list; `Level/UI/WeaponHudCanvas`; rebuild) and **Build Weapons Sandbox** (`Scenes/Sandbox_Weapons.unity`: range with targets at 5–55 m, a steel plate, the rack, the player, HUD; not in Build Settings).
+
+Play-tests (developer, 18–19 Oct 2026): guns, shooting and HUD work. Requested and done: guns at eye level, warm bulb, bigger crosshair and an X while aiming, a better aim view (decision 70), freely swappable weapons in the spawn room and the door locking behind (decision 67). Bugs found and fixed: the closing rack doors trapped the player; re-entering before the spawn door closed shut the player in (now closes only when the player is outside). **The last door fix is not yet re-tested by the developer.**
+
+Evidence (Editor.log): 0 compile errors; Set Up Weapons ran (models measured); two builds with the same signature **`58E042B2`** (13152 pieces); `[WeaponRack] Took the Assault Rifle`. `Main.unity` 38.9 MB.
+
 ---
 
 ## 8. Current project state
@@ -859,16 +876,18 @@ Evidence (Editor.log): 0 compile errors; three builds with the unchanged signatu
 - Phase 10–11: steel doors on every indoor doorway; prison look (generated textures, two-tone walls, cold lamps); per floor `Cameras`, `Beacons`, `Markings`, `Signs` groups; `Level/UI/HudCanvas` (interaction prompt).
 - Phase 11b–12: per floor `Domes`, `Equipment`, `Warnings`, `Props` groups (security equipment, warning signs, furniture by room type).
 - Phase 13: `Level/Systems/SoundSystem` (with `AmbienceMixer`), `Config/AudioConfig.asset`, `Assets/_Project/Audio/`; footsteps on the player.
+- Phase 14: weapons on the player (pistol + rack choice), the weapon rack in the B2 spawn room, `Level/UI/WeaponHudCanvas`, `Sandbox_Weapons` test scene.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No weapons, health, pickups, keys, enemies, HUD, pause or main menu, music, or in-game settings yet.
+- No health, pickups, keys, enemies, health HUD, pause or main menu, music, or in-game settings yet.
 - No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
+2. **Developer is choosing models:** better gun models (and a helicopter model) to replace the CC0 placeholders; when they arrive, swap them in (decision 69) and re-test the spawn door (§7.19).
+2b. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
 3. ~~Phase 12 (furnishing)~~ done (§7.17). **Next:** plan the next phase with the developer; weapons and the spawn-room weapon selection need open question 6 first. `Main.unity` is 38.9 MB: before adding many more placed objects, consider splitting the generated building out of `Main` (GitHub warns at 50 MB). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
 4. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
 
@@ -933,6 +952,7 @@ These are designs, not yet implemented.
 | `SecurityCamera` | Decorative camera / dome / searchlight: panning head, blinking LED (Phase 11) |
 | `Blinker` | Blinking LEDs and strobes (Phase 11b) |
 | `SoundSystem` / `AmbienceMixer` / `FootstepAudio` / `LoopingSound` / `HelicopterSound` | Sound hub and alarms, ambience beds, footsteps, machine loops, helicopter rotor (Phase 13) |
+| `PlayerWeapons` / `WeaponViewPose` / `WeaponEffects` / `WeaponRack` / `RackWeapon` / `WeaponHud` / `IDamageable` | Weapons, view pose, shot effects, spawn-room rack, ammo HUD and crosshair, damage interface (Phase 14) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**
@@ -992,7 +1012,7 @@ These are designs, not yet implemented.
 | ~~3~~ | ~~FloorLayout legend and format~~ Resolved in Phase 3 (§9.2) | — |
 | ~~4~~ | ~~Wall clocks per floor~~ Resolved in Phase 6 by the developer: **hand-picked `K` spots, about 4–6 per floor** (20 on B2–G2), wall-mounted only | — |
 | ~~5~~ | ~~Game Over actions~~ Resolved in Phase 7: Restart and Quit | — |
-| 6 | Form of weapon selection in the spawn room | Weapons phase |
+| ~~6~~ | ~~Form of weapon selection~~ Resolved: gun rack, look and press E, swappable until leaving the spawn room (decision 67) | — |
 | 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
 | 9 | Extraction sequence details. **Mostly resolved:** simple escape sequence (§3 item 46). Open: presentation details, any final encounter. | Phase 9 / enemy phases |
