@@ -14,6 +14,9 @@ namespace BreakOut08.Core
         /// <summary>The helicopter in the loaded scene, if any.</summary>
         public static Helicopter Current { get; private set; }
 
+        /// <summary>Current rotor speed factor (idle is low, 1 = full speed); the rotor sound follows it.</summary>
+        public float RotorSpeed { get; private set; }
+
         private void OnEnable()
         {
             Current = this;
@@ -28,6 +31,7 @@ namespace BreakOut08.Core
 
         public void SetRotorSpeed(float factor)
         {
+            RotorSpeed = factor;
             foreach (Spinner rotor in rotors)
             {
                 if (rotor != null)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BreakOut08.Audio;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -93,6 +94,7 @@ namespace BreakOut08.Editor
                 try
                 {
                     prop.Value(root.transform, mats);
+                    AddSound(root.transform, prop.Key);
                     MeshMerger.MergePiece(root.transform, $"Prop_{prop.Key}");
                     BoxMeshLibrary.SaveIfDirty();
                     MeshMerger.SaveIfDirty(MeshMerger.KitAssetPath);
@@ -105,6 +107,22 @@ namespace BreakOut08.Editor
             }
             AssetDatabase.SaveAssets();
             Debug.Log($"[PropKit] Built {Builders.Count} prop prefabs in {PrefabFolder}");
+        }
+
+        /// <summary>Machines hum: monitors, panels and server racks, and generators (Phase 13).</summary>
+        private static void AddSound(Transform root, string propName)
+        {
+            switch (propName)
+            {
+                case "CCTV_Monitor_Wall":
+                case "Control_Panel":
+                case "Surveillance_Rack":
+                    root.gameObject.AddComponent<LoopingSound>().Configure(AudioConfig.Loop.Computer, 1f, 8f, false, 1.2f);
+                    break;
+                case "Generator":
+                    root.gameObject.AddComponent<LoopingSound>().Configure(AudioConfig.Loop.Generator, 1f, 16f, false, 0.8f);
+                    break;
+            }
         }
 
         public static bool IsComplete()

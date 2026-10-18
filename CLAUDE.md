@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 14 October 2026, **Phase 12 closed (rooms furnished by type)**. Next: plan the next phase (weapons and the spawn-room weapon selection need open question 6).
+> **Last updated:** 18 October 2026, **Phase 13 closed (sound)**. Next: plan the next phase (weapons and the spawn-room weapon selection need open question 6).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -204,6 +204,7 @@ Keep this practical. No complex AI, scripted-encounter frameworks, or extra mech
   - Cues for major encounters.
   - Basic music and occasional jump-scare sounds.
 - 🔵 No audio is required for the first evaluation.
+- **Sound exists since Phase 13** (§7.18, decisions 64–66): footsteps, doors, ambience, machines, alarms, helicopter, explosions. Music and jump-scare sounds are not made yet.
 
 ---
 
@@ -279,6 +280,9 @@ These were explicitly agreed. Do not change them without the developer's approva
 61. **Deterrent texts (Phase 11b, 14 Oct 2026):** stencilled warning signs on corridor and hall walls (texts in `BuildingConfig`, used in turn; plain stencils **red or yellow**, because black did not show on the walls; texts starting WARNING/STOP on yellow plates with black text, RESTRICTED/AUTHORIZED on red plates with white text), floor stencils ("NO INMATES / BEYOND THIS LINE" at every stair gate, "STAY IN LINE / KEEP MOVING" in corridors; "WALK IN SINGLE FILE" was replaced as unclear), cell number plates ("B2-07"), "WARNING / LETHAL FORCE AUTHORIZED" outdoors. The floor-name signs above stair arrivals are now yellow.
 62. **Furnishing (Phase 12, 14 Oct 2026):** room types are `@room x z type` lines after the grid in each layout (anything after `//` is a comment); prison cells, corridors (≥ half corridor cells) and the spawn room are recognised automatically, and the spawn room stays empty until the weapon selection (open question 6). Props are **prefab instances** of `Prefabs/Props/Furniture` (not merged per floor: merged mesh data for ~1,000 props would be about 30 MB, instances cost about 3.5 KB each). Rules in `BuildingBuilder.Furnishing.cs`; wall props against solid walls (one per cell, never next to doorways, gates, open cell doors or stair blocks, never in clock cells or on used wall slots); centre props only in cells open on all sides, off the paths between doorways, and only if all doorways stay connected; barricades close one row of a wide corridor at most.
 63. **Beacon beams (Phase 12 play-test, 14 Oct 2026):** the beacon lights cast no shadows, so a beam pointing into its own wall lit the room behind. `BeaconLights` fades each beam out while it faces the wall (off below facing −0.15, full above 0.45); beams aim 32° down; range 9 m. A beam grazing a side wall can still tint the other side slightly (real shadows would cost too much); accepted by the developer ("somewhat better").
+64. **Sound sources (Phase 13, 17–18 Oct 2026):** recorded sounds are **CC0** (free for any use, no credit required): Kenney *Impact Sounds*, *RPG Audio* and *Sci-fi Sounds*, OpenGameArt *Beach Ocean Waves* (jasinski), *Sea and river wave sounds* (RandomMind) and *Icy Heights* wind (Écrivain), fetched and cut into loops by Claude (ffmpeg); listed in `Audio/CREDITS.md`. Sounds no CC0 library had are **synthesised by our own tool** (`Audio/Generated`). The developer chose CC0 packs over all-generated sound. The first generated sounds and two Kenney sci-fi loops were harsh ("very high pitch"); generated sounds are now smooth and gently low-passed, the computer and generator hums are generated.
+65. **One building-wide alarm (Phase 13, developer request):** instead of every wall siren wailing, the `SoundSystem` plays **one 2D alarm wail in waves** (15 s on, 25 s off) once the countdown starts, after the klaxon; silent before the countdown and after Game Over or the escape. Wall sirens are silent props; beacons stay visual. The wail and klaxon keep their original pitch (550–1000 Hz wail, 330/392 Hz klaxon), with a smoother tone.
+66. **Helicopter sound only on the roof (Phase 13, developer request):** while idle it is heard only when the listener is up on G6 (fading in over the top of the roof stairs, silent on G5); once the rotors speed up for the escape it is heard everywhere. **Sound Mixer** (editor window): every level and the klaxon, alarm and clock pitches are sliders, heard live in Play Mode with ▶ test buttons; values live in `Config/AudioConfig.asset` (the developer's tuned values: klaxon pitch 1.24, computers 0.22, helicopter 0.69, alarm wail 0.5). An in-game settings panel is left for the pause/main menu phase.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -822,6 +826,19 @@ Play-test (developer, 14 Oct 2026): "everything is good enough"; the beacon ligh
 
 Evidence (Editor.log): 0 compile errors; props kit 45 prefabs; kit 39 pieces; three builds with the same signature **`D5C25F43`** (13151 pieces and markers), the last after the beacon change; **1014 props**. `Main.unity` **38.9 MB**.
 
+### 7.18 Phase 13 (sound) ✅ closed
+Approved plan (17 Oct 2026; sources: CC0 packs, decision 64).
+
+Created or modified:
+- `Assets/_Project/Audio/` (Git LFS): `Footsteps/Concrete|Grass|Metal|Landing`, `Doors/Open|Close`, `Explosions`, `Loops/Sea_Loop|Wind_Loop|Fire_Loop`, `Generated/*` (written by the setup menu), `CREDITS.md`.
+- `Scripts/Audio/` (new, `BreakOut08.Audio`): `AudioConfig` (all clips, volume groups, per-sound levels and pitches, alarm waves; `LoopLevel`/`LoopClip`), `SoundSystem` (`Level/Systems/SoundSystem`: pool of 24 positional and 4 flat voices; `Play(SoundCue)`, `PlayAt`, `PlayFlat`; klaxon and the building alarm waves on `CountdownTimer.Started` (`AlarmsActive`, `AlarmsStarted`); nearest wall clock beeps in the last `beepFromSeconds`; detonation and after-blast drone on Game Over; master volume via `AudioListener.volume`), `AmbienceMixer` (sea, wind, building hum, underground hum, drips, mixed by whether the listener is inside the building grid on an indoor floor, underground, or near the outer walls), `FootstepAudio` (stride-based steps, surface from a downward ray: terrain = grass, helipad = metal, else concrete; landing after ≥ 0.3 s in the air), `LoopingSound` (looping positional sound with its level followed live), `HelicopterSound` (decision 66).
+- Hooks: `Door` plays open/close; `Helicopter.RotorSpeed`; `EscapeSequence` plays explosions and gives every third fire a roar; `PropKitBuilder` adds computer hums (CCTV monitor wall, control panel, surveillance rack) and generator sounds; wall sirens silent (decision 65).
+- `Scripts/Editor/SoundSetupMenu.cs` (new): **BreakOut08 → Phase 13 → Set Up Sound** synthesises klaxon, alarm wail, clock chime, helicopter rotor, drips, building/underground/computer/generator hums and the after-blast drone; sets import settings (mono; loops compressed in memory, short sounds decompressed); creates `Config/AudioConfig.asset` and fills empty fields (generated clips always re-assigned); adds `FootstepAudio` to `Player.prefab` and the `SoundSystem` + `AmbienceMixer` to the scene; rebuilds kit, props and building. `Scripts/Editor/SoundMixerWindow.cs` (new): **BreakOut08 → Sound Mixer** (decision 66).
+
+Play-tests (developer, 18 Oct 2026): helicopter and explosions good from the start; everything else first too harsh → softened (decision 64); one global alarm instead of the sirens (65); helicopter only on the roof and the original alarm pitch (66); pitch sliders added; then "everything's good now".
+
+Evidence (Editor.log): 0 compile errors; three builds with the unchanged signature **`D5C25F43`**. `Main.unity` 38.9 MB.
+
 ---
 
 ## 8. Current project state
@@ -841,10 +858,11 @@ Evidence (Editor.log): 0 compile errors; props kit 45 prefabs; kit 39 pieces; th
 - Phase 9: `Building/Floor_G5`, `Floor_G6` (outdoor roof with the helipad, helicopter and `ExtractionZone`); `Level/UI/EscapeCanvas`; `Environment/Ocean` is an `OceanSurface`.
 - Phase 10–11: steel doors on every indoor doorway; prison look (generated textures, two-tone walls, cold lamps); per floor `Cameras`, `Beacons`, `Markings`, `Signs` groups; `Level/UI/HudCanvas` (interaction prompt).
 - Phase 11b–12: per floor `Domes`, `Equipment`, `Warnings`, `Props` groups (security equipment, warning signs, furniture by room type).
+- Phase 13: `Level/Systems/SoundSystem` (with `AmbienceMixer`), `Config/AudioConfig.asset`, `Assets/_Project/Audio/`; footsteps on the player.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No weapons, health, pickups, keys, enemies, HUD, pause or main menu, or audio yet.
+- No weapons, health, pickups, keys, enemies, HUD, pause or main menu, music, or in-game settings yet.
 - No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
 - No imported (Asset Store) assets; all geometry and materials are generated placeholders.
 
@@ -914,6 +932,7 @@ These are designs, not yet implemented.
 | `Interactable` / `Door` / `PlayerInteractor` / `InteractionPrompt` | Things usable with E; steel doors opening one fixed way, not blocking while open (Phase 11); look-at check within 2.5 m; HUD prompt (Phase 10) |
 | `SecurityCamera` | Decorative camera / dome / searchlight: panning head, blinking LED (Phase 11) |
 | `Blinker` | Blinking LEDs and strobes (Phase 11b) |
+| `SoundSystem` / `AmbienceMixer` / `FootstepAudio` / `LoopingSound` / `HelicopterSound` | Sound hub and alarms, ambience beds, footsteps, machine loops, helicopter rotor (Phase 13) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**

@@ -1,3 +1,4 @@
+using BreakOut08.Audio;
 using BreakOut08.Core;
 using UnityEngine;
 
@@ -54,6 +55,7 @@ namespace BreakOut08.Environment
                 SetPassThrough(userCollider);
             targetAngle = OpenAngle;
             IsOpen = true;
+            SoundSystem.Play(SoundCue.DoorOpen, transform.position + Vector3.up);
         }
 
         public void Close()
@@ -70,7 +72,10 @@ namespace BreakOut08.Environment
             currentAngle = Mathf.MoveTowards(currentAngle, targetAngle, openAngle / swingDuration * Time.deltaTime);
             transform.localRotation = Quaternion.Euler(0f, currentAngle, 0f);
             if (!IsOpen && Mathf.Approximately(currentAngle, 0f))
+            {
                 SetPassThrough(null);
+                SoundSystem.Play(SoundCue.DoorClose, transform.position + Vector3.up);
+            }
         }
 
         private void SetPassThrough(Collider user)

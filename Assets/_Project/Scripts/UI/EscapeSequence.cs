@@ -1,4 +1,5 @@
 using System.Collections;
+using BreakOut08.Audio;
 using BreakOut08.Core;
 using BreakOut08.Timer;
 using TMPro;
@@ -170,6 +171,7 @@ namespace BreakOut08.UI
                         min.y + size.y * (0.3f + 0.7f * (float)random.NextDouble()),
                         min.z + size.z * (float)random.NextDouble());
                     Instantiate(fireballPrefab, point, Quaternion.identity);
+                    SoundSystem.Play(spawned == 0 ? SoundCue.BigExplosion : SoundCue.Explosion, point);
                     spawned++;
                     nextFireball = explosionSpread * spawned / fireballCount;
                 }
@@ -186,7 +188,12 @@ namespace BreakOut08.UI
             {
                 Vector3 point = BurnPoint(random, i);
                 if (firePrefab != null)
-                    Instantiate(firePrefab, point, Quaternion.identity);
+                {
+                    GameObject fire = Instantiate(firePrefab, point, Quaternion.identity);
+                    // Only some fires roar, so the blaze is loud without stacking 14 identical loops.
+                    if (i % 3 == 0)
+                        fire.AddComponent<LoopingSound>().Configure(AudioConfig.Loop.Fire, 1f, 90f, false, 0f);
+                }
                 if (smokePrefab != null)
                     Instantiate(smokePrefab, point + Vector3.up, Quaternion.identity);
                 yield return new WaitForSeconds(burnSpread / Mathf.Max(1, burnPoints));

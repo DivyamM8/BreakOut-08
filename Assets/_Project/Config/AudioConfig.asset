@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1bddae5901c7bcd490890138a5e830a, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Audio.AudioConfig
+  masterVolume: 1
+  effectsVolume: 1
+  footstepVolume: 0.5
+  ambienceVolume: 0.8
+  alarmVolume: 0.55
+  concreteSteps:
+  - {fileID: 8300000, guid: b6bd8cf334d6fb1038f457e4ea650673, type: 3}
+  - {fileID: 8300000, guid: aa0ca0e4d596524bd872ec05c5ede256, type: 3}
+  - {fileID: 8300000, guid: 3cd493d78bca9c2e3af0813c265f7d0d, type: 3}
+  - {fileID: 8300000, guid: eede7376cd12438ceac445bc34cc744a, type: 3}
+  - {fileID: 8300000, guid: 8bd17cc7d39e4951d96eccc73181376e, type: 3}
+  grassSteps:
+  - {fileID: 8300000, guid: b1445983dcce8b9bbbb26dc1bb895fea, type: 3}
+  - {fileID: 8300000, guid: 2e4a2dc3139f27247bd805fe6a0e26de, type: 3}
+  - {fileID: 8300000, guid: c5cbe344b9e705193b4660af50ccb900, type: 3}
+  - {fileID: 8300000, guid: 61c46f1b5185043a2b79eaa66058b84b, type: 3}
+  - {fileID: 8300000, guid: d79fe17bb7f9f36198982380cbe9970e, type: 3}
+  metalSteps:
+  - {fileID: 8300000, guid: 11f16993cb0b56ab29478b002412b635, type: 3}
+  - {fileID: 8300000, guid: 9a2dc8ad4197bfd4d9c802e8aedcb448, type: 3}
+  - {fileID: 8300000, guid: 05e5ee83083bb4ea0b08384279d3d7ef, type: 3}
+  - {fileID: 8300000, guid: 6d0eb24b0629f0741ba17bf751101386, type: 3}
+  - {fileID: 8300000, guid: 59177f3891f6058b0ba87ff72351e2f9, type: 3}
+  landings:
+  - {fileID: 8300000, guid: 950fc98359b9d8469bbb74192fdb64f4, type: 3}
+  - {fileID: 8300000, guid: b7297809dc2eed89c9e1ee43e9c9d3e4, type: 3}
+  - {fileID: 8300000, guid: 86bc582ef75922d89b26e79c42ec50b6, type: 3}
+  - {fileID: 8300000, guid: 7a69717a756670e3482a454048835614, type: 3}
+  - {fileID: 8300000, guid: 1ac3cda537cdcef58871f0ef591b6c69, type: 3}
+  walkStride: 1.7
+  sprintStride: 2.3
+  crouchStride: 1.1
+  walkStepVolume: 0.7
+  sprintStepVolume: 1
+  crouchStepVolume: 0.35
+  footstepPitch: 0.85
+  doorOpen:
+  - {fileID: 8300000, guid: b5684519ca1e1dd0ab5f7ddc61547aa2, type: 3}
+  - {fileID: 8300000, guid: 74874ff14962aad9ebe66afe929093ff, type: 3}
+  doorClose:
+  - {fileID: 8300000, guid: b7cc25456dbd595f48c34b8ddb1f11ec, type: 3}
+  - {fileID: 8300000, guid: 01dc2ec013ce2f7579eafde28ae220f6, type: 3}
+  - {fileID: 8300000, guid: 514e29572fd11c5bb84bbb66a91a2b81, type: 3}
+  - {fileID: 8300000, guid: 5dc52eaf6f0e1774fbb15dcfe0bc6e17, type: 3}
+  - {fileID: 8300000, guid: 3153a09949004b15eb7eee50632e7124, type: 3}
+  doorOpenLevel: 0.55
+  doorCloseLevel: 0.7
+  landingLevel: 1
+  explosionLevel: 1
+  bigExplosionLevel: 1
+  doorPitch: 0.8
+  explosions:
+  - {fileID: 8300000, guid: 09280ccbdb9e02838a3ef8a3e65e1b63, type: 3}
+  - {fileID: 8300000, guid: a253dde8d484f81b7bd6a54f74c797d4, type: 3}
+  - {fileID: 8300000, guid: 7a46a6a278c8c61e8867876c481b5604, type: 3}
+  - {fileID: 8300000, guid: 37aa3593a611edcbf8af119b8b59594d, type: 3}
+  - {fileID: 8300000, guid: b6db1307647a82c3e87ebda087b8b927, type: 3}
+  bigExplosions:
+  - {fileID: 8300000, guid: 5aabcbf838e27d6f08247e32f4dc98d8, type: 3}
+  - {fileID: 8300000, guid: 9c72a87ed8ea668a38e0881b80e48a27, type: 3}
+  sea: {fileID: 8300000, guid: 3dba88d88e8072e979e6d9bc7592e95a, type: 3}
+  wind: {fileID: 8300000, guid: 408d08d641df64bcdbbdf8bea838f0fb, type: 3}
+  buildingHum: {fileID: 8300000, guid: bbe94dcb549bee77b83f468b0d77f135, type: 3}
+  undergroundHum: {fileID: 8300000, guid: 2b9f5dca24f6c4291829f6c7deceefeb, type: 3}
+  drips:
+  - {fileID: 8300000, guid: cf121e508e04a9949a5c3f0aa37261ba, type: 3}
+  - {fileID: 8300000, guid: 56d14f7a37492fc3984c61206cc13281, type: 3}
+  - {fileID: 8300000, guid: 2953b3f1a0b62c7b7b5c24305bc27830, type: 3}
+  seaLevel: 0.75
+  windLevel: 0.35
+  humLevel: 0.2
+  undergroundLevel: 0.45
+  seaThroughWalls: 0.15
+  dripLevel: 0.35
+  dripInterval: {x: 3, y: 9}
+  computer: {fileID: 8300000, guid: 3a3c00fbaa1b689009840c2de54508e6, type: 3}
+  generator: {fileID: 8300000, guid: 6ff9427d95f631be3ac354b31bdbb075, type: 3}
+  fire: {fileID: 8300000, guid: dd8cbc75d5e0afabf8b8d1f12fceea13, type: 3}
+  helicopter: {fileID: 8300000, guid: 2fe16d5c977a8e16e8db6947da5de4e4, type: 3}
+  computerLevel: 0.22
+  generatorLevel: 0.7
+  fireLevel: 0.8
+  helicopterLevel: 0.69
+  klaxon: {fileID: 8300000, guid: 8137a1b3d68cdef1398725ed98d3986e, type: 3}
+  klaxonLevel: 0.96
+  klaxonPitch: 1.24
+  siren: {fileID: 8300000, guid: 8c9895b8e44550418a268dd23ca358be, type: 3}
+  alarmOnSeconds: 15
+  alarmOffSeconds: 25
+  alarmWailLevel: 0.5
+  alarmWailPitch: 1
+  clockBeep: {fileID: 8300000, guid: e4a162b4ef6a0094ebcf766d510be6e7, type: 3}
+  clockBeepLevel: 1
+  clockBeepEverywhereLevel: 0.15
+  clockBeepPitch: 1
+  beepFromSeconds: 60
+  ringing: {fileID: 8300000, guid: 3f013ee02ef1c3f76b061e236167b2d9, type: 3}
+  ringingLevel: 0.35

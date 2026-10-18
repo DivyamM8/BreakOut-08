@@ -152,6 +152,7 @@ GameObject:
   - component: {fileID: 2247288228032724820}
   - component: {fileID: 5729797756817173053}
   - component: {fileID: 1004503139724510644}
+  - component: {fileID: 7764576353565841399}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -273,3 +274,16 @@ MonoBehaviour:
   layers:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &7764576353565841399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8837263754598548047}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebf8d70913ba0a2f19e96df86ef34a8e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Audio.FootstepAudio
+  landingAirTime: 0.3
