@@ -1,12 +1,14 @@
 # Weapon and arms model credits
 
-| Files | Model | Source | Author | Licence |
-|---|---|---|---|---|
-| `AK47/AK47_2.fbx` + `AK47/Metal_*`, `AK47/Wood_*` textures | AK-47 | not yet recorded (downloaded by the developer, 28 Oct 2026) | not yet recorded | not yet recorded |
-| `MPX/MPX.obj` + `MPX/MPX_*` textures | SIG MPX | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
-| `Remington870/Remington870.fbx` + textures | Remington 870 with Magpul furniture | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
-| `Pistol/Pistol.fbx` + `Pistol/Pistol_*` textures | Pistol | not yet recorded (downloaded by the developer, 28 Oct 2026) | not yet recorded | not yet recorded |
-| `../Arms/FPSArms.fbx` + textures | First-person arms | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
+All four guns are from Sketchfab under Creative Commons licences that require crediting the author.
+
+| Files | Model | Author | Licence |
+|---|---|---|---|
+| `AK47/AK47_2.fbx` + `AK47/Metal_*`, `AK47/Wood_*` textures | ["AK-47"](https://sketchfab.com/3d-models/ak-47-384565b1779c450b90397232163e4e6d) | Lokeig | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (attribution, **non-commercial use only**) |
+| `MPX/MPX.obj` + `MPX/MPX_*` textures | ["MPX SMG"](https://sketchfab.com/3d-models/mpx-smg-238fa4b18f1247e99231529f98d11a61) | nebula075 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `Pistol/Pistol.fbx` + `Pistol/Pistol_*` textures | ["Pistol"](https://sketchfab.com/3d-models/pistol-5f6ec54257de449cacc8c872660b40d3) | DJMaesen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `Remington870/Remington870.fbx` + textures | "Remington 870 with Magpul furniture" (Sketchfab; the download was named `remington-870-with-magpul-furniture`) | not yet recorded | not yet recorded |
+| `../Arms/FPSArms.fbx` + textures | first-person arms (download named `first-person-arms`) | not yet recorded | not yet recorded |
 
 Changes made by this project: the texture sets were reduced to 2K at most, metallic and roughness/smoothness packed into one URP "metallic + smoothness" texture, and 16-bit maps converted to 8-bit. BreakOut08 > Phase 14 > Set Up Weapons scales each gun to real size, points it forward and leaves out loose parts (the Remington's spare shell and red-dot glow, the pistol's two loose rounds).
 

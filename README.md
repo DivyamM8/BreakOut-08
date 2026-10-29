@@ -64,3 +64,10 @@ The project is organised under `Assets/_Project/` (`Config`, `Scripts`, `Prefabs
 © 2026 Divyam. All rights reserved. The source is shared for viewing only; no permission is granted to copy, modify or redistribute it.
 
 Third-party content keeps its own licence: Unity's TextMeshPro essential resources (including the Liberation Sans font, SIL Open Font License) and the Unity URP template settings.
+
+### Credits
+
+- **Weapon models** (Sketchfab): "AK-47" by Lokeig (CC BY-NC 4.0), "MPX SMG" by nebula075 (CC BY 4.0), "Pistol" by DJMaesen (CC BY 4.0); the shotgun and the first-person arms are also third-party models. Textures resized and repacked for URP. Full list with links: `Assets/_Project/Art/Models/Weapons/CREDITS.md`.
+- **Sounds:** Kenney (CC0), OpenGameArt contributors (CC0), The Free Firearm Sound Library (CC0) and Pixabay (Pixabay Content License). Full list: `Assets/_Project/Audio/CREDITS.md`.
+
+Third-party assets are not covered by the "all rights reserved" notice above; they remain under their own licences. Because the AK-47 model is licensed for non-commercial use only, this project must not be sold or used commercially while it is included.

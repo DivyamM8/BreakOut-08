@@ -65,8 +65,6 @@ MonoBehaviour:
   aimLeftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   shots:
   - {fileID: 8300000, guid: ccfc8693a39d6d64b88e766cd53a3ea6, type: 3}
-  - {fileID: 8300000, guid: 2671a8510e30565e7b88bbc1679353b6, type: 3}
-  - {fileID: 8300000, guid: 572014e2e5e76f3e7aeaac3216dd6f1e, type: 3}
   reload: {fileID: 8300000, guid: 49fed814b08818373a016b031e377b71, type: 3}
   action: {fileID: 0}
   dryFire: {fileID: 8300000, guid: 26a791cd96b49eee29febf17c873209f, type: 3}
