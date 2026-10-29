@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: SMG
   summary: "automatic \xB7 35 rounds \xB7 fast, close range"
   viewPrefab: {fileID: 3268346575526248705, guid: c92c52ccd9bc551d8afd26d437de72cf, type: 3}
-  measuredModel: SubmachineGun_5
+  measuredModel: MPX/MPX@v5
   fireMode: 0
   roundsPerMinute: 840
   damage: 16
@@ -31,14 +31,38 @@ MonoBehaviour:
   kickBack: 0.03
   magazineSize: 35
   startingReserve: 105
+  maxReserve: 0
   reloadSeconds: 1.8
   reloadsOneByOne: 0
   aimFieldOfView: 55
-  hipPosition: {x: 0.15, y: -0.22667435, z: 0.3}
-  aimPosition: {x: 0.021350052, y: -0.07379333, z: 0.2146796}
-  aimRotation: {x: -3.5, y: -4, z: 0}
-  muzzle: {x: 0.000000028964132, y: 0.05497081, z: 0.31000003}
-  ejectionPort: {x: 0.019635867, y: 0.05333718, z: 0.062000003}
+  hipPosition: {x: 0.15, y: -0.29240152, z: 0.3104}
+  hipRotation: {x: 0, y: 0, z: 0}
+  aimPosition: {x: -0, y: -0.17240152, z: 0.14000003}
+  aimRotation: {x: 0, y: 0, z: 0}
+  muzzle: {x: 3.048036e-11, y: 0.068219475, z: 0.34000003}
+  ejectionPort: {x: 0.033680968, y: 0.08620076, z: 0.06800001}
+  rightHandPosition: {x: 0, y: -0.01338053, z: -0.034000013}
+  rightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  leftHandPosition: {x: 0, y: 0.092019476, z: 0.23120001}
+  leftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
+  ownArmSettings: 1
+  armScale: 1.15
+  shoulderOffset: {x: 0.22, y: -0.51, z: 0.11}
+  shoulderRotation: {x: -53, y: 8, z: 0}
+  rightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  leftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  gripRadius: 0
+  rightCurl: {x: 25, y: 55, z: 15}
+  leftCurl: {x: 34, y: 32, z: -6}
+  ownAimPose: 1
+  aimShoulderOffset: {x: 0.22, y: -0.51, z: 0.11}
+  aimShoulderRotation: {x: -53, y: 8, z: 0}
+  aimRightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  aimLeftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  aimRightHandPosition: {x: 0, y: -0.01338053, z: -0.034000013}
+  aimRightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  aimLeftHandPosition: {x: 0, y: 0.092019476, z: 0.23120001}
+  aimLeftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   shots:
   - {fileID: 8300000, guid: ccfc8693a39d6d64b88e766cd53a3ea6, type: 3}
   - {fileID: 8300000, guid: 2671a8510e30565e7b88bbc1679353b6, type: 3}

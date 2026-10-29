@@ -15,7 +15,7 @@ namespace BreakOut08.Editor
     /// <summary>
     /// Phase 13 one-click setup (BreakOut08 > Phase 13 > Set Up Sound), run with Main open:
     /// - synthesises the sounds no CC0 library had (klaxon, alarm wail, clock chime, helicopter rotor, drips, building,
-    ///   underground, computer and generator hums, after-blast drone) into Audio/Generated as WAV files (rewritten
+    ///   underground, computer and generator hums, after-blast drone; Phase 15: heartbeat, respawn sting) into Audio/Generated as WAV files (rewritten
     ///   every run);
     /// - sets import settings for everything in Audio/ (mono; short sounds decompressed, loops compressed);
     /// - creates Config/AudioConfig.asset and fills empty fields from the files in Audio/ (chosen clips are kept);
@@ -62,7 +62,7 @@ namespace BreakOut08.Editor
 
         // All generated sounds are kept low and smooth (no distortion, nothing piercing) and finished with a gentle
         // low-pass filter: the first versions were harsh on the ears (Phase 13 play-test).
-        private static void GenerateSounds()
+        internal static void GenerateSounds()
         {
             BlockoutGeometry.EnsureFolder(GeneratedFolder);
             var random = new System.Random(13);
@@ -77,6 +77,58 @@ namespace BreakOut08.Editor
             Write("Computer_Hum_Loop", Loopable(Soften(Fan(random, 5f, 0.04f, 60f), 900f), 1f));
             Write("Generator_Loop", Loopable(Soften(Engine(random, 5f), 700f), 1f));
             Write("Ringing", Soften(Aftershock(), 900f));
+            Write("Heartbeat_Loop", Soften(Heartbeat(), 400f));
+            Write("Respawn_Sting", Soften(RespawnSting(), 1800f));
+        }
+
+        /// <summary>
+        /// A slow heartbeat (72 beats a minute), each beat a low "lub" and a softer "dub": deep thumps with a quick
+        /// pitch drop, no high frequencies. Four beats, exactly one loop long. Plays while health is low (Phase 15).
+        /// </summary>
+        private static float[] Heartbeat()
+        {
+            const float beat = 60f / 72f;
+            var samples = new float[(int)(beat * 4f * Rate)];
+            void Thump(float start, float strength, float pitch)
+            {
+                int from = (int)(start * Rate);
+                double phase = 0;
+                for (int i = 0; i < (int)(0.22f * Rate) && from + i < samples.Length; i++)
+                {
+                    float t = (float)i / Rate;
+                    phase += (pitch + 40f * Mathf.Exp(-t / 0.02f)) / Rate;
+                    float envelope = Mathf.Clamp01(t / 0.006f) * Mathf.Exp(-t / 0.05f);
+                    samples[from + i] += Mathf.Sin((float)(phase * 2.0 * Math.PI)) * envelope * strength;
+                }
+            }
+            for (int b = 0; b < 4; b++)
+            {
+                Thump(b * beat, 1f, 52f);
+                Thump(b * beat + 0.26f, 0.65f, 46f);
+            }
+            return samples;
+        }
+
+        /// <summary>
+        /// The respawn sting: a deep thud, then a dark minor chord (A2, C3, E3 with a low A1) swelling in and fading
+        /// over about 3 s, slightly detuned so it shimmers.
+        /// </summary>
+        private static float[] RespawnSting()
+        {
+            var samples = new float[(int)(3.2f * Rate)];
+            float[] notes = { 55f, 110f, 130.81f, 164.81f };
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float t = (float)i / Rate;
+                float w = 2f * Mathf.PI * t;
+                float chord = 0f;
+                foreach (float note in notes)
+                    chord += Mathf.Sin(w * note) + 0.5f * Mathf.Sin(w * note * 1.004f) + 0.15f * Mathf.Sin(w * note * 2f);
+                float swell = Mathf.Clamp01(t / 0.6f) * Mathf.Exp(-Mathf.Max(0f, t - 0.6f) / 1.1f);
+                float thud = Mathf.Sin(w * (45f + 30f * Mathf.Exp(-t / 0.04f))) * Mathf.Exp(-t / 0.18f) * 2.5f;
+                samples[i] = chord * 0.25f * swell + thud;
+            }
+            return samples;
         }
 
         /// <summary>
@@ -316,7 +368,7 @@ namespace BreakOut08.Editor
 
         // ---------------------------------------------------------------- Import and config
 
-        private static void ApplyImportSettings()
+        internal static void ApplyImportSettings()
         {
             foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { AudioFolder }))
             {
@@ -334,7 +386,7 @@ namespace BreakOut08.Editor
             }
         }
 
-        private static AudioConfig GetOrCreateConfig()
+        internal static AudioConfig GetOrCreateConfig()
         {
             var config = AssetDatabase.LoadAssetAtPath<AudioConfig>(ConfigPath);
             if (config != null)
@@ -346,7 +398,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>Fills every empty clip field from the files in Audio/; fields that already have clips are kept.</summary>
-        private static void FillConfig(AudioConfig config)
+        internal static void FillConfig(AudioConfig config)
         {
             var serialized = new SerializedObject(config);
             void List(string field, string folder, string prefix = "")
@@ -388,6 +440,12 @@ namespace BreakOut08.Editor
             One("siren", "Generated/Siren_Loop.wav");
             One("clockBeep", "Generated/Clock_Beep.wav");
             One("ringing", "Generated/Ringing.wav");
+            List("hurt", "Items", "Hurt");
+            One("heartbeat", "Generated/Heartbeat_Loop.wav");
+            One("pickupAmmo", "Items/Pickup_Ammo.ogg");
+            One("pickupMedkit", "Items/Pickup_Medkit.ogg");
+            One("medkitUse", "Items/Medkit_Use.ogg");
+            One("respawnSting", "Generated/Respawn_Sting.wav");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(config);
         }

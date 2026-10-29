@@ -51,6 +51,20 @@ namespace BreakOut08.Audio
         [SerializeField] private AudioClip[] explosions = new AudioClip[0];
         [SerializeField] private AudioClip[] bigExplosions = new AudioClip[0];
 
+        [Header("Health and pickups (Phase 15)")]
+        [SerializeField] private AudioClip[] hurt = new AudioClip[0];
+        [SerializeField, Range(0f, 1f)] private float hurtLevel = 0.7f;
+        [Tooltip("Plays while health is low.")]
+        [SerializeField] private AudioClip heartbeat;
+        [SerializeField, Range(0f, 1f)] private float heartbeatLevel = 0.6f;
+        [SerializeField] private AudioClip pickupAmmo;
+        [SerializeField] private AudioClip pickupMedkit;
+        [SerializeField] private AudioClip medkitUse;
+        [SerializeField, Range(0f, 1f)] private float pickupLevel = 0.7f;
+        [Tooltip("Played when the player comes back after their one respawn.")]
+        [SerializeField] private AudioClip respawnSting;
+        [SerializeField, Range(0f, 1f)] private float respawnLevel = 0.8f;
+
         [Header("Ambience (2D beds mixed by where the listener is)")]
         [SerializeField] private AudioClip sea;
         [SerializeField] private AudioClip wind;
@@ -111,6 +125,16 @@ namespace BreakOut08.Audio
         public float ExplosionLevel => explosionLevel;
         public float BigExplosionLevel => bigExplosionLevel;
         public float GunshotLevel => gunshotLevel;
+        public AudioClip[] Hurt => hurt;
+        public float HurtLevel => hurtLevel;
+        public AudioClip Heartbeat => heartbeat;
+        public float HeartbeatLevel => heartbeatLevel;
+        public AudioClip PickupAmmo => pickupAmmo;
+        public AudioClip PickupMedkit => pickupMedkit;
+        public AudioClip MedkitUse => medkitUse;
+        public float PickupLevel => pickupLevel;
+        public AudioClip RespawnSting => respawnSting;
+        public float RespawnLevel => respawnLevel;
         public float DripLevel => dripLevel;
         public float KlaxonLevel => klaxonLevel;
         public float KlaxonPitch => klaxonPitch;

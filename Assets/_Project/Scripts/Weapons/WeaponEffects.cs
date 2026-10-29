@@ -28,6 +28,7 @@ namespace BreakOut08.Weapons
         private Transform flash;
         private Light flashLight;
         private float flashUntil;
+        private float flashSpin;
         private ParticleSystem sparks;
         private ParticleSystem dust;
         private Transform[] holes;
@@ -40,7 +41,10 @@ namespace BreakOut08.Weapons
         {
             Mesh quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
 
+            // The flash follows the muzzle but is never parented to the weapon model: swapping weapons destroys the old
+            // model, which would destroy the flash with it (and break every later shot).
             flash = new GameObject("Muzzle_Flash").transform;
+            flash.SetParent(transform.parent, false);
             var flashRenderer = flash.gameObject.AddComponent<MeshRenderer>();
             flash.gameObject.AddComponent<MeshFilter>().sharedMesh = quad;
             flashRenderer.sharedMaterial = flashMaterial;
@@ -136,14 +140,10 @@ namespace BreakOut08.Weapons
         {
             if (weapon == null || model == null)
                 return;
-            flash.SetParent(model, false);
-            flash.localPosition = weapon.Muzzle + Vector3.forward * 0.03f;
             float size = weapon.Pellets > 1 ? 0.3f : 0.18f;
             flash.localScale = new Vector3(size, size, size);
-            flash.localRotation = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
-            Camera eye = Camera.main;
-            if (eye != null)
-                flash.rotation = Quaternion.LookRotation(flash.position - eye.transform.position) * Quaternion.Euler(0f, 0f, Random.Range(0f, 360f));
+            flashSpin = Random.Range(0f, 360f);
+            PlaceFlash();
             flash.gameObject.SetActive(true);
             flashUntil = Time.time + flashSeconds;
 
@@ -186,10 +186,27 @@ namespace BreakOut08.Weapons
             }
         }
 
+        /// <summary>Puts the flash at the muzzle, facing the camera.</summary>
+        private void PlaceFlash()
+        {
+            flash.position = model.TransformPoint(weapon.Muzzle + Vector3.forward * 0.03f);
+            Camera eye = Camera.main;
+            Quaternion facing = eye != null ? Quaternion.LookRotation(flash.position - eye.transform.position) : model.rotation;
+            flash.rotation = facing * Quaternion.Euler(0f, 0f, flashSpin);
+        }
+
+        private void LateUpdate()
+        {
+            if (!flash.gameObject.activeSelf)
+                return;
+            if (Time.time >= flashUntil || model == null || weapon == null)
+                flash.gameObject.SetActive(false);
+            else
+                PlaceFlash();
+        }
+
         private void Update()
         {
-            if (flash.gameObject.activeSelf && Time.time >= flashUntil)
-                flash.gameObject.SetActive(false);
             for (int i = 0; i < shells.Length; i++)
             {
                 if (shells[i].gameObject.activeSelf && Time.time >= shellUntil[i])

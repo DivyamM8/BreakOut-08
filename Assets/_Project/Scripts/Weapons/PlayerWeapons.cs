@@ -29,7 +29,11 @@ namespace BreakOut08.Weapons
         [Tooltip("Child of the camera that holds the weapon in view (moved by WeaponViewPose).")]
         [SerializeField] private WeaponViewPose holder;
         [SerializeField] private WeaponEffects effects;
+        [Tooltip("First-person arms that hold the current weapon (optional).")]
+        [SerializeField] private ViewArms arms;
         [SerializeField] private LayerMask hitLayers = ~0;
+
+        private readonly RaycastHit[] shotHits = new RaycastHit[32];
         [Tooltip("Seconds to put a weapon away and the same again to raise the next one.")]
         [SerializeField, Min(0.05f)] private float switchSeconds = 0.25f;
 
@@ -46,6 +50,7 @@ namespace BreakOut08.Weapons
         private float heat;
         private float baseFieldOfView;
         private bool pumpPending;
+        private PlayerHealth health;
 
         /// <summary>Raised when the weapon, its ammunition or its reload state changes (the HUD listens).</summary>
         public event Action Changed;
@@ -56,6 +61,8 @@ namespace BreakOut08.Weapons
         public bool HasPrimary => primary != null;
         public bool IsReloading { get; private set; }
         public bool IsAiming { get; private set; }
+        /// <summary>Holds the aim pose without the right mouse button (the Weapon View Tuner's "Preview aiming").</summary>
+        public static bool PreviewAim { get; set; }
         /// <summary>Current spread in degrees (the crosshair widens with it).</summary>
         public float Spread { get; private set; }
 
@@ -71,6 +78,7 @@ namespace BreakOut08.Weapons
                 return;
             }
             baseFieldOfView = view.fieldOfView;
+            health = GetComponent<PlayerHealth>();
             sidearm = CreateSlot(pistol);
             Show(sidearm);
         }
@@ -112,6 +120,46 @@ namespace BreakOut08.Weapons
             return previous;
         }
 
+        /// <summary>
+        /// Puts a weapon in the hands for the Weapon View Tuner: the pistol, or the given primary (which replaces the
+        /// one held, without involving the rack).
+        /// </summary>
+        public void EquipForTuning(WeaponData weapon)
+        {
+            // Called on every redraw of the tuner: never restart a switch already under way.
+            if (weapon == null || weapon == Current || pending != null)
+                return;
+            if (weapon == pistol)
+                BeginSwitch(sidearm);
+            else if (primary != null && primary.Data == weapon)
+                BeginSwitch(primary);
+            else
+                GivePrimary(weapon);
+        }
+
+        /// <summary>Name of the primary weapon, or null before one is chosen.</summary>
+        public string PrimaryName => primary?.Data.DisplayName;
+
+        /// <summary>Rounds an ammunition box would add (a magazine's worth), limited by what can still be carried.</summary>
+        public int AmmoRoom(bool forPrimary)
+        {
+            Slot slot = forPrimary ? primary : sidearm;
+            if (slot == null)
+                return 0;
+            return Mathf.Clamp(slot.Data.MaxReserve - slot.Reserve, 0, slot.Data.MagazineSize);
+        }
+
+        /// <summary>Adds a box of ammunition (a magazine's worth) to the primary or the pistol. Returns the rounds added.</summary>
+        public int AddAmmo(bool forPrimary)
+        {
+            int added = AmmoRoom(forPrimary);
+            if (added <= 0)
+                return 0;
+            (forPrimary ? primary : sidearm).Reserve += added;
+            Changed?.Invoke();
+            return added;
+        }
+
         private Slot CreateSlot(WeaponData weapon)
         {
             var slot = new Slot { Data = weapon, Magazine = weapon.MagazineSize, Reserve = weapon.StartingReserve };
@@ -134,6 +182,8 @@ namespace BreakOut08.Weapons
             holder.SetWeapon(current.Data);
             if (effects != null)
                 effects.SetWeapon(current.Data, current.Model != null ? current.Model.transform : null);
+            if (arms != null)
+                arms.SetWeapon(current.Data);
             Play(current.Data.Equip, 0.7f);
             Changed?.Invoke();
         }
@@ -175,7 +225,7 @@ namespace BreakOut08.Weapons
             }
             else
             {
-                holder.Lowered = IsReloading ? 0.25f : 0f;
+                holder.Lowered = health != null && health.IsHealing ? 0.7f : IsReloading ? 0.25f : 0f;
             }
 
             if (input.SwitchWeaponPressed && primary != null)
@@ -192,7 +242,7 @@ namespace BreakOut08.Weapons
         {
             WeaponData weapon = current.Data;
             bool wantsToFire = weapon.Mode == WeaponData.FireMode.Automatic ? input.AttackHeld : input.AttackPressed;
-            if (!wantsToFire || mover.IsSprinting || switchTimer < 0f || Time.time < nextShot)
+            if (!wantsToFire || mover.IsSprinting || switchTimer < 0f || Time.time < nextShot || health != null && health.IsHealing)
                 return;
 
             // Firing interrupts a one-by-one reload once a round is loaded.
@@ -224,7 +274,7 @@ namespace BreakOut08.Weapons
             for (int i = 0; i < weapon.Pellets; i++)
             {
                 Vector3 direction = SpreadDirection(eye, Spread);
-                if (!Physics.Raycast(eye.position, direction, out RaycastHit hit, weapon.Range, hitLayers, QueryTriggerInteraction.Ignore))
+                if (!CastShot(eye.position, direction, weapon.Range, out RaycastHit hit))
                     continue;
                 float falloff = hit.distance <= weapon.FalloffStart ? 1f
                     : Mathf.Lerp(1f, 0.5f, Mathf.InverseLerp(weapon.FalloffStart, weapon.Range, hit.distance));
@@ -244,6 +294,26 @@ namespace BreakOut08.Weapons
             if (weapon.Mode == WeaponData.FireMode.Pump)
                 pumpPending = true;
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// The nearest hit along a bullet's path, ignoring the player's own colliders (the camera sits inside the
+        /// player's capsule, and shots aimed down or against a wall otherwise hit the shooter) and the Ignore Raycast
+        /// layer (spent shells).
+        /// </summary>
+        private bool CastShot(Vector3 origin, Vector3 direction, float range, out RaycastHit nearest)
+        {
+            int count = Physics.RaycastNonAlloc(origin, direction, shotHits, range, hitLayers & ~(1 << 2), QueryTriggerInteraction.Ignore);
+            nearest = default;
+            bool found = false;
+            for (int i = 0; i < count; i++)
+            {
+                if (shotHits[i].collider.transform.IsChildOf(transform) || (found && shotHits[i].distance >= nearest.distance))
+                    continue;
+                nearest = shotHits[i];
+                found = true;
+            }
+            return found;
         }
 
         private static Vector3 SpreadDirection(Transform eye, float spreadDegrees)
@@ -315,7 +385,7 @@ namespace BreakOut08.Weapons
         private void UpdateView(float deltaTime)
         {
             WeaponData weapon = current.Data;
-            IsAiming = input.AimHeld && !mover.IsSprinting && pending == null && !IsReloading;
+            IsAiming = (input.AimHeld || PreviewAim) && !mover.IsSprinting && pending == null && !IsReloading;
 
             Vector3 velocity = body.velocity;
             float moving = Mathf.Clamp01(new Vector2(velocity.x, velocity.z).magnitude / 4f);

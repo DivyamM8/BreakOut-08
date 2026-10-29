@@ -62,6 +62,7 @@ MonoBehaviour:
   landingLevel: 1
   explosionLevel: 1
   bigExplosionLevel: 1
+  gunshotLevel: 0.8
   doorPitch: 0.8
   explosions:
   - {fileID: 8300000, guid: 09280ccbdb9e02838a3ef8a3e65e1b63, type: 3}
@@ -72,6 +73,19 @@ MonoBehaviour:
   bigExplosions:
   - {fileID: 8300000, guid: 5aabcbf838e27d6f08247e32f4dc98d8, type: 3}
   - {fileID: 8300000, guid: 9c72a87ed8ea668a38e0881b80e48a27, type: 3}
+  hurt:
+  - {fileID: 8300000, guid: 068fa0ccdcf5e6973a78cfaa57e9e473, type: 3}
+  - {fileID: 8300000, guid: 409ac1cad7b1787a1b15809e3d7c6faa, type: 3}
+  - {fileID: 8300000, guid: 00f0be3e3fcb82c7e9fe607d27262dbc, type: 3}
+  hurtLevel: 0.7
+  heartbeat: {fileID: 8300000, guid: 8360e3927b65cf6e693aca7c4aa227f9, type: 3}
+  heartbeatLevel: 0.6
+  pickupAmmo: {fileID: 8300000, guid: 4af4e665cd52d5f7a8df2a54788306ee, type: 3}
+  pickupMedkit: {fileID: 8300000, guid: 089575ac3d6f2bc52ac1cae0079b7e1e, type: 3}
+  medkitUse: {fileID: 8300000, guid: 707eaf07fc20c094faa6299ad5c4b01f, type: 3}
+  pickupLevel: 0.7
+  respawnSting: {fileID: 8300000, guid: 4b0f4a6493f59e241a6f9f0e017c0dee, type: 3}
+  respawnLevel: 0.8
   sea: {fileID: 8300000, guid: 3dba88d88e8072e979e6d9bc7592e95a, type: 3}
   wind: {fileID: 8300000, guid: 408d08d641df64bcdbbdf8bea838f0fb, type: 3}
   buildingHum: {fileID: 8300000, guid: bbe94dcb549bee77b83f468b0d77f135, type: 3}

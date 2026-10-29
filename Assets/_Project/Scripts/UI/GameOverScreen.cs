@@ -1,5 +1,6 @@
 using System.Collections;
 using BreakOut08.Core;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
@@ -23,6 +24,12 @@ namespace BreakOut08.UI
         [SerializeField] private Button quitButton;
         [Tooltip("Shaken during the detonation; usually the player's camera.")]
         [SerializeField] private Transform shakeTarget;
+
+        [Header("Texts (the countdown texts are already on the labels)")]
+        [SerializeField] private TMP_Text title;
+        [SerializeField] private TMP_Text subtitle;
+        [SerializeField] private string killedTitle = "YOU DIED";
+        [SerializeField] private string killedSubtitle = "You didn't make it out.";
 
         [Header("Timing (seconds, real time)")]
         [SerializeField, Min(0f)] private float flashFadeDuration = 1.4f;
@@ -65,8 +72,18 @@ namespace BreakOut08.UI
 
         private IEnumerator PlaySequence()
         {
-            Vector3 restPosition = shakeTarget != null ? shakeTarget.localPosition : Vector3.zero;
-            flash.alpha = 1f;
+            // Killed: no detonation flash or shake, just the fade to red, and the death texts.
+            bool killed = gameState != null && gameState.Reason == FailReason.Killed;
+            if (killed)
+            {
+                if (title != null)
+                    title.text = killedTitle;
+                if (subtitle != null)
+                    subtitle.text = killedSubtitle;
+            }
+            Transform shake = killed ? null : shakeTarget;
+            Vector3 restPosition = shake != null ? shake.localPosition : Vector3.zero;
+            flash.alpha = killed ? 0f : 1f;
 
             float elapsed = 0f;
             float total = Mathf.Max(flashFadeDuration, shakeDuration, volumeFadeDuration);
@@ -74,16 +91,17 @@ namespace BreakOut08.UI
             {
                 elapsed += Time.unscaledDeltaTime;
 
-                flash.alpha = 1f - Mathf.Clamp01(elapsed / Mathf.Max(flashFadeDuration, 0.01f));
+                if (!killed)
+                    flash.alpha = 1f - Mathf.Clamp01(elapsed / Mathf.Max(flashFadeDuration, 0.01f));
                 float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / volumeFadeDuration));
                 tint.alpha = fade;
                 if (gameOverVolume != null)
                     gameOverVolume.weight = fade;
 
-                if (shakeTarget != null)
+                if (shake != null)
                 {
                     float strength = shakeStrength * (1f - Mathf.Clamp01(elapsed / Mathf.Max(shakeDuration, 0.01f)));
-                    shakeTarget.localPosition = restPosition + Random.insideUnitSphere * strength;
+                    shake.localPosition = restPosition + Random.insideUnitSphere * strength;
                 }
 
                 if (elapsed >= contentDelay)
@@ -91,8 +109,8 @@ namespace BreakOut08.UI
                 yield return null;
             }
 
-            if (shakeTarget != null)
-                shakeTarget.localPosition = restPosition;
+            if (shake != null)
+                shake.localPosition = restPosition;
 
             while (content.alpha < 1f)
             {

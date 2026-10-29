@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Pistol
   summary: "semi-automatic \xB7 12 rounds \xB7 always with you"
   viewPrefab: {fileID: 5993560003587526394, guid: aa5643cb5e1e6adda843bf3dfcb6013c, type: 3}
-  measuredModel: Pistol_2
+  measuredModel: Pistol/Pistol@v5
   fireMode: 1
   roundsPerMinute: 400
   damage: 26
@@ -31,18 +31,40 @@ MonoBehaviour:
   kickBack: 0.05
   magazineSize: 12
   startingReserve: 36
+  maxReserve: 0
   reloadSeconds: 1.5
   reloadsOneByOne: 0
   aimFieldOfView: 60
-  hipPosition: {x: 0.13, y: -0.18703489, z: 0.3}
-  aimPosition: {x: 0.004506346, y: -0.050201073, z: 0.31678736}
-  aimRotation: {x: -2, y: -2.5, z: 0}
-  muzzle: {x: 0.0000000140239855, y: 0.046564993, z: 0.105000004}
-  ejectionPort: {x: 0.018652871, y: 0.033517446, z: 0.021}
+  hipPosition: {x: 0, y: 0, z: 0.28}
+  hipRotation: {x: 0, y: 0, z: 0}
+  aimPosition: {x: 0.05, y: -0.24, z: 0.35}
+  aimRotation: {x: 83, y: 113, z: 121}
+  muzzle: {x: 1.9554136e-11, y: 0.05357793, z: 0.099999994}
+  ejectionPort: {x: 0.015297666, y: 0.033516128, z: 0.02}
+  rightHandPosition: {x: 0.05, y: -0.03, z: -0.09}
+  rightHandRotation: {x: 32, y: 2, z: 53}
+  leftHandPosition: {x: -0.02, y: -0.08, z: -0.02}
+  leftHandRotation: {x: -25, y: 31, z: -38}
+  ownArmSettings: 1
+  armScale: 0.85
+  shoulderOffset: {x: 0.08, y: -0.07, z: -0.6}
+  shoulderRotation: {x: -104, y: 0, z: 0}
+  rightElbowHint: {x: 1.5, y: 1.5, z: -1.5}
+  leftElbowHint: {x: 1.5, y: 1.01, z: 1.5}
+  gripRadius: 0
+  rightCurl: {x: 57, y: 23, z: 7}
+  leftCurl: {x: 74, y: 77, z: 81}
+  ownAimPose: 1
+  aimShoulderOffset: {x: 0.27, y: -0.07, z: -0.6}
+  aimShoulderRotation: {x: -104, y: 0, z: 0}
+  aimRightElbowHint: {x: 1.5, y: 1.5, z: -1.5}
+  aimLeftElbowHint: {x: 1.5, y: 1.01, z: 1.5}
+  aimRightHandPosition: {x: 0.05, y: -0.04, z: -0.08}
+  aimRightHandRotation: {x: -20, y: 35, z: 98}
+  aimLeftHandPosition: {x: -0.02, y: -0.08, z: -0.02}
+  aimLeftHandRotation: {x: -25, y: 31, z: -38}
   shots:
   - {fileID: 8300000, guid: 832283c8c7f0bf2158382933ab58afbe, type: 3}
-  - {fileID: 8300000, guid: f135e96af5824dc6ba409fbcbff9114f, type: 3}
-  - {fileID: 8300000, guid: dcc2340aa4e781d6e95f1ce6ab157561, type: 3}
   reload: {fileID: 8300000, guid: cf71a3e12a170dd10a6cf7fdd7853724, type: 3}
   action: {fileID: 0}
   dryFire: {fileID: 8300000, guid: 26a791cd96b49eee29febf17c873209f, type: 3}

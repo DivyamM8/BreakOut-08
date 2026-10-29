@@ -16,6 +16,8 @@ namespace BreakOut08.Timer
         [SerializeField] private CountdownTimer timer;
         [Tooltip("The spawn-room door is the nearest door within this distance (m).")]
         [SerializeField, Min(0.5f)] private float doorSearchRadius = 3f;
+        [Tooltip("How far beyond this trigger (out of the spawn room) the first checkpoint is.")]
+        [SerializeField, Min(0f)] private float respawnDistance = 1.2f;
 
         private void Reset()
         {
@@ -39,6 +41,11 @@ namespace BreakOut08.Timer
             timer.StartCountdown();
             GetComponent<Collider>().enabled = false;
             LockSpawnDoor(other.transform);
+            // The first checkpoint is just outside the spawn door, facing out: the spawn room locks behind the
+            // player, so a respawn inside it would trap them.
+            Vector3 outside = transform.position + transform.forward * respawnDistance;
+            outside.y = other.transform.position.y;
+            Player.RespawnController.Record(outside, Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, Vector3.up)));
         }
 
         // The trigger faces out of the spawn room (Build Building turns it that way), so its forward is "outside".

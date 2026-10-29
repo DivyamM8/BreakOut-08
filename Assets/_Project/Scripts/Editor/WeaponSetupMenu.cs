@@ -20,6 +20,8 @@ namespace BreakOut08.Editor
     /// Phase 14 setup.
     /// BreakOut08 > Phase 14 > Set Up Weapons (with Main open):
     /// - imports the four gun models (Art/Models/Weapons, FBX or OBJ; OBJ gets URP materials from its .mtl colours);
+    ///   a model with a texture set next to it ({file}_BaseColor/_Normal/_MetallicSmoothness/_AO.png) gets one URP
+    ///   Lit material from it instead; skinned (rigged) models are baked into a plain mesh in their rest pose;
     /// - builds a view prefab per weapon (Prefabs/Weapons): the model scaled to real length, barrel along +Z (the end
     ///   with the slimmer profile is taken as the muzzle), centred, with its muzzle and sights measured;
     /// - creates Config/Weapons/*.asset (stats, view positions; existing assets keep their values) and assigns the
@@ -42,6 +44,10 @@ namespace BreakOut08.Editor
         private const string PlayerPrefabPath = "Assets/_Project/Prefabs/Player/Player.prefab";
         private const string SandboxPath = "Assets/_Project/Scenes/Sandbox_Weapons.unity";
         private const string HudName = "WeaponHudCanvas";
+        private const string ArmsModelPath = "Assets/_Project/Art/Models/Arms/FPSArms.fbx";
+        private const string ArmsConfigPath = "Assets/_Project/Config/ViewArms.asset";
+        /// <summary>Changes when the measuring changes, so every weapon is measured again (v2: barrel-line centring, v3: real sight picture, v4: muzzle test by end cross-section, hand grips, v5: AK mesh unbaked, pistol aimed further out).</summary>
+        private const string MeasureVersion = "@v5";
 
         private sealed class Spec
         {
@@ -68,6 +74,12 @@ namespace BreakOut08.Editor
             public float Reload;
             public bool OneByOne;
             public float AimFov;
+            /// <summary>Parts of the model file left out of the view (e.g. a loose shell lying beside the gun).</summary>
+            public string[] Exclude = new string[0];
+            /// <summary>Right hand on the pistol grip: x in metres, y in gun lengths from the barrel line, z as a fraction of the length from the butt.</summary>
+            public Vector3 RightGrip;
+            /// <summary>Left hand on the handguard or pump (pistol: under the right hand), same units.</summary>
+            public Vector3 LeftGrip;
         }
 
         private sealed class Measure
@@ -76,22 +88,26 @@ namespace BreakOut08.Editor
             public float HalfWidth;
             public float SightTop;
             public Vector3 Muzzle;
+            /// <summary>The point aimed through: a red dot's centre, else the top of the front sight.</summary>
+            public Vector3 Sight;
+            /// <summary>The back end of the gun (the butt of the stock).</summary>
+            public float Rear;
         }
 
         // Starting values (decision 11 weapons). Tune them in Config/Weapons afterwards; this list is only used when
         // an asset is created.
         private static readonly Spec[] Specs =
         {
-            new Spec { Id = "AssaultRifle", Model = "AssaultRifle2_1", Name = "Assault Rifle", Summary = "automatic · 30 rounds · steady at range", Length = 0.86f,
+            new Spec { Id = "AssaultRifle", Model = "AK47/AK47_2", Name = "Assault Rifle", Summary = "automatic · 30 rounds · steady at range", Length = 0.88f, RightGrip = new Vector3(0f, -0.085f, 0.275f), LeftGrip = new Vector3(0f, 0f, 0.68f),
                 Mode = WeaponData.FireMode.Automatic, Rpm = 600f, Damage = 24f, Range = 150f, Falloff = 50f, Hip = 2.2f, Aim = 0.35f, Moving = 2.5f, PerShot = 0.35f,
                 RecoilUp = 0.9f, RecoilSide = 0.35f, Kick = 0.04f, Magazine = 30, Reserve = 90, Reload = 2.1f, AimFov = 48f },
-            new Spec { Id = "SMG", Model = "SubmachineGun_5", Name = "SMG", Summary = "automatic · 35 rounds · fast, close range", Length = 0.62f,
+            new Spec { Id = "SMG", Model = "MPX/MPX", Name = "SMG", Summary = "automatic · 35 rounds · fast, close range", Length = 0.68f, RightGrip = new Vector3(0f, -0.12f, 0.45f), LeftGrip = new Vector3(0f, 0.035f, 0.84f),
                 Mode = WeaponData.FireMode.Automatic, Rpm = 840f, Damage = 16f, Range = 80f, Falloff = 20f, Hip = 3f, Aim = 0.9f, Moving = 1.5f, PerShot = 0.3f,
                 RecoilUp = 0.55f, RecoilSide = 0.45f, Kick = 0.03f, Magazine = 35, Reserve = 105, Reload = 1.8f, AimFov = 55f },
-            new Spec { Id = "Shotgun", Model = "Shotgun_1", Name = "Shotgun", Summary = "pump · 6 shells · devastating up close", Length = 1f,
+            new Spec { Id = "Shotgun", Model = "Remington870/Remington870", Name = "Shotgun", Summary = "pump · 6 shells · devastating up close", Length = 1f, RightGrip = new Vector3(0f, -0.075f, 0.21f), LeftGrip = new Vector3(0f, -0.028f, 0.68f), Exclude = new[] { "Bullet_l", "Circle" },
                 Mode = WeaponData.FireMode.Pump, Rpm = 70f, Damage = 14f, Pellets = 8, Range = 40f, Falloff = 8f, Hip = 5.5f, Aim = 4f, Moving = 1f, PerShot = 0f,
                 RecoilUp = 4f, RecoilSide = 1.2f, Kick = 0.12f, Magazine = 6, Reserve = 24, Reload = 0.5f, OneByOne = true, AimFov = 60f },
-            new Spec { Id = "Pistol", Model = "Pistol_2", Name = "Pistol", Summary = "semi-automatic · 12 rounds · always with you", Length = 0.21f,
+            new Spec { Id = "Pistol", Model = "Pistol/Pistol", Name = "Pistol", Summary = "semi-automatic · 12 rounds · always with you", Length = 0.2f, Exclude = new[] { "bullet", "bullet_1" }, RightGrip = new Vector3(0f, -0.3f, 0.25f), LeftGrip = new Vector3(-0.025f, -0.4f, 0.22f),
                 Mode = WeaponData.FireMode.SemiAutomatic, Rpm = 400f, Damage = 26f, Range = 80f, Falloff = 25f, Hip = 1.8f, Aim = 0.5f, Moving = 1.5f, PerShot = 0.6f,
                 RecoilUp = 1.6f, RecoilSide = 0.5f, Kick = 0.05f, Magazine = 12, Reserve = 36, Reload = 1.5f, AimFov = 60f },
         };
@@ -160,7 +176,7 @@ namespace BreakOut08.Editor
             foreach (KeyValuePair<string, Color> entry in ReadMtl($"{ModelFolder}/{file}.mtl"))
             {
                 bool metal = entry.Key.ToLowerInvariant().Contains("metal");
-                Material material = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, $"{file}_{entry.Key}", entry.Value.gamma, metal ? 0.6f : 0.1f, metal ? 0.45f : 0.3f);
+                Material material = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, $"{Path.GetFileName(file)}_{entry.Key}", entry.Value.gamma, metal ? 0.6f : 0.1f, metal ? 0.45f : 0.3f);
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), entry.Key), material);
             }
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
@@ -196,9 +212,14 @@ namespace BreakOut08.Editor
             var root = new GameObject(spec.Id);
             try
             {
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
-                model.name = "Model";
+                // The imported model goes inside a holder that is turned, scaled and moved; the model keeps its own
+                // root transform. (A single-node FBX such as the AK-47 has its scale and tilt on that root, which
+                // setting it directly wiped out: the gun came out 100 times too small and on its side.)
+                var model = new GameObject("Model");
                 model.transform.SetParent(root.transform, false);
+                var imported = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
+                imported.transform.SetParent(model.transform, false);
+                PrepareModel(spec, imported);
 
                 // Turn the model's longest horizontal axis (X or Z) to Z, then choose the direction where the muzzle
                 // (the slimmer end, away from the stock and grip) points forward. Models are expected upright (Y up).
@@ -207,22 +228,30 @@ namespace BreakOut08.Editor
                 model.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
                 List<Vector3> points = Points(root);
                 Bounds bounds = BoundsOf(points);
-                if (EndHeight(points, bounds, true) > EndHeight(points, bounds, false))
+                if (EndArea(points, bounds, true) > EndArea(points, bounds, false))
                     model.transform.localRotation = Quaternion.Euler(0f, turn + 180f, 0f);
 
                 bounds = BoundsOf(Points(root));
                 model.transform.localScale = Vector3.one * (spec.Length / Mathf.Max(0.01f, bounds.size.z));
                 bounds = BoundsOf(Points(root));
                 model.transform.localPosition = -bounds.center;
+                // Centre on the barrel line, not the bounding box: parts sticking out to one side (a charging handle)
+                // would otherwise put the barrel off the gun's centre line.
+                points = Points(root);
+                bounds = BoundsOf(points);
+                float barrelX = points.Where(p => p.z >= bounds.max.z - 0.03f * bounds.size.z).Average(p => p.x);
+                model.transform.localPosition -= new Vector3(barrelX, 0f, 0f);
                 points = Points(root);
                 bounds = BoundsOf(points);
 
-                measure = new Measure { Length = bounds.size.z, HalfWidth = bounds.extents.x };
+                measure = new Measure { Length = bounds.size.z, HalfWidth = Mathf.Max(bounds.max.x, -bounds.min.x) };
                 float front = bounds.max.z - 0.03f * bounds.size.z;
                 List<Vector3> tip = points.Where(p => p.z >= front).ToList();
                 measure.Muzzle = new Vector3(tip.Average(p => p.x), tip.Average(p => p.y), bounds.max.z);
                 List<Vector3> body = points.Where(p => p.z > bounds.min.z + 0.2f * bounds.size.z && p.z < bounds.max.z - 0.1f * bounds.size.z).ToList();
                 measure.SightTop = body.Count > 0 ? body.Max(p => p.y) : bounds.max.y;
+                measure.Rear = bounds.min.z;
+                measure.Sight = SightPoint(root, points, bounds);
 
                 foreach (Collider part in root.GetComponentsInChildren<Collider>(true))
                     Object.DestroyImmediate(part);
@@ -234,6 +263,168 @@ namespace BreakOut08.Editor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        /// <summary>
+        /// Leaves out the spec's excluded parts, bakes skinned meshes into plain ones (rest pose) and gives the model its
+        /// textured material (plus glass and a glowing red dot for sight parts) when a texture set exists.
+        /// </summary>
+        private static void PrepareModel(Spec spec, GameObject model)
+        {
+            var skinned = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            if (spec.Exclude.Length > 0 || skinned.Length > 0)
+                PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+
+            foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (part != null && part != model.transform && spec.Exclude.Contains(part.name))
+                    Object.DestroyImmediate(part.gameObject);
+            }
+
+            // Skinned meshes are shown as plain meshes in their modelled shape (on the same object). Baking them in the
+            // bones' current pose instead moved parts of the AK-47 away from the gun.
+            foreach (SkinnedMeshRenderer skin in skinned)
+            {
+                GameObject owner = skin.gameObject;
+                Mesh mesh = skin.sharedMesh;
+                Material[] materials = skin.sharedMaterials;
+                Object.DestroyImmediate(skin);
+                owner.AddComponent<MeshFilter>().sharedMesh = mesh;
+                owner.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            }
+
+            Material textured = TexturedMaterial(spec.Model);
+            Dictionary<string, Material> sets = TextureSets(spec.Model);
+            if (textured == null && sets.Count == 0)
+                return;
+            Material glass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, "Sight_Glass", new Color(0.55f, 0.65f, 0.7f, 0.18f), 0.95f);
+            Material dot = BlockoutGeometry.GetOrCreateEmissiveMaterial(MaterialFolder, "Sight_Dot", new Color(0.6f, 0f, 0f), new Color(6f, 0.05f, 0.02f));
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] slots = renderer.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    string source = slots[i] != null ? slots[i].name.ToLowerInvariant() : "";
+                    // A texture set named after part of the model's material name (AK-47: "Metal", "Wood") wins;
+                    // otherwise the model's own set ({file}_BaseColor.png).
+                    Material set = sets.Where(entry => source.Contains(entry.Key)).Select(entry => entry.Value).FirstOrDefault();
+                    if (source.Contains("glass"))
+                        slots[i] = glass;
+                    else if (source.Contains("dot"))
+                        slots[i] = dot;
+                    else if (set != null)
+                        slots[i] = set;
+                    else if (textured != null)
+                        slots[i] = textured;
+                }
+                renderer.sharedMaterials = slots;
+            }
+        }
+
+        /// <summary>
+        /// Extra texture sets in a model's folder, for models with several materials: {Part}_BaseColor.png etc. becomes
+        /// the material for every model material whose name contains "part" (lower case). The model's own set
+        /// ({file}_BaseColor.png) is not included.
+        /// </summary>
+        private static Dictionary<string, Material> TextureSets(string file)
+        {
+            var sets = new Dictionary<string, Material>();
+            string folder = Path.GetDirectoryName($"{ModelFolder}/{file}").Replace('\\', '/');
+            string own = Path.GetFileName(file);
+            if (folder == ModelFolder)
+                return sets;
+            foreach (string path in Directory.GetFiles(Path.Combine(Directory.GetCurrentDirectory(), folder), "*_BaseColor.png"))
+            {
+                string part = Path.GetFileName(path);
+                part = part.Substring(0, part.Length - "_BaseColor.png".Length);
+                if (part == own)
+                    continue;
+                Material material = TexturedMaterialAt($"{folder}/{part}", $"{own}_{part}");
+                if (material != null)
+                    sets[part.ToLowerInvariant()] = material;
+            }
+            return sets;
+        }
+
+        /// <summary>A URP Lit material from the texture set beside a model ({file}_BaseColor.png etc.), or null if there is none.</summary>
+        private static Material TexturedMaterial(string file)
+        {
+            return TexturedMaterialAt($"{ModelFolder}/{file}", Path.GetFileName(file));
+        }
+
+        /// <summary>A URP Lit material from {prefix}_BaseColor.png etc., saved as Materials/Weapons/{materialName}.mat.</summary>
+        private static Material TexturedMaterialAt(string prefix, string materialName)
+        {
+            Texture2D Texture(string suffix, bool linear, bool normal)
+            {
+                string path = $"{prefix}_{suffix}.png";
+                if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
+                    return null;
+                importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                importer.sRGBTexture = !linear;
+                importer.maxTextureSize = 2048;
+                importer.SaveAndReimport();
+                return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            }
+
+            Texture2D baseColor = Texture("BaseColor", false, false);
+            if (baseColor == null)
+                return null;
+            Texture2D normalMap = Texture("Normal", true, true);
+            Texture2D metallic = Texture("MetallicSmoothness", true, false);
+            Texture2D occlusion = Texture("AO", true, false);
+
+            string materialPath = $"{MaterialFolder}/{materialName}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            material.SetTexture("_BaseMap", baseColor);
+            material.SetColor("_BaseColor", Color.white);
+            void Map(string property, string keyword, Texture2D texture)
+            {
+                material.SetTexture(property, texture);
+                if (texture != null)
+                    material.EnableKeyword(keyword);
+                else
+                    material.DisableKeyword(keyword);
+            }
+            Map("_BumpMap", "_NORMALMAP", normalMap);
+            Map("_MetallicGlossMap", "_METALLICSPECGLOSSMAP", metallic);
+            Map("_OcclusionMap", "_OCCLUSIONMAP", occlusion);
+            material.SetFloat("_Metallic", 1f);
+            material.SetFloat("_Smoothness", 1f);
+            material.SetFloat("_BumpScale", 1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// The aiming point: the centre of a sight window (Sight_Glass) or red dot (Sight_Dot) if the gun has one, else
+        /// the highest point of its front 15 % (the front sight post), on the barrel line.
+        /// </summary>
+        private static Vector3 SightPoint(GameObject root, List<Vector3> points, Bounds bounds)
+        {
+            var dotPoints = new List<Vector3>();
+            foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (renderer.sharedMaterial == null || (renderer.sharedMaterial.name != "Sight_Dot" && renderer.sharedMaterial.name != "Sight_Glass") || !renderer.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null)
+                    continue;
+                Matrix4x4 toRoot = root.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                dotPoints.AddRange(filter.sharedMesh.vertices.Select(v => toRoot.MultiplyPoint3x4(v)));
+            }
+            if (dotPoints.Count > 0)
+            {
+                Bounds dot = BoundsOf(dotPoints);
+                return new Vector3(0f, dot.center.y, dot.center.z);
+            }
+            List<Vector3> front = points.Where(p => p.z >= bounds.max.z - 0.15f * bounds.size.z && Mathf.Abs(p.x) < 0.02f).ToList();
+            if (front.Count == 0)
+                front = points.Where(p => p.z >= bounds.max.z - 0.15f * bounds.size.z).ToList();
+            Vector3 top = front.OrderByDescending(p => p.y).First();
+            return new Vector3(0f, top.y, top.z);
         }
 
         private static List<Vector3> Points(GameObject root)
@@ -258,12 +449,16 @@ namespace BreakOut08.Editor
             return bounds;
         }
 
-        /// <summary>Height of the model's last (front = +Z) or first 15 % along its length.</summary>
-        private static float EndHeight(List<Vector3> points, Bounds bounds, bool front)
+        /// <summary>
+        /// Cross-section (height x width) of the model's last (front = +Z) or first 3 % along its length: the muzzle is
+        /// the end with the smaller one. (Comparing the heights of the last 15 % failed on the MPX, whose raised front
+        /// sight made its muzzle end look taller than the stock.)
+        /// </summary>
+        private static float EndArea(List<Vector3> points, Bounds bounds, bool front)
         {
-            float cut = front ? bounds.max.z - 0.15f * bounds.size.z : bounds.min.z + 0.15f * bounds.size.z;
+            float cut = front ? bounds.max.z - 0.03f * bounds.size.z : bounds.min.z + 0.03f * bounds.size.z;
             List<Vector3> end = points.Where(p => front ? p.z >= cut : p.z <= cut).ToList();
-            return end.Count == 0 ? 0f : end.Max(p => p.y) - end.Min(p => p.y);
+            return end.Count == 0 ? 0f : (end.Max(p => p.y) - end.Min(p => p.y)) * (end.Max(p => p.x) - end.Min(p => p.x));
         }
 
         private static WeaponData GetOrCreateData(Spec spec, GameObject view, Measure m)
@@ -280,17 +475,19 @@ namespace BreakOut08.Editor
             var serialized = new SerializedObject(data);
             serialized.FindProperty("viewPrefab").objectReferenceValue = view;
             SerializedProperty measured = serialized.FindProperty("measuredModel");
-            if (!created && measured.stringValue != spec.Model)
+            string measureId = spec.Model + MeasureVersion;
+            if (!created && measured.stringValue != measureId)
             {
                 // New model: measure its muzzle and redo the hold and aim positions (stats and sounds are kept).
                 bool pistolSize = spec.Length < 0.4f;
                 serialized.FindProperty("hipPosition").vector3Value = new Vector3(pistolSize ? 0.13f : 0.15f, -0.12f - m.SightTop, Mathf.Max(0.3f, 0.12f + m.Length * 0.28f));
                 serialized.FindProperty("muzzle").vector3Value = m.Muzzle;
                 serialized.FindProperty("ejectionPort").vector3Value = new Vector3(m.HalfWidth, m.SightTop * 0.5f, m.Length * 0.1f);
-                serialized.FindProperty("aimRotation").vector3Value = Vector3.zero;
+                SetAimPose(serialized, spec, m);
+                SetHands(serialized, spec, m);
                 Debug.Log($"[WeaponSetup] {spec.Name}: model {spec.Model} measured; hold and aim positions recalculated.");
             }
-            measured.stringValue = spec.Model;
+            measured.stringValue = measureId;
             if (created)
             {
                 bool pistol = spec.Length < 0.4f;
@@ -316,45 +513,109 @@ namespace BreakOut08.Editor
                 serialized.FindProperty("reloadsOneByOne").boolValue = spec.OneByOne;
                 serialized.FindProperty("aimFieldOfView").floatValue = spec.AimFov;
                 serialized.FindProperty("hipPosition").vector3Value = new Vector3(pistol ? 0.13f : 0.15f, -0.12f - m.SightTop, hipZ);
-                serialized.FindProperty("aimPosition").vector3Value = new Vector3(0f, -m.SightTop - 0.03f, pistol ? 0.32f : 0.06f + m.Length * 0.38f);
                 serialized.FindProperty("muzzle").vector3Value = m.Muzzle;
                 serialized.FindProperty("ejectionPort").vector3Value = new Vector3(m.HalfWidth, m.SightTop * 0.5f, m.Length * 0.1f);
             }
-            SetAimPose(serialized, spec);
+            if (created)
+            {
+                SetAimPose(serialized, spec, m);
+                SetHands(serialized, spec, m);
+            }
             AssignSounds(serialized, spec.Id);
+            OwnArms(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(data);
             return data;
         }
 
         /// <summary>
-        /// Aim pose, when not set yet (aimRotation all zero): the gun angled slightly up and to the left so the barrel
-        /// comes in from the lower right, placed so the muzzle tip sits exactly on the crosshair (the camera's forward
-        /// axis) at a comfortable distance.
+        /// Real sight picture (set when a weapon is created or its model is measured again): the gun level and straight,
+        /// its sight (red dot, else front sight post) on the camera's forward axis, i.e. on the crosshair. Long guns sit
+        /// with the butt 0.2 m behind the eye (cheek on the stock); the pistol is held out with its back 0.3 m ahead.
         /// </summary>
-        private static void SetAimPose(SerializedObject serialized, Spec spec)
+        /// <summary>
+        /// Hand grip points from the spec (fractions of the measured gun) and hand angles: right hand round the pistol
+        /// grip (knuckles forward and down, palm facing the grip from the right); left hand under the handguard or pump
+        /// (knuckles forward and to the right, palm up); pistol: left hand cupped under the right.
+        /// </summary>
+        private static void SetHands(SerializedObject serialized, Spec spec, Measure m)
         {
-            SerializedProperty rotationProperty = serialized.FindProperty("aimRotation");
-            if (rotationProperty.vector3Value != Vector3.zero)
-                return;
             bool pistol = spec.Length < 0.4f;
-            Vector3 euler = pistol ? new Vector3(-2f, -2.5f, 0f) : new Vector3(-3.5f, -4f, 0f);
-            float muzzleDistance = pistol ? 0.42f : spec.Id == "Shotgun" ? 0.66f : spec.Id == "SMG" ? 0.52f : 0.6f;
-            Vector3 muzzle = serialized.FindProperty("muzzle").vector3Value;
-            rotationProperty.vector3Value = euler;
-            serialized.FindProperty("aimPosition").vector3Value = new Vector3(0f, 0f, muzzleDistance) - Quaternion.Euler(euler) * muzzle;
+            Vector3 Point(Vector3 grip) => new Vector3(grip.x, m.Muzzle.y + grip.y * m.Length, m.Rear + grip.z * m.Length);
+            Vector3 Euler(Vector3 knuckles, Vector3 palm) => Quaternion.LookRotation(knuckles.normalized, palm.normalized).eulerAngles;
+            serialized.FindProperty("rightHandPosition").vector3Value = Point(spec.RightGrip);
+            serialized.FindProperty("leftHandPosition").vector3Value = Point(spec.LeftGrip);
+            serialized.FindProperty("aimRightHandPosition").vector3Value = Point(spec.RightGrip);
+            serialized.FindProperty("aimLeftHandPosition").vector3Value = Point(spec.LeftGrip);
+            serialized.FindProperty("rightHandRotation").vector3Value = Euler(new Vector3(-0.2f, -0.45f, 0.85f), Vector3.left);
+            serialized.FindProperty("leftHandRotation").vector3Value = pistol
+                ? Euler(new Vector3(0.55f, -0.3f, 0.75f), new Vector3(1f, 0.3f, 0f))
+                : Euler(new Vector3(0.5f, 0.2f, 0.85f), new Vector3(0.45f, 0.9f, 0f));
+            serialized.FindProperty("aimRightHandRotation").vector3Value = serialized.FindProperty("rightHandRotation").vector3Value;
+            serialized.FindProperty("aimLeftHandRotation").vector3Value = serialized.FindProperty("leftHandRotation").vector3Value;
         }
 
         /// <summary>
-        /// Fills empty sound fields from Audio/Weapons: {Id}_Shot_*, {Id}_Reload, {Id}_Action (else Rifle_Action),
-        /// Dry_Fire and Equip.
+        /// Gives a weapon its own arm settings (from Config/ViewArms) and an aim pose (a copy of its hip pose) when it
+        /// has none yet, so tuning one weapon never changes another. Existing settings are kept.
+        /// </summary>
+        private static void OwnArms(SerializedObject serialized)
+        {
+            var config = AssetDatabase.LoadAssetAtPath<ViewArmsConfig>(ArmsConfigPath);
+            if (!serialized.FindProperty("ownArmSettings").boolValue && config != null)
+            {
+                serialized.FindProperty("ownArmSettings").boolValue = true;
+                serialized.FindProperty("armScale").floatValue = config.Scale;
+                serialized.FindProperty("shoulderOffset").vector3Value = config.RootOffset;
+                serialized.FindProperty("shoulderRotation").vector3Value = config.RootRotation.eulerAngles;
+                serialized.FindProperty("rightElbowHint").vector3Value = config.RightElbowHint;
+                serialized.FindProperty("leftElbowHint").vector3Value = config.LeftElbowHint;
+                serialized.FindProperty("gripRadius").floatValue = config.GripRadius;
+                serialized.FindProperty("rightCurl").vector3Value = config.RightCurl;
+                serialized.FindProperty("leftCurl").vector3Value = config.LeftCurl;
+            }
+            if (!serialized.FindProperty("ownAimPose").boolValue)
+            {
+                CopyPose(serialized, "", "aim");
+                serialized.FindProperty("ownAimPose").boolValue = true;
+            }
+        }
+
+        /// <summary>The fields of one pose: "" = hip (shoulderOffset, rightHandPosition, ...), "aim" = aimShoulderOffset, ...</summary>
+        internal static readonly string[] PoseFields =
+            { "shoulderOffset", "shoulderRotation", "rightElbowHint", "leftElbowHint", "rightHandPosition", "rightHandRotation", "leftHandPosition", "leftHandRotation" };
+
+        internal static string PoseField(string pose, string field) => pose == "" ? field : pose + char.ToUpperInvariant(field[0]) + field.Substring(1);
+
+        /// <summary>Copies the arm and hand fields of one pose to another (within one weapon, or between two weapons).</summary>
+        internal static void CopyPose(SerializedObject from, string fromPose, string toPose, SerializedObject to = null)
+        {
+            to = to ?? from;
+            foreach (string field in PoseFields)
+                to.FindProperty(PoseField(toPose, field)).vector3Value = from.FindProperty(PoseField(fromPose, field)).vector3Value;
+        }
+
+        private static void SetAimPose(SerializedObject serialized, Spec spec, Measure m)
+        {
+            bool pistol = spec.Length < 0.4f;
+            float z = pistol ? 0.45f - m.Rear : -0.2f - m.Rear;
+            z = Mathf.Max(z, 0.12f - m.Sight.z);
+            serialized.FindProperty("aimRotation").vector3Value = Vector3.zero;
+            serialized.FindProperty("aimPosition").vector3Value = new Vector3(-m.Sight.x, -m.Sight.y, z);
+        }
+
+        /// <summary>
+        /// Assigns the sounds in Audio/Weapons on every run: {Id}_Shot_*, {Id}_Reload, {Id}_Action (else Rifle_Action),
+        /// Dry_Fire and Equip. Replace a file there (same name) to change a weapon's sound.
         /// </summary>
         private static void AssignSounds(SerializedObject serialized, string id)
         {
             AudioClip Clip(string soundName) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{SoundFolder}/{soundName}.ogg")
                                                 ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"{SoundFolder}/{soundName}.wav");
             SerializedProperty shots = serialized.FindProperty("shots");
-            if (shots.arraySize == 0 && AssetDatabase.IsValidFolder(SoundFolder))
+            // The files in Audio/Weapons are the source: the shot list is rebuilt from them on every run, so replaced
+            // or removed recordings take effect (and no reference is left to a deleted file).
+            if (AssetDatabase.IsValidFolder(SoundFolder))
             {
                 AudioClip[] clips = AssetDatabase.FindAssets("t:AudioClip", new[] { SoundFolder })
                     .Select(AssetDatabase.GUIDToAssetPath)
@@ -369,7 +630,7 @@ namespace BreakOut08.Editor
             void One(string field, AudioClip clip)
             {
                 SerializedProperty property = serialized.FindProperty(field);
-                if (property.objectReferenceValue == null && clip != null)
+                if (clip != null)
                     property.objectReferenceValue = clip;
             }
             One("reload", Clip($"{id}_Reload"));
@@ -589,6 +850,7 @@ namespace BreakOut08.Editor
                 settings.FindProperty("view").objectReferenceValue = view;
                 settings.FindProperty("holder").objectReferenceValue = holder;
                 settings.FindProperty("effects").objectReferenceValue = effects;
+                settings.FindProperty("arms").objectReferenceValue = SetUpArms(view.transform, holder.transform);
                 settings.ApplyModifiedPropertiesWithoutUndo();
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             }
@@ -596,6 +858,54 @@ namespace BreakOut08.Editor
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        /// <summary>
+        /// The first-person arms (Art/Models/Arms/FPSArms.fbx with its texture set) under the camera, with ViewArms
+        /// and Config/ViewArms.asset (kept once made). Rebuilt every run; skipped when the model is missing.
+        /// </summary>
+        private static ViewArms SetUpArms(Transform view, Transform holder)
+        {
+            Transform old = view.Find("ViewArms");
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+            var importer = AssetImporter.GetAtPath(ArmsModelPath) as ModelImporter;
+            if (importer == null)
+            {
+                Debug.LogWarning($"[WeaponSetup] No arms model at {ArmsModelPath}; the weapons are shown without arms.");
+                return null;
+            }
+            importer.importAnimation = false;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            importer.SaveAndReimport();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ArmsModelPath);
+            Material skin = TexturedMaterialAt(ArmsModelPath.Substring(0, ArmsModelPath.Length - 4), "FPSArms");
+
+            var config = AssetDatabase.LoadAssetAtPath<ViewArmsConfig>(ArmsConfigPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<ViewArmsConfig>();
+                AssetDatabase.CreateAsset(config, ArmsConfigPath);
+            }
+
+            var arms = (GameObject)PrefabUtility.InstantiatePrefab(model, view);
+            arms.name = "ViewArms";
+            foreach (Renderer part in arms.GetComponentsInChildren<Renderer>(true))
+            {
+                if (skin != null)
+                    part.sharedMaterials = Enumerable.Repeat(skin, part.sharedMaterials.Length).ToArray();
+                part.shadowCastingMode = ShadowCastingMode.Off;
+                part.receiveShadows = false;
+                part.renderingLayerMask = uint.MaxValue;
+                if (part is SkinnedMeshRenderer skinned)
+                    skinned.updateWhenOffscreen = true;
+            }
+            var component = arms.AddComponent<ViewArms>();
+            var serialized = new SerializedObject(component);
+            serialized.FindProperty("config").objectReferenceValue = config;
+            serialized.FindProperty("holder").objectReferenceValue = holder;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return component;
         }
 
         /// <summary>Generated textures and materials for the muzzle flash, impact sparks and dust, bullet holes and shells.</summary>

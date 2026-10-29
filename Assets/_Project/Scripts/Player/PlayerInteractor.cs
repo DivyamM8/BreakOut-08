@@ -15,6 +15,7 @@ namespace BreakOut08.Player
         [SerializeField] private LayerMask layers = ~0;
 
         private PlayerInputReader input;
+        private readonly RaycastHit[] hits = new RaycastHit[16];
 
         /// <summary>The usable thing currently looked at, or null.</summary>
         public Interactable Focus { get; private set; }
@@ -43,10 +44,22 @@ namespace BreakOut08.Player
 
         private Interactable FindFocus()
         {
+            // The nearest hit that is not the player: the camera sits inside the player's capsule, and when looking
+            // down (at a supply on the floor or a low table) the ray would otherwise stop on the player's own body.
             Transform eye = view.transform;
-            if (!Physics.Raycast(eye.position, eye.forward, out RaycastHit hit, reach, layers, QueryTriggerInteraction.Ignore))
+            int count = Physics.RaycastNonAlloc(eye.position, eye.forward, hits, reach, layers, QueryTriggerInteraction.Ignore);
+            Collider nearest = null;
+            float nearestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if (hits[i].collider.transform.IsChildOf(transform) || hits[i].distance >= nearestDistance)
+                    continue;
+                nearest = hits[i].collider;
+                nearestDistance = hits[i].distance;
+            }
+            if (nearest == null)
                 return null;
-            Interactable target = hit.collider.GetComponentInParent<Interactable>();
+            Interactable target = nearest.GetComponentInParent<Interactable>();
             return target != null && target.CanInteract ? target : null;
         }
     }

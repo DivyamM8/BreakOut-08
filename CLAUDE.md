@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 19 October 2026, **Phase 14 closed (weapons)**. Next: plan Phase 15 (health, medkits, ammunition pickups, checkpoints, respawn). The developer is looking for better gun and helicopter models (§8).
+> **Last updated:** 29 October 2026, **Phase 15 closed (health, supplies, checkpoints, respawn) together with the weapons rework** (new gun models and sounds, first-person arms, Weapon View Tuner, real sight aiming). Next: plan Phase 16 (proposed: keys and locked stair gates). The credits of the downloaded models and sounds are still missing (§8).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -113,11 +113,11 @@
 | R | Reload |
 | Q / scroll wheel | Switch between available weapons |
 | E | Interact |
-| **H** 🔵 | Use medkit |
+| **H** | Use medkit |
 | Tab | Inventory |
 | Esc | Pause |
 
-Ctrl is currently unassigned.
+Ctrl is currently unassigned. Debug keys (Editor and development builds only): **F1** free camera, **F2** (while flying) put the player below the camera, **F3** take 20 damage.
 
 ### 2.6 Weapons
 - Weapon selection happens **inside the B2 spawn room**, with **no time limit**.
@@ -285,8 +285,16 @@ These were explicitly agreed. Do not change them without the developer's approva
 66. **Helicopter sound only on the roof (Phase 13, developer request):** while idle it is heard only when the listener is up on G6 (fading in over the top of the roof stairs, silent on G5); once the rotors speed up for the escape it is heard everywhere. **Sound Mixer** (editor window): every level and the klaxon, alarm and clock pitches are sliders, heard live in Play Mode with ▶ test buttons; values live in `Config/AudioConfig.asset` (the developer's tuned values: klaxon pitch 1.24, computers 0.22, helicopter 0.69, alarm wail 0.5). An in-game settings panel is left for the pause/main menu phase.
 67. **Weapon rack and final choice (Phase 14, 18–19 Oct 2026; open question 6):** see §2.6. The rack's doors open once and never close (a closing door trapped the developer). The spawn-room door (`E`) locks when the countdown starts and closes only once the player is outside and clear of its swing (re-entering keeps it open); E no longer works on it. Guns stand upright at eye level (middles at 1.45 m) on pegs with name plates, lit by a small warm bulb.
 68. **Weapons (Phase 14):** hitscan from the camera with spread, range and damage fall-off. Assault rifle (automatic 600 rpm, 24 dmg, 30/90), SMG (automatic 840 rpm, 16 dmg, 35/105), pump shotgun (70 rpm, 8 × 14 dmg, 6/24, loads shell by shell), pistol (semi, 26 dmg, 12/36, always carried). Aim (RMB) zooms and steadies; no firing while sprinting; Q / scroll switches; R reloads. Values in `Config/Weapons/*.asset`.
-69. **Weapon look and sound sources (Phase 14):** models are CC0 **Quaternius Ultimate Gun Pack** (OBJ: `AssaultRifle2_1`, `SubmachineGun_5`, `Shotgun_1`, `Pistol_2`); shots are cut from the CC0 **Free Firearm Sound Library** (AR-15, Carl Gustav M45, Mossberg, Walther PPQ), reloads from CC0 *Gun reload sounds*, clicks from Kenney. The developer may replace the gun and helicopter models with ones they choose (FBX preferred, one upright gun per file, ≤ 20k triangles, ≤ 2K textures, CC0/CC-BY or Asset Store); Set Up Weapons accepts FBX or OBJ, finds the long axis and the muzzle, and re-measures hold and aim positions when a model changes.
-70. **Aiming and crosshair (Phase 14 play-test):** aiming brings the barrel in from the lower right with the **muzzle tip on the crosshair** (`aimRotation`, `aimPosition`, calculated when `aimRotation` is zero); the crosshair is bigger and becomes an **X** while aiming.
+69. **Weapon look and sound sources (Phase 14; models and most sounds replaced 19–28 Oct 2026, decisions 74 and 77):** the Phase 14 CC0 Quaternius placeholder guns were removed. Set Up Weapons accepts FBX or OBJ, puts each model inside a holder (the model's own root transform is never changed), finds the long axis and the muzzle (the end with the smaller cross-section over the last 3 %), centres the gun on its barrel line, and re-measures hold, aim and hand positions only when a weapon's model (or `MeasureVersion`) changes.
+70. **Aiming and crosshair (Phase 14 play-test; aim pose replaced by decision 75):** the crosshair is bigger and becomes an **X** while aiming.
+71. **Health and medkits (Phase 15, 19 Oct 2026):** 100 HP, no regeneration; **H** uses a medkit: 25 HP over about 1 s with the weapon lowered (no firing while healing); up to **3** medkits carried. A heartbeat plays below 25 HP; red screen edges flash on every hit and pulse while low. **F3** deals 20 damage in debug builds. Values in `Config/GameRules.asset`.
+72. **Supplies (Phase 15):** picked up by looking at them and pressing **E**; the prompt says "full" when there is no room. **Separate pistol ammo** (a magazine's worth, 12) and **primary ammo** (a magazine of whichever primary is held). Carry limits: rifle 180, SMG 210, shotgun 36, pistol 72 (`WeaponData.maxReserve`, 0 = six magazines). Placed **automatically by room type** by Build Building: per floor 2 medkits, 2 primary ammo cans, 1 pistol ammo box (`BuildingConfig`), each in a different side room where possible (medkits mainly medical/lab/storage/guardroom, ammo mainly armoury/guardroom/security/checkpoint), on a desk, counter or table surface (0.4–1.3 m) or on the floor by a free wall; a sealed pocket of type `storage` (a "supplies" pocket) gets one of each; nothing in the spawn room, corridors or cells.
+73. **Checkpoints and respawn (Phase 15):** a checkpoint is recorded on stepping out of any stair arrival (real or dead end, not into a sealed pocket), and on leaving the spawn room (1.2 m outside the spawn door, facing out; the spawn room locks behind the player, so a respawn inside it trapped them). **First death:** the screen fades to dark red, "**YOU WENT DOWN – LAST CHANCE**", and the player comes back at the last checkpoint with full health only (ammo, medkits and the countdown are not restored). **Second death:** Game Over "**YOU DIED** / You didn't make it out." without the detonation flash, shake or explosion sound. The countdown Game Over is unchanged ("THE BOMBS WENT OFF"). `GameStateController` records the reason (`FailReason.Countdown` / `Killed`).
+74. **Weapon and arms models (developer's downloads, 19–28 Oct 2026):** assault rifle **AK-47** (`AK47/AK47_2.fbx`, metal and wood texture sets), SMG **SIG MPX** (`MPX/MPX.obj`), shotgun **Remington 870 with Magpul furniture** (`Remington870/Remington870.fbx`; its loose shell and red-dot glow are left out, it aims through the centre of its sight glass), **pistol** (`Pistol/Pistol.fbx`; two loose rounds left out), and rigged **first-person arms** (`Art/Models/Arms/FPSArms.fbx`). Texture sets are reduced to ≤ 2K and packed for URP Lit by Claude (metallic + smoothness in one map, 16-bit maps converted); a model folder may hold several sets (`{Part}_BaseColor.png` is used for model materials whose name contains "part"). The first AK-47 (rigged, animated) was dropped: its animation parts (spare magazine, two cartridges) floated beside the gun. **Source, author and licence of all five are not yet recorded** (`Art/Models/Weapons/CREDITS.md`); they must be filled in before the repository goes public.
+75. **Real sight picture (19 Oct 2026, developer's choice; replaces the angled aim of decision 70):** aiming brings the gun up level and straight with its sight on the crosshair: the sight glass or red dot if the gun has one, else the top of the front sight post. Long guns sit with the butt about 0.2 m behind the eye, the pistol is held out (back 0.45 m ahead). These are only the starting values; the developer tuned every weapon by hand (decision 76).
+76. **First-person arms and the Weapon View Tuner (19–29 Oct 2026):** `ViewArms` (on the arms under the camera) bends each arm with two-bone IK every frame so the right hand holds the pistol grip and the left hand the handguard, pump or (pistol) the right hand; the hands are turned by a hand frame measured from the rig (knuckles direction; palm side from the thumb side, because this rig's rest-pose fingers bend backwards) and the fingers curl. **Reach assist:** when a grip is out of reach, the arms move forward just enough, so the hands never come off the gun. **Every value is per weapon and per pose (hip and aim)** and blends as the gun comes up: gun position and angle, both hands (position and angle), shoulders, elbows; per weapon also arm size, palm distance and finger bend (`WeaponData`; `Config/ViewArms.asset` only gives a new weapon its first values). **BreakOut08 → Weapon View Tuner:** weapon dropdown (puts that weapon in the hands in Play Mode), Hip / Aim switch (holds the pose), sliders, copy from the other pose or another weapon; changes are saved at once and Set Up Weapons keeps them. Tuning shared values made one weapon's fix break the others, which is why everything became per weapon and pose. **All four weapons were aligned by the developer (28–29 Oct 2026).**
+77. **Weapon sounds (28 Oct 2026):** the assault rifle, pistol and shotgun shots, their reloads (shotgun: one shell insert, played per shell), the shotgun pump and the empty click are the developer's downloaded recordings, trimmed, faded and converted to mono OGG by Claude; the SMG keeps its CC0 sounds. Set Up Weapons now assigns every weapon's sounds from the files in `Audio/Weapons` on every run (replace a file with the same name to change a sound). Source and licence of the new recordings are not yet recorded (`Audio/CREDITS.md`).
+78. **Shots and interaction ignore the player's own body (Phase 15 play-tests):** the camera sits inside the player's capsule, so rays aimed down (or against a wall) hit the player: shots damaged the player, and supplies on the floor could only be picked up while crouched. `PlayerWeapons` and `PlayerInteractor` now take the nearest hit that is not part of the player (shots also skip the Ignore Raycast layer, i.e. spent shells).
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -301,7 +309,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 | Field of view | 75° |
 | Mouse sensitivity | Adjustable |
 | Floor size | No fixed footprint; each floor is as large as its layout needs, tuned after playtesting |
-| Medkit key | H |
+| Medkit key | H (confirmed in Phase 15) |
 | Exterior in prototype | Not walkable; seen only through windows and with the debug camera |
 | Debug tools | Free-fly camera on F1, and a short-timer option for testing Game Over. Development builds only, removed from release builds. |
 | Performance target | 60 fps at 1080p on the development laptop; textures no larger than 2K; medium shadows |
@@ -852,9 +860,33 @@ Created or modified:
 - Changed: `PlayerInputReader` (Attack, Aim, Reload, SwitchWeapon), `FirstPersonController.AddRecoil`, `Door` (`IsLocked`, `LockWhenClear`), `CountdownStartTrigger` (locks the nearest door, outside = its forward), `AudioConfig.gunshotLevel` + Sound Mixer row, `SoundSystem.PlayFlat` group, `BuildingBuilder.PlaceWeaponRack` (on the wall shared by the `R` cells), `EscapeSetupMenu.GetOrCreateParticleMaterial` and `InteractionSetupMenu.BuildHud` now `internal`.
 - `Scripts/Editor/WeaponSetupMenu.cs` (new): **BreakOut08 → Phase 14 → Set Up Weapons** (import, view prefabs `Prefabs/Weapons/*`, `Config/Weapons/*`, rack `Prefabs/Props/Weapon_Rack.prefab`, player prefab: `PlayerWeapons`, `WeaponHolder`, `WeaponEffects`, near clip 0.02 m; Game Over list; `Level/UI/WeaponHudCanvas`; rebuild) and **Build Weapons Sandbox** (`Scenes/Sandbox_Weapons.unity`: range with targets at 5–55 m, a steel plate, the rack, the player, HUD; not in Build Settings).
 
-Play-tests (developer, 18–19 Oct 2026): guns, shooting and HUD work. Requested and done: guns at eye level, warm bulb, bigger crosshair and an X while aiming, a better aim view (decision 70), freely swappable weapons in the spawn room and the door locking behind (decision 67). Bugs found and fixed: the closing rack doors trapped the player; re-entering before the spawn door closed shut the player in (now closes only when the player is outside). **The last door fix is not yet re-tested by the developer.**
+Play-tests (developer, 18–19 Oct 2026): guns, shooting and HUD work. Requested and done: guns at eye level, warm bulb, bigger crosshair and an X while aiming, a better aim view (decision 70), freely swappable weapons in the spawn room and the door locking behind (decision 67). Bugs found and fixed: the closing rack doors trapped the player; re-entering before the spawn door closed shut the player in (now closes only when the player is outside). The last door fix was confirmed during Phase 15.
 
 Evidence (Editor.log): 0 compile errors; Set Up Weapons ran (models measured); two builds with the same signature **`58E042B2`** (13152 pieces); `[WeaponRack] Took the Assault Rifle`. `Main.unity` 38.9 MB.
+
+### 7.20 Phase 15 (health, supplies, checkpoints, respawn) ✅ closed
+Approved plan (19 Oct 2026; choices: look and press E, separate pistol and primary ammo, automatic by room type, fade out and back at the floor's entry). Decisions 71–73, 78.
+
+Created or modified:
+- Runtime: `Player/PlayerHealth.cs` (`IDamageable`; health, medkits, healing over time, heartbeat, F3; events `Damaged`, `Changed`, `Died`), `Player/RespawnController.cs` (`Level/Systems/RespawnController`; checkpoint, one respawn, overlay fade, Game Over on the second death), `Player/CheckpointTrigger.cs`, `Items/Pickup.cs` (`BreakOut08.Items`; medkit, pistol ammo, primary ammo), `UI/HealthHud.cs`. Changed: `GameRules` (max health, medkit heal/seconds/carry, respawns, low-health mark, debug damage), `PlayerInputReader` (`MedkitPressed`, `DebugHurtPressed`; new Player action **DebugHurt** on F3), `WeaponData.maxReserve`, `PlayerWeapons` (`AmmoRoom`, `AddAmmo`, `PrimaryName`; no firing while healing; shots ignore the player, decision 78), `PlayerInteractor` (ignores the player), `GameStateController` (`Die()`, `FailReason`), `GameOverScreen` ("YOU DIED" texts, no flash or shake), `SoundSystem` (no detonation sound for a death), `AudioConfig` and the Sound Mixer (hurt, heartbeat, pickup, respawn levels), `CountdownStartTrigger` (first checkpoint outside the spawn door).
+- Editor: `HealthSetupMenu.cs` (**BreakOut08 → Phase 15 → Set Up Health**: pickup prefabs `Prefabs/Props/Pickups/Medkit|Ammo_Pistol|Ammo_Primary` built from boxes with materials in `Materials/Props/Pickups`; `PlayerHealth` on the player prefab; `Level/Systems/RespawnController` with `Level/UI/RespawnCanvas`; `Level/UI/HealthHudCanvas` with the generated `Art/VFX/Damage_Edges.png`, hidden outside Play; Game Over title/subtitle wiring; sounds; rebuild), `BuildingBuilder.Supplies.cs` (supplies and checkpoints, decision 72–73), `BuildingConfig` (supply counts), `SoundSetupMenu` (generated `Heartbeat_Loop`, `Respawn_Sting`; fills the new clips), `GameOverSetupMenu` (wires the title and subtitle).
+- Sounds: `Audio/Items/` (Kenney CC0: `Pickup_Ammo` = RPG Audio `beltHandle1`, `Pickup_Medkit` = `clothBelt`, `Medkit_Use` = `cloth2`, `Hurt_1–3` = Impact Sounds `impactPunch_heavy_000–002`), listed in `Audio/CREDITS.md`.
+
+Tests (developer, 19–29 Oct 2026): damage, heartbeat, medkits and ammo pickups good; the first death respawns at the floor's stair exit (B1) and, after the fix, at the spawn door (B2); the second death shows "YOU DIED"; the countdown Game Over still works; supplies can be picked up standing (after decision 78); the Phase 14 spawn-door fix confirmed. Bugs found and fixed: respawning inside the locked spawn room; supplies only reachable while crouched; the health HUD hanging over the building in the Scene view.
+
+Evidence (Editor.log): 0 compile errors; two builds with the same signature **`A82B7427`** (13200 pieces and markers); **41 supply pickups and 7 checkpoints**; `[Respawn] Down; back at the checkpoint (13.20, 0.03, 7.50)` after the countdown started (the spawn-door checkpoint) followed on the next death by `[GameState] Failed`. `GameRules`: 1200 s, debug countdown off. `Main.unity` 39.2 MB.
+
+### 7.21 Weapons rework (19–29 Oct 2026, during Phase 15) ✅ closed
+Developer requests after Phase 14: better gun models, hands holding the guns, a proper aim view, different gun sounds. Decisions 69, 74–78.
+
+Created or modified:
+- Runtime: `Weapons/ViewArms.cs`, `Weapons/ViewArmsConfig.cs` (`Config/ViewArms.asset`, first values for new weapons); `WeaponData` (hip angle; per-weapon arm settings; aim-pose arm and hand fields; `PoseAt` blend); `WeaponViewPose` (`AimBlend`, hip angle); `PlayerWeapons` (arms reference, `PreviewAim`, `EquipForTuning`); `WeaponEffects` (the muzzle flash follows the muzzle instead of being parented to the gun: swapping guns destroyed it and silenced every later shot).
+- Editor: `WeaponSetupMenu` (holder object per model, end cross-section muzzle test, barrel-line centring, several texture sets per model, sight-picture aim pose, hand grips, arms under the camera, per-weapon arms, sounds always assigned from files, `MeasureVersion` "@v5"); `WeaponViewTunerWindow.cs` (**BreakOut08 → Weapon View Tuner**, decision 76).
+- Assets: `Art/Models/Weapons/AK47|MPX|Remington870|Pistol/`, `Art/Models/Arms/`, materials in `Materials/Weapons/` (`AK47_2_Metal|Wood`, `MPX`, `Remington870`, `Pistol`, `FPSArms`, `Sight_Glass`, `Sight_Dot`), new sounds in `Audio/Weapons/`; the Quaternius OBJs and their materials and the old second/third shot variations were deleted.
+
+Problems met on the way (all fixed): the MPX was held backwards (its raised front sight fooled the old muzzle test); the rigged first AK came out deformed, then backwards, then invisible, and was replaced; the single-node new AK came out 100 times too small (the setup overwrote its root's 100× scale); the arms first faced the wrong way (palm side from the rest pose); shared arm values made the pistol and the long guns undo each other's tuning.
+
+Tests (developer, 28–29 Oct 2026): all four weapons visible, held and aimed correctly after hand tuning; new sounds "good, nicely implemented".
 
 ---
 
@@ -877,19 +909,21 @@ Evidence (Editor.log): 0 compile errors; Set Up Weapons ran (models measured); t
 - Phase 11b–12: per floor `Domes`, `Equipment`, `Warnings`, `Props` groups (security equipment, warning signs, furniture by room type).
 - Phase 13: `Level/Systems/SoundSystem` (with `AmbienceMixer`), `Config/AudioConfig.asset`, `Assets/_Project/Audio/`; footsteps on the player.
 - Phase 14: weapons on the player (pistol + rack choice), the weapon rack in the B2 spawn room, `Level/UI/WeaponHudCanvas`, `Sandbox_Weapons` test scene.
+- Phase 15: `PlayerHealth` on the player, `Level/Systems/RespawnController`, `Level/UI/RespawnCanvas` and `HealthHudCanvas`; per floor `Supplies` and `Checkpoints` groups (41 pickups, 7 checkpoints).
+- Weapons rework: downloaded gun models and first-person arms (`ViewArms` under the player camera), per-weapon hip and aim tuning (Weapon View Tuner).
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No health, pickups, keys, enemies, health HUD, pause or main menu, music, or in-game settings yet.
-- No HUD, pause menu or main menu (the Game Over screen exists since Phase 7).
-- No imported (Asset Store) assets; all geometry and materials are generated placeholders.
+- No keys or locked gates, enemies, pause or main menu, music, or in-game settings yet.
+- No Asset Store assets. The guns and arms are the developer's downloads (decision 74); everything else is generated (the helicopter is still the placeholder built from boxes).
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. **Developer is choosing models:** better gun models (and a helicopter model) to replace the CC0 placeholders; when they arrive, swap them in (decision 69) and re-test the spawn door (§7.19).
+2. **Credits missing (must be done before `BreakOut-08` goes public):** source link, author and licence of the AK-47, MPX, Remington 870, pistol and arms models (`Art/Models/Weapons/CREDITS.md`) and of the new weapon recordings (`Audio/CREDITS.md`). A helicopter model may still replace the placeholder (decision 48).
+2a. **Next phase (proposed, needs the developer's approval):** Phase 16 = keys and locked stair gates (§3 items 32–33, §11 Q7). Then enemies (needs §11 Q8 first). Before the enemy phase, consider moving the generated building out of `Main.unity` (39.2 MB; GitHub warns at 50 MB).
 2b. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
 3. ~~Phase 12 (furnishing)~~ done (§7.17). **Next:** plan the next phase with the developer; weapons and the spawn-room weapon selection need open question 6 first. `Main.unity` is 38.9 MB: before adding many more placed objects, consider splitting the generated building out of `Main` (GitHub warns at 50 MB). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
-4. Small open checks: second Build Building (rebuild signature) and a Game Over re-test (§7.13); Windows build test (§7.9); per-floor timing once enemies exist; `Main.unity` size (30.2 MB; watch 50 MB). Later: weapons; health, medkits, checkpoints, respawn; keys and gates; enemies; HUD, pause and main menus; audio and polish.
+4. Small open checks: Windows build test (§7.9); per-floor timing once enemies exist; the SMG still has its old CC0 sounds (the developer may send new ones). Later: keys and gates; enemies; pause and main menus; music; visual polish.
 
 ---
 
@@ -953,6 +987,8 @@ These are designs, not yet implemented.
 | `Blinker` | Blinking LEDs and strobes (Phase 11b) |
 | `SoundSystem` / `AmbienceMixer` / `FootstepAudio` / `LoopingSound` / `HelicopterSound` | Sound hub and alarms, ambience beds, footsteps, machine loops, helicopter rotor (Phase 13) |
 | `PlayerWeapons` / `WeaponViewPose` / `WeaponEffects` / `WeaponRack` / `RackWeapon` / `WeaponHud` / `IDamageable` | Weapons, view pose, shot effects, spawn-room rack, ammo HUD and crosshair, damage interface (Phase 14) |
+| `ViewArms` / `ViewArmsConfig` | First-person arms holding the weapon (two-bone IK, per-weapon hip/aim poses, reach assist) |
+| `PlayerHealth` / `RespawnController` / `CheckpointTrigger` / `Pickup` / `HealthHud` | Health and medkits, the one respawn, checkpoints at stair exits and the spawn door, supply pickups, health HUD (Phase 15) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**

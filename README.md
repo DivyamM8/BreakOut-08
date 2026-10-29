@@ -57,9 +57,7 @@ Shooting, reloading, weapon switching, medkits, interaction, inventory and pause
 
 The project is organised under `Assets/_Project/` (`Config`, `Scripts`, `Prefabs`, `Shaders`, `Scenes`). The floor layouts are in `Assets/_Project/Config/Floors/`.
 
-## Development
 
-The game is built in small, tested phases. `CLAUDE.md` is the living design and handover document: design decisions, the phase plan, test results and known issues. The project is developed with the help of Claude Code as a coding assistant.
 
 ## Licence
 

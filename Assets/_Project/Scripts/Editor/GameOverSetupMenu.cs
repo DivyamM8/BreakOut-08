@@ -200,8 +200,8 @@ namespace BreakOut08.Editor
             contentObject.transform.SetParent(canvasObject.transform, false);
             Stretch(contentObject.GetComponent<RectTransform>());
             var content = contentObject.AddComponent<CanvasGroup>();
-            Label(contentObject.transform, "Title", TitleText, 96f, new Color(0.95f, 0.15f, 0.1f), FontStyles.Bold, new Vector2(0f, 140f), new Vector2(1600f, 140f));
-            Label(contentObject.transform, "Subtitle", SubtitleText, 40f, new Color(0.85f, 0.8f, 0.78f), FontStyles.Normal, new Vector2(0f, 40f), new Vector2(1600f, 60f));
+            TextMeshProUGUI title = Label(contentObject.transform, "Title", TitleText, 96f, new Color(0.95f, 0.15f, 0.1f), FontStyles.Bold, new Vector2(0f, 140f), new Vector2(1600f, 140f));
+            TextMeshProUGUI subtitle = Label(contentObject.transform, "Subtitle", SubtitleText, 40f, new Color(0.85f, 0.8f, 0.78f), FontStyles.Normal, new Vector2(0f, 40f), new Vector2(1600f, 60f));
             Button restart = MenuButton(contentObject.transform, "RestartButton", "RESTART", new Vector2(0f, -110f));
             Button quit = MenuButton(contentObject.transform, "QuitButton", "QUIT", new Vector2(0f, -220f));
 
@@ -217,6 +217,8 @@ namespace BreakOut08.Editor
             serialized.FindProperty("restartButton").objectReferenceValue = restart;
             serialized.FindProperty("quitButton").objectReferenceValue = quit;
             serialized.FindProperty("shakeTarget").objectReferenceValue = playerCamera;
+            serialized.FindProperty("title").objectReferenceValue = title;
+            serialized.FindProperty("subtitle").objectReferenceValue = subtitle;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             // Hidden in the editor too, so the canvas never covers the Game view before a Game Over.

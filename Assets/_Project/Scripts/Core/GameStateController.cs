@@ -13,8 +13,16 @@ namespace BreakOut08.Core
         Escaped,
     }
 
+    /// <summary>Why a run failed: the countdown ran out (the bombs) or the player died with no respawn left.</summary>
+    public enum FailReason
+    {
+        Countdown,
+        Killed,
+    }
+
     /// <summary>
-    /// Small game state machine. Countdown expiry means Failed (always final, §2.8): the listed player components are
+    /// Small game state machine. Countdown expiry, or a death with no respawn left (Die), means Failed (Reason says which;
+    /// expiry is always final, §2.8): the listed player components are
     /// switched off and the world freezes (Time.timeScale = 0). Pausing also works through Time.timeScale; the pause
     /// menu that calls SetPaused comes in a later phase. Reaching the helicopter means Escaped (Escape): the countdown
     /// stops and the same player components are switched off, but the world keeps running for the escape sequence.
@@ -26,6 +34,9 @@ namespace BreakOut08.Core
         [SerializeField] private Behaviour[] disableOnFailure = new Behaviour[0];
 
         public GameState State { get; private set; } = GameState.Playing;
+
+        /// <summary>Why the run failed (valid once State is Failed).</summary>
+        public FailReason Reason { get; private set; }
 
         /// <summary>Raised whenever the state changes; passes the new state.</summary>
         public event Action<GameState> StateChanged;
@@ -88,11 +99,23 @@ namespace BreakOut08.Core
             ChangeState(GameState.Escaped);
         }
 
+        /// <summary>The player died with no respawn left: Game Over (the respawn itself is the RespawnController's job).</summary>
+        public void Die()
+        {
+            if (State == GameState.Failed || State == GameState.Escaped)
+                return;
+            Reason = FailReason.Killed;
+            DisablePlayer();
+            Time.timeScale = 0f;
+            ChangeState(GameState.Failed);
+        }
+
         private void Fail()
         {
             if (State == GameState.Failed || State == GameState.Escaped)
                 return;
 
+            Reason = FailReason.Countdown;
             DisablePlayer();
             Time.timeScale = 0f;
             ChangeState(GameState.Failed);

@@ -24,6 +24,8 @@ namespace BreakOut08.Player
         private InputAction aimAction;
         private InputAction reloadAction;
         private InputAction switchWeaponAction;
+        private InputAction medkitAction;
+        private InputAction debugHurtAction;
 
         public Vector2 Move => moveAction?.ReadValue<Vector2>() ?? Vector2.zero;
         public Vector2 Look => lookAction?.ReadValue<Vector2>() ?? Vector2.zero;
@@ -45,6 +47,10 @@ namespace BreakOut08.Player
         public bool ReloadPressed => reloadAction != null && reloadAction.WasPressedThisFrame();
         /// <summary>Q or the scroll wheel (either direction).</summary>
         public bool SwitchWeaponPressed => switchWeaponAction != null && switchWeaponAction.WasPressedThisFrame();
+        /// <summary>H: use a medkit.</summary>
+        public bool MedkitPressed => medkitAction != null && medkitAction.WasPressedThisFrame();
+        /// <summary>F3: hurt yourself (Editor and development builds only).</summary>
+        public bool DebugHurtPressed => debugHurtAction != null && debugHurtAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -69,6 +75,8 @@ namespace BreakOut08.Player
             aimAction = playerMap.FindAction("Aim", throwIfNotFound: true);
             reloadAction = playerMap.FindAction("Reload", throwIfNotFound: true);
             switchWeaponAction = playerMap.FindAction("SwitchWeapon", throwIfNotFound: true);
+            medkitAction = playerMap.FindAction("UseMedkit", throwIfNotFound: true);
+            debugHurtAction = playerMap.FindAction("DebugHurt", throwIfNotFound: true);
         }
 
         private void OnEnable()

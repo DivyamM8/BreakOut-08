@@ -62,6 +62,9 @@ namespace BreakOut08.Editor
             public int Detectors;
             public int Equipment;
             public int Props;
+            public int Supplies;
+            public int Checkpoints;
+            public bool WarnedSupplies;
         }
 
         /// <summary>The rooms of one layout: groups of cells joined by open edges (stair and watchtower blocks excluded).</summary>
@@ -195,6 +198,7 @@ namespace BreakOut08.Editor
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
             Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
                       $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s), {links.Signs} sign(s) and {links.Props} prop(s).");
+            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s) and {links.Checkpoints} checkpoint(s).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -589,7 +593,11 @@ namespace BreakOut08.Editor
             BuildSigns(floor, plan, config, links, signature);
             BuildWarnings(floor, plan, config, rooms, covered, usedSlots, links, signature);
             if (!plan.Outdoor)
+            {
                 Furnish(floor, plan, config, rooms, usedSlots, links, signature);
+                PlaceSupplies(floor, plan, config, rooms, usedSlots, links, signature);
+            }
+            BuildCheckpoints(floor, plan, config, rooms, links, signature);
             AssignLighting(floor, plan);
         }
 

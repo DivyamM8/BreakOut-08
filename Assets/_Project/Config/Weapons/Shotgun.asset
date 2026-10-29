@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Shotgun
   summary: "pump \xB7 6 shells \xB7 devastating up close"
   viewPrefab: {fileID: 7244728669904785814, guid: e1a1467c6928818278bbb2bbe026ccb0, type: 3}
-  measuredModel: Shotgun_1
+  measuredModel: Remington870/Remington870@v5
   fireMode: 2
   roundsPerMinute: 70
   damage: 14
@@ -31,18 +31,40 @@ MonoBehaviour:
   kickBack: 0.12
   magazineSize: 6
   startingReserve: 24
+  maxReserve: 0
   reloadSeconds: 0.5
   reloadsOneByOne: 1
   aimFieldOfView: 60
-  hipPosition: {x: 0.15, y: -0.21038206, z: 0.4}
-  aimPosition: {x: 0.034591887, y: -0.08237953, z: 0.1653122}
-  aimRotation: {x: -3.5, y: -4, z: 0}
-  muzzle: {x: 0.000000056166378, y: 0.051952157, z: 0.5}
-  ejectionPort: {x: 0.02363711, y: 0.04519103, z: 0.1}
+  hipPosition: {x: 0.15, y: -0.22160822, z: 0.4}
+  hipRotation: {x: 0, y: 0, z: 0}
+  aimPosition: {x: -0, y: -0.09396772, z: 0.3}
+  aimRotation: {x: 0, y: 0, z: 0}
+  muzzle: {x: 2.3681768e-11, y: 0.057478864, z: 0.5}
+  ejectionPort: {x: 0.026020944, y: 0.05080411, z: 0.1}
+  rightHandPosition: {x: 0, y: -0.01752114, z: -0.29000002}
+  rightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  leftHandPosition: {x: 0, y: 0.029478863, z: 0.18}
+  leftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
+  ownArmSettings: 1
+  armScale: 1.15
+  shoulderOffset: {x: 0.22, y: -0.51, z: 0.11}
+  shoulderRotation: {x: -53, y: 8, z: 0}
+  rightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  leftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  gripRadius: 0
+  rightCurl: {x: 25, y: 55, z: 15}
+  leftCurl: {x: 34, y: 32, z: -6}
+  ownAimPose: 1
+  aimShoulderOffset: {x: 0.22, y: -0.51, z: 0.11}
+  aimShoulderRotation: {x: -53, y: 8, z: 0}
+  aimRightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  aimLeftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  aimRightHandPosition: {x: 0, y: -0.01752114, z: -0.29000002}
+  aimRightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  aimLeftHandPosition: {x: 0, y: 0.029478863, z: 0.18}
+  aimLeftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   shots:
   - {fileID: 8300000, guid: 1b203eb888bb7267c9f60ceecbb28238, type: 3}
-  - {fileID: 8300000, guid: 2e74d4018954dfb54bf7ea6b617d9147, type: 3}
-  - {fileID: 8300000, guid: 02cf11e0ff9a17fbab237ea775bfcf0c, type: 3}
   reload: {fileID: 8300000, guid: 8316d5a34d137b445bd0618246cf66a5, type: 3}
   action: {fileID: 8300000, guid: 9f23bcfa463ef810e89818065aed7fcc, type: 3}
   dryFire: {fileID: 8300000, guid: 26a791cd96b49eee29febf17c873209f, type: 3}

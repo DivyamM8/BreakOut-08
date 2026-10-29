@@ -1,7 +1,13 @@
-# Weapon model credits
+# Weapon and arms model credits
 
-| Files | Source | Author | Licence |
-|---|---|---|---|
-| `AssaultRifle2_1`, `SubmachineGun_5`, `Shotgun_1`, `Pistol_2` (`.obj` + `.mtl`) | [Ultimate Gun Pack](https://quaternius.itch.io/50-lowpoly-guns) ([OpenGameArt mirror](https://opengameart.org/content/low-poly-guns-pack)) | Quaternius | CC0 1.0 (public domain dedication; no attribution required) |
+| Files | Model | Source | Author | Licence |
+|---|---|---|---|---|
+| `AK47/AK47_2.fbx` + `AK47/Metal_*`, `AK47/Wood_*` textures | AK-47 | not yet recorded (downloaded by the developer, 28 Oct 2026) | not yet recorded | not yet recorded |
+| `MPX/MPX.obj` + `MPX/MPX_*` textures | SIG MPX | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
+| `Remington870/Remington870.fbx` + textures | Remington 870 with Magpul furniture | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
+| `Pistol/Pistol.fbx` + `Pistol/Pistol_*` textures | Pistol | not yet recorded (downloaded by the developer, 28 Oct 2026) | not yet recorded | not yet recorded |
+| `../Arms/FPSArms.fbx` + textures | First-person arms | not yet recorded (downloaded by the developer, 19 Oct 2026) | not yet recorded | not yet recorded |
 
-The models are unchanged; BreakOut08 > Phase 14 > Set Up Weapons gives them URP materials (from the `.mtl` colours), scales them to real size and points them forward.
+Changes made by this project: the texture sets were reduced to 2K at most, metallic and roughness/smoothness packed into one URP "metallic + smoothness" texture, and 16-bit maps converted to 8-bit. BreakOut08 > Phase 14 > Set Up Weapons scales each gun to real size, points it forward and leaves out loose parts (the Remington's spare shell and red-dot glow, the pistol's two loose rounds).
+
+The low-poly placeholder guns used before (Quaternius Ultimate Gun Pack, CC0) were removed on 28 Oct 2026.

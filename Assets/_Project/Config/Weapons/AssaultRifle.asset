@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Assault Rifle
   summary: "automatic \xB7 30 rounds \xB7 steady at range"
   viewPrefab: {fileID: 460264827636446831, guid: 29c01cbc9d6ce6e1e80565db8ca4966c, type: 3}
-  measuredModel: AssaultRifle2_1
+  measuredModel: AK47/AK47_2@v5
   fireMode: 0
   roundsPerMinute: 600
   damage: 24
@@ -31,18 +31,40 @@ MonoBehaviour:
   kickBack: 0.04
   magazineSize: 30
   startingReserve: 90
+  maxReserve: 0
   reloadSeconds: 2.1
   reloadsOneByOne: 0
   aimFieldOfView: 48
-  hipPosition: {x: 0.15, y: -0.2689523, z: 0.3608}
-  aimPosition: {x: 0.029612556, y: -0.10286417, z: 0.17652202}
-  aimRotation: {x: -3.5, y: -4, z: 0}
-  muzzle: {x: -0.00000008941628, y: 0.07675646, z: 0.43}
-  ejectionPort: {x: 0.028817855, y: 0.07447616, z: 0.086}
+  hipPosition: {x: 0, y: -0.19, z: 0.34}
+  hipRotation: {x: -7, y: 0, z: 0}
+  aimPosition: {x: -0, y: -0.12730736, z: 0.23999994}
+  aimRotation: {x: 0, y: 0, z: 0}
+  muzzle: {x: -3.8918696e-10, y: 0.08592701, z: 0.43999994}
+  ejectionPort: {x: 0.037362218, y: 0.062002283, z: 0.08799999}
+  rightHandPosition: {x: -0.07, y: -0.08, z: -0.28}
+  rightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  leftHandPosition: {x: 0, y: -0.01, z: 0.15839998}
+  leftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
+  ownArmSettings: 1
+  armScale: 1.15
+  shoulderOffset: {x: 0.7, y: -0.09, z: 0.11}
+  shoulderRotation: {x: -53, y: 8, z: 0}
+  rightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  leftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  gripRadius: 0
+  rightCurl: {x: 25, y: 55, z: 15}
+  leftCurl: {x: 45, y: 46, z: -4}
+  ownAimPose: 1
+  aimShoulderOffset: {x: 0.22, y: -0.51, z: 0.11}
+  aimShoulderRotation: {x: -53, y: 8, z: 0}
+  aimRightElbowHint: {x: 0.7, y: -1, z: -0.2}
+  aimLeftElbowHint: {x: -0.7, y: -1, z: -0.1}
+  aimRightHandPosition: {x: 0, y: 0.011127019, z: -0.19799997}
+  aimRightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
+  aimLeftHandPosition: {x: -0.01, y: -0.01, z: 0.32}
+  aimLeftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   shots:
   - {fileID: 8300000, guid: 5b34d6f040caf7fe692cfc8e39f54710, type: 3}
-  - {fileID: 8300000, guid: 3e4c16467eb5c667e8cf120ee9faa034, type: 3}
-  - {fileID: 8300000, guid: 0cd36292068e18d3294a9a2d60799c4c, type: 3}
   reload: {fileID: 8300000, guid: 1ea1d3b204c101069bc02d79ec2a44cc, type: 3}
   action: {fileID: 0}
   dryFire: {fileID: 8300000, guid: 26a791cd96b49eee29febf17c873209f, type: 3}

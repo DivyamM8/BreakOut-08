@@ -49,6 +49,8 @@ namespace BreakOut08.Weapons
         [SerializeField, Min(1)] private int magazineSize = 12;
         [Tooltip("Spare rounds carried at the start.")]
         [SerializeField, Min(0)] private int startingReserve = 36;
+        [Tooltip("Most spare rounds that can be carried (0 = six magazines).")]
+        [SerializeField, Min(0)] private int maxReserve;
         [SerializeField, Min(0.1f)] private float reloadSeconds = 1.8f;
         [Tooltip("Loads one round at a time (shotgun); reloadSeconds is then per round, and firing interrupts it.")]
         [SerializeField] private bool reloadsOneByOne;
@@ -58,15 +60,48 @@ namespace BreakOut08.Weapons
 
         [Header("In view (metres, relative to the camera; set by the setup menu, tune here)")]
         [SerializeField] private Vector3 hipPosition = new Vector3(0.16f, -0.16f, 0.4f);
+        [Tooltip("Gun angle at the hip (degrees).")]
+        [SerializeField] private Vector3 hipRotation = Vector3.zero;
         [SerializeField] private Vector3 aimPosition = new Vector3(0f, -0.08f, 0.35f);
-        [Tooltip("Gun angle while aiming (degrees: x = nose up is negative, y = nose left is negative). With aimPosition " +
-                 "it puts the muzzle tip on the crosshair with the barrel coming in from the lower right. " +
-                 "All zero = not set: Set Up Weapons then calculates both from the model.")]
+        [Tooltip("Gun angle while aiming (degrees: x = nose up is negative, y = nose left is negative). Set Up Weapons " +
+                 "sets zero (gun level, sight on the crosshair) when it measures a new model.")]
         [SerializeField] private Vector3 aimRotation = Vector3.zero;
         [Tooltip("Muzzle in the weapon prefab's local space (for the flash and shells).")]
         [SerializeField] private Vector3 muzzle = new Vector3(0f, 0.05f, 0.4f);
         [Tooltip("Where shells leave the gun, in the weapon prefab's local space.")]
         [SerializeField] private Vector3 ejectionPort = new Vector3(0.03f, 0.04f, 0.05f);
+
+        [Header("Hands (weapon space; set by the setup menu when a model is measured, tune here in Play Mode)")]
+        [Tooltip("Middle of the pistol grip where the right hand holds it.")]
+        [SerializeField] private Vector3 rightHandPosition = new Vector3(0f, -0.08f, -0.15f);
+        [Tooltip("Right hand frame (z = wrist towards knuckles, y = out of the palm), degrees.")]
+        [SerializeField] private Vector3 rightHandRotation = Vector3.zero;
+        [Tooltip("Middle of the handguard, pump or (pistol) grip where the left hand holds it.")]
+        [SerializeField] private Vector3 leftHandPosition = new Vector3(0f, -0.02f, 0.15f);
+        [Tooltip("Left hand frame (z = wrist towards knuckles, y = out of the palm), degrees.")]
+        [SerializeField] private Vector3 leftHandRotation = Vector3.zero;
+
+        [Header("Arms for this weapon (Weapon View Tuner; until set, Config/ViewArms is used)")]
+        [SerializeField] private bool ownArmSettings;
+        [SerializeField, Range(0.5f, 2f)] private float armScale = 1.25f;
+        [SerializeField] private Vector3 shoulderOffset = new Vector3(0f, -0.3f, 0.1f);
+        [SerializeField] private Vector3 shoulderRotation = Vector3.zero;
+        [SerializeField] private Vector3 rightElbowHint = new Vector3(0.7f, -1f, -0.2f);
+        [SerializeField] private Vector3 leftElbowHint = new Vector3(-0.7f, -1f, -0.1f);
+        [SerializeField, Range(0f, 0.06f)] private float gripRadius = 0.022f;
+        [SerializeField] private Vector3 rightCurl = new Vector3(25f, 55f, 15f);
+        [SerializeField] private Vector3 leftCurl = new Vector3(40f, 45f, 10f);
+
+        [Header("Arms while aiming (Weapon View Tuner; blended in as the gun comes up)")]
+        [SerializeField] private bool ownAimPose;
+        [SerializeField] private Vector3 aimShoulderOffset = new Vector3(0f, -0.3f, 0.1f);
+        [SerializeField] private Vector3 aimShoulderRotation = Vector3.zero;
+        [SerializeField] private Vector3 aimRightElbowHint = new Vector3(0.7f, -1f, -0.2f);
+        [SerializeField] private Vector3 aimLeftElbowHint = new Vector3(-0.7f, -1f, -0.1f);
+        [SerializeField] private Vector3 aimRightHandPosition = new Vector3(0f, -0.08f, -0.15f);
+        [SerializeField] private Vector3 aimRightHandRotation = Vector3.zero;
+        [SerializeField] private Vector3 aimLeftHandPosition = new Vector3(0f, -0.02f, 0.15f);
+        [SerializeField] private Vector3 aimLeftHandRotation = Vector3.zero;
 
         [Header("Sounds")]
         [SerializeField] private AudioClip[] shots = new AudioClip[0];
@@ -94,13 +129,64 @@ namespace BreakOut08.Weapons
         public float KickBack => kickBack;
         public int MagazineSize => magazineSize;
         public int StartingReserve => startingReserve;
+        public int MaxReserve => maxReserve > 0 ? maxReserve : magazineSize * 6;
         public float ReloadSeconds => reloadSeconds;
         public bool ReloadsOneByOne => reloadsOneByOne;
         public float AimFieldOfView => aimFieldOfView;
         public Vector3 HipPosition => hipPosition;
         public Vector3 AimPosition => aimPosition;
         public Quaternion AimRotation => Quaternion.Euler(aimRotation);
+        public Quaternion HipRotation => Quaternion.Euler(hipRotation);
+        public bool OwnAimPose => ownAimPose;
+
+        /// <summary>Shoulders, elbows and hands for one moment between hip (0) and aim (1).</summary>
+        public struct ArmPose
+        {
+            public Vector3 Shoulder;
+            public Quaternion ShoulderRotation;
+            public Vector3 RightElbow, LeftElbow;
+            public Vector3 RightHand, LeftHand;
+            public Quaternion RightHandRotation, LeftHandRotation;
+        }
+
+        /// <summary>The arm pose blended between the hip and aim settings (the hip settings alone until the aim pose is set).</summary>
+        public ArmPose PoseAt(float aim)
+        {
+            var hip = new ArmPose
+            {
+                Shoulder = shoulderOffset, ShoulderRotation = Quaternion.Euler(shoulderRotation),
+                RightElbow = rightElbowHint, LeftElbow = leftElbowHint,
+                RightHand = rightHandPosition, LeftHand = leftHandPosition,
+                RightHandRotation = Quaternion.Euler(rightHandRotation), LeftHandRotation = Quaternion.Euler(leftHandRotation),
+            };
+            if (!ownAimPose || aim <= 0f)
+                return hip;
+            return new ArmPose
+            {
+                Shoulder = Vector3.Lerp(hip.Shoulder, aimShoulderOffset, aim),
+                ShoulderRotation = Quaternion.Slerp(hip.ShoulderRotation, Quaternion.Euler(aimShoulderRotation), aim),
+                RightElbow = Vector3.Lerp(hip.RightElbow, aimRightElbowHint, aim),
+                LeftElbow = Vector3.Lerp(hip.LeftElbow, aimLeftElbowHint, aim),
+                RightHand = Vector3.Lerp(hip.RightHand, aimRightHandPosition, aim),
+                LeftHand = Vector3.Lerp(hip.LeftHand, aimLeftHandPosition, aim),
+                RightHandRotation = Quaternion.Slerp(hip.RightHandRotation, Quaternion.Euler(aimRightHandRotation), aim),
+                LeftHandRotation = Quaternion.Slerp(hip.LeftHandRotation, Quaternion.Euler(aimLeftHandRotation), aim),
+            };
+        }
         public Vector3 Muzzle => muzzle;
+        public bool OwnArmSettings => ownArmSettings;
+        public float ArmScale => armScale;
+        public Vector3 ShoulderOffset => shoulderOffset;
+        public Quaternion ShoulderRotation => Quaternion.Euler(shoulderRotation);
+        public Vector3 RightElbowHint => rightElbowHint;
+        public Vector3 LeftElbowHint => leftElbowHint;
+        public float GripRadius => gripRadius;
+        public Vector3 RightCurl => rightCurl;
+        public Vector3 LeftCurl => leftCurl;
+        public Vector3 RightHandPosition => rightHandPosition;
+        public Quaternion RightHandRotation => Quaternion.Euler(rightHandRotation);
+        public Vector3 LeftHandPosition => leftHandPosition;
+        public Quaternion LeftHandRotation => Quaternion.Euler(leftHandRotation);
         public Vector3 EjectionPort => ejectionPort;
         public AudioClip[] Shots => shots;
         public AudioClip Reload => reload;

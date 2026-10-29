@@ -279,7 +279,8 @@ namespace BreakOut08.Audio
         {
             if (state == GameState.Failed || state == GameState.Escaped)
                 runOver = true;
-            if (state != GameState.Failed)
+            // Only the countdown detonates the bombs; a death (no respawn left) just fades out.
+            if (state != GameState.Failed || gameState.Reason != FailReason.Countdown)
                 return;
             PlayFlat(config.BigExplosions, config.BigExplosionLevel);
             if (config.Ringing != null)

@@ -29,6 +29,8 @@ namespace BreakOut08.Weapons
         private float pullBack;
 
         public float Aim { get; set; }
+        /// <summary>How far the gun is raised right now, 0 = hip, 1 = aimed (eased). The arms blend their pose with it.</summary>
+        public float AimBlend { get; private set; }
         public bool Sprinting { get; set; }
         public float Moving { get; set; }
         public Vector2 LookDelta { get; set; }
@@ -72,6 +74,7 @@ namespace BreakOut08.Weapons
 
             aim = Mathf.MoveTowards(aim, Aim, aimSpeed * deltaTime);
             float smoothAim = aim * aim * (3f - 2f * aim);
+            AimBlend = smoothAim;
             sprint = Mathf.MoveTowards(sprint, Sprinting ? 1f : 0f, 6f * deltaTime);
             kick = Mathf.MoveTowards(kick, 0f, kickRecovery * kick * deltaTime + 0.01f * deltaTime);
 
@@ -98,7 +101,7 @@ namespace BreakOut08.Weapons
             position += new Vector3(-0.04f, -0.05f, -0.03f) * sprint;
             position += Vector3.down * (0.35f * Lowered) + Vector3.down * (0.08f * pullBack);
 
-            Quaternion rotation = Quaternion.Slerp(Quaternion.identity, weapon.AimRotation, smoothAim) * Quaternion.Euler(
+            Quaternion rotation = Quaternion.Slerp(weapon.HipRotation, weapon.AimRotation, smoothAim) * Quaternion.Euler(
                 -kick * (60f - 40f * smoothAim) + sprint * 18f + Lowered * 35f + pullBack * 25f + sway.y * 200f,
                 -sprint * 25f + sway.x * 200f,
                 sway.x * 120f * (1f - smoothAim));

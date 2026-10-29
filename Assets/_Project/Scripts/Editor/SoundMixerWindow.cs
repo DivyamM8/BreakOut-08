@@ -44,6 +44,10 @@ namespace BreakOut08.Editor
                 ("explosionLevel", "Escape explosions", c => c.Explosions),
                 ("bigExplosionLevel", "Big detonation (escape, Game Over)", c => c.BigExplosions),
                 ("gunshotLevel", "Weapons (shots, reloads, clicks)", null),
+                ("hurtLevel", "Getting hurt", c => c.Hurt),
+                ("heartbeatLevel", "Heartbeat (low health)", c => One(c.Heartbeat)),
+                ("pickupLevel", "Pickups and medkit use", c => One(c.PickupAmmo)),
+                ("respawnLevel", "Respawn sting", c => One(c.RespawnSting)),
                 ("ringingLevel", "Drone after the Game Over blast", c => One(c.Ringing)),
             }),
             ("Ambience", new (string, string, Func<AudioConfig, AudioClip[]>)[]
