@@ -160,6 +160,126 @@ namespace BreakOut08.Editor
             return false;
         }
 
+        /// <summary>Phase 16: tells every stair gate of a floor which floor it is on (for messages and F4).</summary>
+        private static void SetUpGates(Transform floor, string floorId, SceneLinks links, StringBuilder signature)
+        {
+            foreach (Environment.StairGate gate in floor.GetComponentsInChildren<Environment.StairGate>(true))
+            {
+                var serialized = new SerializedObject(gate);
+                serialized.FindProperty("floorId").stringValue = floorId;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        /// <summary>
+        /// Phase 16: a key board (Prefabs/Props/Key_Board) for every stair gate, on a free solid wall of the room in front
+        /// of it, preferably a cell or two away so trying the keys means walking back and forth, with a normal ceiling
+        /// lamp 0.9 m in front of it. Each board is linked to its gate; real and dead-end gates are treated alike.
+        /// </summary>
+        private static void PlaceKeyBoards(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, HashSet<(Vector2Int, Vector2Int)> usedSlots, SceneLinks links, StringBuilder signature)
+        {
+            if (plan.StairsUp.Count == 0)
+                return;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(KeySetupMenu.BoardPrefabPath);
+            if (prefab == null)
+            {
+                if (!links.WarnedKeys)
+                    Debug.LogWarning("[BuildingBuilder] No key board prefab yet; run BreakOut08 > Phase 16 > Set Up Keys (the stair gates cannot be opened without it).");
+                links.WarnedKeys = true;
+                return;
+            }
+
+            FloorGrid grid = plan.Grid;
+            float cell = config.CellSize;
+            Environment.StairGate[] gates = floor.GetComponentsInChildren<Environment.StairGate>(true);
+            Transform group = BlockoutGeometry.Group(floor, "Key_Boards");
+            foreach (StairBlock block in plan.StairsUp)
+            {
+                if (!FindEntry(grid, block, out Vector2Int inside, out Vector2Int outside))
+                    continue;
+                Vector3 entry = floor.TransformPoint((CellCentre(inside.x, inside.y, cell) + CellCentre(outside.x, outside.y, cell)) * 0.5f);
+                Environment.StairGate gate = gates.OrderBy(g => (g.transform.parent.position - entry).sqrMagnitude).FirstOrDefault();
+                if (gate == null || !FindBoardWall(grid, rooms, usedSlots, outside, outside - inside, out Vector2Int wallCell, out Vector2Int wall))
+                {
+                    Debug.LogWarning($"[BuildingBuilder] {plan.Layout.FloorId}: no free wall for the key board of the stair at ({block.Min.x}, {block.Min.y}); its gate cannot be opened.");
+                    continue;
+                }
+                usedSlots.Add((wallCell, wall));
+                Vector3 position = SlotMiddle(wallCell, wall, cell) - new Vector3(wall.x, 0f, wall.y) * (config.WallThickness * 0.5f + 0.005f) + Vector3.up * KeySetupMenu.BoardHeight;
+                float rotation = YawFor(-wall);
+                var board = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
+                board.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, rotation, 0f));
+                var settings = new SerializedObject(board.GetComponent<Environment.KeyBoard>());
+                settings.FindProperty("gate").objectReferenceValue = gate;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                AppendSignature(signature, group, "Key_Board", position, rotation);
+                links.KeyBoards++;
+
+                // The normal white ceiling lamp just in front of the board, so the keys can be seen (unless the cell already has a lamp).
+                if (grid.Cells[wallCell.x, wallCell.y] != FloorLayoutParser.Lamp)
+                {
+                    Transform lamps = floor.Find("Lamps");
+                    if (lamps == null)
+                        lamps = BlockoutGeometry.Group(floor, "Lamps");
+                    Vector3 lampPosition = SlotMiddle(wallCell, wall, cell) - new Vector3(wall.x, 0f, wall.y) * 0.9f;
+                    Place(lamps, ArchitectureKitBuilder.CeilingLamp, lampPosition, YawFor(wall), signature);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The nearest free solid wall of a room, walking outward from <paramref name="start"/> through the room's open
+        /// edges. Walls at least <paramref name="minSteps"/> cells away are preferred (a key board should take a few
+        /// steps from its gate); nearer ones are used only when the room has nothing further. Ties go to the walls in
+        /// <paramref name="preferred"/> order.
+        /// </summary>
+        private static bool FindWallNear(FloorGrid grid, RoomMap rooms, HashSet<(Vector2Int, Vector2Int)> usedSlots, Vector2Int start, int minSteps, Vector2Int[] preferred, out Vector2Int cell, out Vector2Int wall)
+        {
+            cell = wall = default;
+            int room = RoomIdAt(grid, rooms, start);
+            if (room < 0)
+                return false;
+            var steps = new Dictionary<Vector2Int, int> { [start] = 0 };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(start);
+            (Vector2Int cell, Vector2Int wall)? best = null;
+            int bestScore = int.MaxValue;
+            while (queue.Count > 0)
+            {
+                Vector2Int current = queue.Dequeue();
+                int distance = steps[current];
+                int score = (distance < minSteps ? 100 + (minSteps - distance) : distance) * 10;
+                for (int i = 0; i < preferred.Length; i++)
+                {
+                    if (score + i < bestScore && IsFreeWall(grid, usedSlots, current, preferred[i]))
+                    {
+                        bestScore = score + i;
+                        best = (current, preferred[i]);
+                    }
+                }
+                foreach (Vector2Int direction in WallDirections)
+                {
+                    Vector2Int next = current + direction;
+                    if (steps.ContainsKey(next) || RoomIdAt(grid, rooms, next) != room || EdgeBetween(grid, current, next) != FloorLayoutParser.Open)
+                        continue;
+                    steps[next] = distance + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            if (!best.HasValue)
+                return false;
+            cell = best.Value.cell;
+            wall = best.Value.wall;
+            return true;
+        }
+
+        /// <summary>A free solid wall for a gate's key board: in the room in front of the gate, preferably 1–3 cells away.</summary>
+        private static bool FindBoardWall(FloorGrid grid, RoomMap rooms, HashSet<(Vector2Int, Vector2Int)> usedSlots, Vector2Int front, Vector2Int facing, out Vector2Int cell, out Vector2Int wall)
+        {
+            var side = new Vector2Int(facing.y, -facing.x);
+            return FindWallNear(grid, rooms, usedSlots, front, 1, new[] { side, -side, facing, -facing }, out cell, out wall);
+        }
+
         /// <summary>A sealed pocket: every doorway of the room leads into a stair arrival.</summary>
         private static bool IsPocket(FloorGrid grid, List<Vector2Int> room)
         {

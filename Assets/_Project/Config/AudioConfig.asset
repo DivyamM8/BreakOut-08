@@ -86,6 +86,12 @@ MonoBehaviour:
   pickupLevel: 0.7
   respawnSting: {fileID: 8300000, guid: 4b0f4a6493f59e241a6f9f0e017c0dee, type: 3}
   respawnLevel: 0.8
+  keyPickup: {fileID: 8300000, guid: 1cb353d6d6cd85fccac5f15c9e446e35, type: 3}
+  gateLocked: {fileID: 8300000, guid: aeeed9b86b79621ad9027a2db79b6a16, type: 3}
+  gateUnlock: {fileID: 8300000, guid: b11e8250f2d56209eb42e6b7907275f2, type: 3}
+  wrongKey: {fileID: 8300000, guid: 55d747f76430ed4f2b02d4e7dcb4c017, type: 3}
+  keyLevel: 0.75
+  gateLevel: 0.8
   sea: {fileID: 8300000, guid: 3dba88d88e8072e979e6d9bc7592e95a, type: 3}
   wind: {fileID: 8300000, guid: 408d08d641df64bcdbbdf8bea838f0fb, type: 3}
   buildingHum: {fileID: 8300000, guid: bbe94dcb549bee77b83f468b0d77f135, type: 3}

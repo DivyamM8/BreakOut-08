@@ -296,7 +296,7 @@ namespace BreakOut08.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GameObject NewCanvas(Transform ui, string canvasName, int sortingOrder)
+        internal static GameObject NewCanvas(Transform ui, string canvasName, int sortingOrder)
         {
             var canvasObject = new GameObject(canvasName, typeof(RectTransform));
             canvasObject.transform.SetParent(ui, false);
@@ -314,7 +314,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>A plain coloured rectangle anchored at its parent's bottom left.</summary>
-        private static RectTransform Plate(RectTransform parent, string rectName, Vector2 position, Vector2 size, Color color)
+        internal static RectTransform Plate(RectTransform parent, string rectName, Vector2 position, Vector2 size, Color color)
         {
             var rectObject = new GameObject(rectName, typeof(RectTransform), typeof(Image));
             var rect = rectObject.GetComponent<RectTransform>();
@@ -328,7 +328,7 @@ namespace BreakOut08.Editor
             return rect;
         }
 
-        private static TextMeshProUGUI HudText(RectTransform parent, string objectName, string text, float size, FontStyles style, Vector2 position, Vector2 boxSize)
+        internal static TextMeshProUGUI HudText(RectTransform parent, string objectName, string text, float size, FontStyles style, Vector2 position, Vector2 boxSize)
         {
             var labelObject = new GameObject(objectName, typeof(RectTransform));
             labelObject.transform.SetParent(parent, false);

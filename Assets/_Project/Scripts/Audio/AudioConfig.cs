@@ -65,6 +65,17 @@ namespace BreakOut08.Audio
         [SerializeField] private AudioClip respawnSting;
         [SerializeField, Range(0f, 1f)] private float respawnLevel = 0.8f;
 
+        [Header("Keys and stair gates (Phase 16)")]
+        [SerializeField] private AudioClip keyPickup;
+        [Tooltip("Rattle of a locked gate tried without its key.")]
+        [SerializeField] private AudioClip gateLocked;
+        [Tooltip("The gate unlocking and swinging open (the right key).")]
+        [SerializeField] private AudioClip gateUnlock;
+        [Tooltip("A key that does not fit.")]
+        [SerializeField] private AudioClip wrongKey;
+        [SerializeField, Range(0f, 1f)] private float keyLevel = 0.75f;
+        [SerializeField, Range(0f, 1f)] private float gateLevel = 0.8f;
+
         [Header("Ambience (2D beds mixed by where the listener is)")]
         [SerializeField] private AudioClip sea;
         [SerializeField] private AudioClip wind;
@@ -135,6 +146,12 @@ namespace BreakOut08.Audio
         public float PickupLevel => pickupLevel;
         public AudioClip RespawnSting => respawnSting;
         public float RespawnLevel => respawnLevel;
+        public AudioClip KeyPickup => keyPickup;
+        public AudioClip GateLocked => gateLocked;
+        public AudioClip GateUnlock => gateUnlock;
+        public AudioClip WrongKey => wrongKey;
+        public float KeyLevel => keyLevel;
+        public float GateLevel => gateLevel;
         public float DripLevel => dripLevel;
         public float KlaxonLevel => klaxonLevel;
         public float KlaxonPitch => klaxonPitch;

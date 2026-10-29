@@ -62,4 +62,3 @@ W. L . . L . . L . .#. L . . L . . L#. L . . L .#. LGU U#
 @room 0 0 meeting           // visiting room
 @room 10 0 laundry          // laundry
 @room 18 0 showers          // showers
-

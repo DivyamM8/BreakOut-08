@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c76f03451b25ff8b82c4d1f0002f6ac, type: 3}
   m_Name: GameRules
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Core.GameRules
-  countdownSeconds: 1200
+  countdownSeconds: 1440
   useDebugCountdown: 0
   debugCountdownSeconds: 30

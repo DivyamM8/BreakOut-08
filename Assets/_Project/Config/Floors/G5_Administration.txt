@@ -65,4 +65,3 @@ W. L . . L .#. L . . L . .#. L .#V VD. L . . L . . L . .W
 @room 16 14 office          // offices
 @room 23 14 office          // office (dead-end stair)
 @room 0 14 warden           // warden's office
-

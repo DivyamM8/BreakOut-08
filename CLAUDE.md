@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 29 October 2026, **Phase 15 closed (health, supplies, checkpoints, respawn) together with the weapons rework** (new gun models and sounds, first-person arms, Weapon View Tuner, real sight aiming). Next: plan Phase 16 (proposed: keys and locked stair gates). All models and sounds are credited (the AK-47 is non-commercial only).
+> **Last updated:** 29 October 2026, **Phase 16 closed (locked stair gates with key boards, "YOU ARE HERE" floor plans, countdown 24:00)**. Next: plan Phase 17 (proposed: enemies; needs §11 Q8 first). All models and sounds are credited (the AK-47 is non-commercial only).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -28,8 +28,8 @@
 | Setting | Fictional prison on an isolated island, inspired by Alcatraz |
 | Time of day | Night, full moon, kept dark |
 
-**Target playtime:** about 20–25 minutes in total.
-- **20 minutes** is the hard countdown for reaching extraction.
+**Target playtime:** about 24–29 minutes in total.
+- **24 minutes** is the hard countdown for reaching extraction (20 until Phase 16, decision 79).
 - Up to about **5 minutes** is flexible, untimed time in the spawn room for weapon selection, before the countdown starts.
 
 **Intended experience:** a tense escape against a single global countdown. The player climbs through a physically connected prison, from the underground holding block to a rooftop helicopter. Combat comes from the interaction between enemy types and the spaces they occupy. The story is told mainly through the environment.
@@ -90,7 +90,7 @@
 - **Stairs (changed 11 Oct 2026):** stairs are **not** stacked. The way up from each floor is at a different location, so finding it takes part of the floor's time.
 - **Dead-end stairs (changed 11 Oct 2026):** some stairs lead up to an enclosed pocket on the floor above and back down. Some pockets hold supplies, some are empty, and they can look exactly like the real way up. This deliberately reverses the earlier rule that the main route is never misleading. Apart from dead-end stairs, navigation stays readable.
 - **Pacing (11 Oct 2026):** each floor is sized for about **2–2.5 minutes** for a first-time player, so all eight floors take about 16–20 minutes. Slow or careless players fail. G4 and G6 may be shorter or longer than average.
-- ❓ Which keys, keycards, and switches appear on which floor has not been designed yet.
+- **Stair gates (Phase 16, decision 80):** both stair gates of a floor are locked; each has its own key board nearby with six keys, one of which fits. No keycards or switches so far.
 
 ### 2.5 Player
 - First-person movement:
@@ -117,7 +117,7 @@
 | Tab | Inventory |
 | Esc | Pause |
 
-Ctrl is currently unassigned. Debug keys (Editor and development builds only): **F1** free camera, **F2** (while flying) put the player below the camera, **F3** take 20 damage.
+Ctrl is currently unassigned. Debug keys (Editor and development builds only): **F1** free camera, **F2** (while flying) put the player below the camera, **F3** take 20 damage, **F4** unlock the stair gates of the current floor.
 
 ### 2.6 Weapons
 - Weapon selection happens **inside the B2 spawn room**, with **no time limit**.
@@ -134,12 +134,12 @@ Ctrl is currently unassigned. Debug keys (Editor and development builds only): *
 - Supplies (medkits and ammunition) are found mainly in side rooms.
 
 ### 2.8 Global countdown
-- Starts at **20:00** the moment the player exits the B2 spawn room. It starts only once.
+- Starts at **24:00** (20:00 until Phase 16, decision 79) the moment the player exits the B2 spawn room. It starts only once.
 - It runs continuously across all floors. It does **not** reset, pause, or change on floor transitions, checkpoints, or respawn.
 - **The pause menu (Esc) freezes everything, including the countdown.**
 - There is **one authoritative timer system**.
 - The countdown is shown on **synchronized digital wall clocks on every floor**, not on a permanent HUD.
-  - Before the countdown starts, the clocks show 20:00.
+  - Before the countdown starts, the clocks show 24:00.
   - 🔵 About 3–6 clocks per floor, placed at stair landings and main rooms.
 - Reaching zero before escaping is **always a final death**: Game Over, regardless of remaining respawns.
 
@@ -215,13 +215,13 @@ These were explicitly agreed. Do not change them without the developer's approva
 1. Exactly eight floors, in the order given in §2.3. The building is one physically connected structure.
 2. The G4 yard sits on a hillside plateau beside the upper levels.
 3. Optional side branches and dead-end rooms: some with supplies, some empty. Dead-end stairs are allowed and may look like the real way up (changed 11 Oct 2026, §2.4).
-4. The countdown is 20:00, starts once on leaving the B2 spawn room, and is controlled by one authoritative timer.
+4. The countdown is **24:00** (changed from 20:00 on 29 Oct 2026, decision 79), starts once on leaving the B2 spawn room, and is controlled by one authoritative timer.
 5. The pause menu freezes everything, including the countdown. Nothing else pauses or resets it.
 6. Synchronized digital wall clocks on every floor communicate the countdown. There is no permanent timer HUD.
 7. Countdown expiry is always a final Game Over, regardless of respawns.
 8. One respawn per run. The second death is Game Over. Respawn restores health only.
 9. Weapon selection happens inside the B2 spawn room with no time limit. The timer starts when the player leaves the room.
-10. 20–25 minute total playtime: a 20-minute extraction limit plus about 5 flexible minutes for weapon selection.
+10. 24–29 minute total playtime: a 24-minute extraction limit (was 20, decision 79) plus about 5 flexible minutes for weapon selection.
 11. One primary weapon (AR, SMG, or shotgun) plus a pistol. No swaps, attachments, or upgrades.
 12. 100 HP maximum, one medkit type restoring 25 HP, no regeneration.
 13. Crouch is **C**.
@@ -248,7 +248,7 @@ These were explicitly agreed. Do not change them without the developer's approva
 29. **Doors are open doorways** until the keys/keycards phase (§11 Q7). **Superseded 13 Oct 2026 by item 52:** real doors come in Phase 10, before keys.
 30. **Wide corridors (11 Oct 2026):** corridors are at least **2 cells (6 m)** wide, so they feel large and leave room for barricades and other obstacles. Short connecting passages and doorways between rooms are unaffected. B2's 1-cell corridors are revised to match in Phase 4.
 31. **Bigger rooms (11 Oct 2026):** rooms are mostly at least 3 × 3 cells (9 × 9 m), with larger halls, so props such as tables can be placed (e.g. to hide keys).
-32. **Locked stair gates (11 Oct 2026):** on every floor, both the real stair and the dead-end stair have a barred gate with a lock in front of them. **One key per floor opens both gates**, so after finding it the player still has to choose a stair. The key is hidden in the floor (e.g. on a table).
+32. **Locked stair gates (11 Oct 2026; opening changed in Phase 16, decision 80):** on every floor, both the real stair and the dead-end stair have a barred gate with a lock in front of them. ~~One key per floor, hidden in the floor, opens both gates~~: replaced by a key board per gate (decision 80).
 33. **Lock timing (11 Oct 2026):** the gates are built in Phase 4 but **stay open through the first evaluation**. The working system (E-interaction, key pickup, key on the HUD, locking gates) comes **after the first evaluation**.
 34. **Exterior levels (Phase 5):** sea level y = −12; ground around the building at G1 floor level (y ≈ 8), so B2 and B1 are underground; the **G4 yard plateau is north of the building at G4 floor level (y ≈ 20), separated by a 6 m gap** that a bridge will cross in the G4 phase, so G1–G3 keep their north windows.
 35. **Custom ocean and night-sky shaders** (HLSL in `Shaders/`), no Asset Store water or sky. Terrain uses generated placeholder textures for now; CC0 textures (Poly Haven / ambientCG) may replace them later.
@@ -295,6 +295,10 @@ These were explicitly agreed. Do not change them without the developer's approva
 76. **First-person arms and the Weapon View Tuner (19–29 Oct 2026):** `ViewArms` (on the arms under the camera) bends each arm with two-bone IK every frame so the right hand holds the pistol grip and the left hand the handguard, pump or (pistol) the right hand; the hands are turned by a hand frame measured from the rig (knuckles direction; palm side from the thumb side, because this rig's rest-pose fingers bend backwards) and the fingers curl. **Reach assist:** when a grip is out of reach, the arms move forward just enough, so the hands never come off the gun. **Every value is per weapon and per pose (hip and aim)** and blends as the gun comes up: gun position and angle, both hands (position and angle), shoulders, elbows; per weapon also arm size, palm distance and finger bend (`WeaponData`; `Config/ViewArms.asset` only gives a new weapon its first values). **BreakOut08 → Weapon View Tuner:** weapon dropdown (puts that weapon in the hands in Play Mode), Hip / Aim switch (holds the pose), sliders, copy from the other pose or another weapon; changes are saved at once and Set Up Weapons keeps them. Tuning shared values made one weapon's fix break the others, which is why everything became per weapon and pose. **All four weapons were aligned by the developer (28–29 Oct 2026).**
 77. **Weapon sounds (28 Oct 2026):** the assault rifle, pistol and shotgun shots, their reloads (shotgun: one shell insert, played per shell), the shotgun pump and the empty click are the developer's downloaded recordings, trimmed, faded and converted to mono OGG by Claude; the SMG shot (29 Oct 2026) is the one single shot at the start of Pixabay's "smgshoot2" (the rest of that file is bursts; a first cut wrongly used two bursts as variations) (the SMG reload stays CC0). All of these are from **Pixabay** (Pixabay Content License: free in a game, no attribution needed; the uploaders were not noted). Set Up Weapons assigns every weapon's sounds from the files in `Audio/Weapons` on every run (replace a file with the same name to change a sound). The 28 Oct cuts fade out slightly early and end with up to 0.3 s of silence (an ffmpeg seek mistake, fixed for the SMG cuts); harmless, left as the developer approved them.
 78. **Shots and interaction ignore the player's own body (Phase 15 play-tests):** the camera sits inside the player's capsule, so rays aimed down (or against a wall) hit the player: shots damaged the player, and supplies on the floor could only be picked up while crouched. `PlayerWeapons` and `PlayerInteractor` now take the nearest hit that is not part of the player (shots also skip the Ignore Raycast layer, i.e. spent shells).
+79. **Countdown 24:00 (29 Oct 2026, developer's choice after a full play-through):** with the hidden floor keys the developer used about 17 of the 20 minutes searching (two keys skipped with F4), with no enemies yet. `GameRules.countdownSeconds` 1440. Re-tune after the enemy phase.
+80. **Key boards at the stair gates (29 Oct 2026, replaces the hidden floor key of decision 32):** every stair gate (real and dead end) is closed and locked and has its **own key board** on a free wall of the room in front of it, preferably 1–3 cells away (`FindWallNear` walks the room from the gate). The board ("STAIR KEYS") holds **six numbered keys in two rows of three**; one fits, chosen at random each run. E takes a key (the key held before goes back on its hook; the HUD shows "KEY 3"); E on the gate tries it (about 1.5 s): a wrong key plays the error sound and its tag turns from yellow to red once it is back on the hook; the right key opens the gate (it swings into the room and stays open) and stays in the lock. A key from the other gate's board does not fit. Each board has the normal white ceiling lamp 0.9 m in front of it (unless that cell already has one). Keys are the "Old Key" model (decision 82). Rejected on the way: a single key hidden on each floor (too small, too long to find), and a ring of keys taken to the gate (the developer wanted single keys fetched one by one).
+81. **"YOU ARE HERE" floor plans (29 Oct 2026):** one wall map per indoor floor near where the player enters (outside the stair arrival; on B2, where the corridor has no free wall, inside the spawn room by the exit), drawn by Build Building from the layout: rooms, walls, doorways, windows, prison bars, both stair gates and stair blocks alike in yellow (it never shows which stair is real), and a red dot where the reader stands. It is turned so the direction the reader faces is "up". Unlit material, title and legend.
+82. **Key model and gate sounds (29 Oct 2026):** the keys are "Old Key" by Meerschaum Digital (Sketchfab, CC BY 4.0; textures reduced from 4K to 1K), hung bow-up with the flat side out, 13 cm long, each with a small tag. Gate unlock: Pixabay "heavy door unlocking" (dragon-studio); wrong key: Pixabay "error" (u_31vnwfmzt6); locked rattle (no key) and key pickup: mixed from Kenney CC0 sounds already in the project. Kenney's site now refuses automated downloads (HTTP 403).
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -888,6 +892,18 @@ Problems met on the way (all fixed): the MPX was held backwards (its raised fron
 
 Tests (developer, 28–29 Oct 2026): all four weapons visible, held and aimed correctly after hand tuning; new sounds "good, nicely implemented".
 
+### 7.22 Phase 16 (locked stair gates, key boards, floor plans, 24-minute countdown) ✅ closed
+Approved plan (29 Oct 2026): keys and locked stair gates. First built with one hidden key per floor (`@key` layout lines, a small key model, a key HUD). The developer's full play-through used about 17 of the 20 minutes on key searching, so the design changed (decisions 79–82): countdown 24:00, a key ring at each gate (rejected after a look), then the key board with single keys; floor plans added.
+
+Created or modified:
+- Runtime: `Environment/StairGate.cs` (locked gate, tries the held key, `Unlock`), `Environment/KeyBoard.cs`, `Environment/HangingKey.cs`, `Player/PlayerKeys.cs` (the key in hand; F4), `UI/KeyHud.cs`; `PlayerInputReader.DebugGiveKeyPressed` (new Player action **DebugGiveKey** on F4); `AudioConfig` (key pickup, gate locked, gate unlock, wrong key, key and gate levels) and two Sound Mixer rows; `GameRules` 1440 s.
+- Editor: `KeySetupMenu.cs` (**BreakOut08 → Phase 16 → Set Up Keys**: `Prefabs/Props/Key_Board.prefab` with the key model, materials `Materials/Props/Pickups/Key_*`; `PlayerKeys` on the player prefab; `Level/UI/KeyHudCanvas`; sounds; rebuild of kit and building), `BuildingBuilder.Supplies.cs` (`SetUpGates`, `PlaceKeyBoards` with a ceiling lamp, `FindWallNear`), `BuildingBuilder.FloorPlans.cs` (new; textures `Art/Textures/FloorPlans/`, materials `Materials/Props/FloorPlans/`, quad `Art/Meshes/FloorPlanQuad.asset`), `ArchitectureKitBuilder` (the stair gate is built closed with a `StairGate` and an invisible panel so the look-at ray hits it between the bars), `WeaponSetupMenu.TexturedMaterialAt` now `internal` with a folder parameter, `HealthSetupMenu` HUD helpers `internal`, `SoundSetupMenu` (fills the key and gate clips).
+- Assets: `Art/Models/Props/Key/OldKey.fbx` + textures; `Audio/Items/Key_Pickup`, `Gate_Locked`, `Gate_Unlock`, `Wrong_Key`; credits updated (`Art/Models/Weapons/CREDITS.md`, `Audio/CREDITS.md`, README). Removed again during the phase: the hidden-key pickup, the key ring, the `@key` layout lines, the warm bulb over the board, the generated gate creak.
+
+Tests (developer, 29 Oct 2026): full play-through with the first version (keys found, F4 works; too slow, see above); key boards "look good"; keys visible under the ceiling lamp; new sounds "good". Bugs found and fixed: the first wall search found no wall in big halls, leaving 4 gates without a board and 4 floors without a plan (`FindWallNear` now searches the whole room); B2's plan had no free corridor wall (falls back to the spawn room).
+
+Evidence (Editor.log): 0 compile errors; two builds with the same signature **`50D0435B`** (13234 pieces and markers); **14 key boards and 7 floor plans**, no "no free wall" warnings; `[StairGate] A B2 stair gate was unlocked.` `GameRules`: 1440 s, debug countdown off. `Main.unity` 39.5 MB.
+
 ---
 
 ## 8. Current project state
@@ -911,16 +927,17 @@ Tests (developer, 28–29 Oct 2026): all four weapons visible, held and aimed co
 - Phase 14: weapons on the player (pistol + rack choice), the weapon rack in the B2 spawn room, `Level/UI/WeaponHudCanvas`, `Sandbox_Weapons` test scene.
 - Phase 15: `PlayerHealth` on the player, `Level/Systems/RespawnController`, `Level/UI/RespawnCanvas` and `HealthHudCanvas`; per floor `Supplies` and `Checkpoints` groups (41 pickups, 7 checkpoints).
 - Weapons rework: downloaded gun models and first-person arms (`ViewArms` under the player camera), per-weapon hip and aim tuning (Weapon View Tuner).
+- Phase 16: locked stair gates with a key board each (14), "YOU ARE HERE" floor plans (7), `PlayerKeys` on the player, `Level/UI/KeyHudCanvas`; countdown 24:00.
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No keys or locked gates, enemies, pause or main menu, music, or in-game settings yet.
+- No enemies, pause or main menu, music, or in-game settings yet.
 - No Asset Store assets. The guns and arms are the developer's downloads (decision 74); everything else is generated (the helicopter is still the placeholder built from boxes).
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
 2. ~~Credits~~ done (decision 74): every model and sound is credited. **The AK-47 is CC BY-NC: no commercial use while it is in the game.** A helicopter model may still replace the placeholder (decision 48).
-2a. **Next phase (proposed, needs the developer's approval):** Phase 16 = keys and locked stair gates (§3 items 32–33, §11 Q7). Then enemies (needs §11 Q8 first). Before the enemy phase, consider moving the generated building out of `Main.unity` (39.2 MB; GitHub warns at 50 MB).
+2a. **Next phase (proposed, needs the developer's approval):** enemies (needs §11 Q8 first). Before the enemy phase, consider moving the generated building out of `Main.unity` (39.5 MB; GitHub warns at 50 MB). **Credits must ship with the game** (CC BY needs attribution visible to players): a Credits screen in the main menu or a `CREDITS.txt` next to the `.exe` in every Windows build.
 2b. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
 3. ~~Phase 12 (furnishing)~~ done (§7.17). **Next:** plan the next phase with the developer; weapons and the spawn-room weapon selection need open question 6 first. `Main.unity` is 38.9 MB: before adding many more placed objects, consider splitting the generated building out of `Main` (GitHub warns at 50 MB). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.
 4. Small open checks: Windows build test (§7.9); per-floor timing once enemies exist; Later: keys and gates; enemies; pause and main menus; music; visual polish.
@@ -989,6 +1006,7 @@ These are designs, not yet implemented.
 | `PlayerWeapons` / `WeaponViewPose` / `WeaponEffects` / `WeaponRack` / `RackWeapon` / `WeaponHud` / `IDamageable` | Weapons, view pose, shot effects, spawn-room rack, ammo HUD and crosshair, damage interface (Phase 14) |
 | `ViewArms` / `ViewArmsConfig` | First-person arms holding the weapon (two-bone IK, per-weapon hip/aim poses, reach assist) |
 | `PlayerHealth` / `RespawnController` / `CheckpointTrigger` / `Pickup` / `HealthHud` | Health and medkits, the one respawn, checkpoints at stair exits and the spawn door, supply pickups, health HUD (Phase 15) |
+| `StairGate` / `KeyBoard` / `HangingKey` / `PlayerKeys` / `KeyHud` | Locked stair gates, their key boards and keys, the key in hand, key HUD (Phase 16) |
 | `ExtractionZone` / `Helicopter` / `Spinner` / `Fireball` / `EscapeSequence` | Helipad trigger, helicopter (seat, rotors), rotor spin, explosion fireball, escape ending and screen (Phase 9) |
 
 **Environment:**
@@ -1049,7 +1067,7 @@ These are designs, not yet implemented.
 | ~~4~~ | ~~Wall clocks per floor~~ Resolved in Phase 6 by the developer: **hand-picked `K` spots, about 4–6 per floor** (20 on B2–G2), wall-mounted only | — |
 | ~~5~~ | ~~Game Over actions~~ Resolved in Phase 7: Restart and Quit | — |
 | ~~6~~ | ~~Form of weapon selection~~ Resolved: gun rack, look and press E, swappable until leaving the spawn room (decision 67) | — |
-| 7 | Key, keycard, and switch progression per floor. **Partly resolved:** one key per floor opens both stair gates (§3 item 32). Still open: where keys are hidden, and any other keys, keycards or switches. | Keys phase (after the first evaluation) |
+| ~~7~~ | ~~Key, keycard, and switch progression~~ Resolved in Phase 16: a key board per stair gate (decision 80). Keycards or switches may still be added later if the developer asks. | — |
 | 8 | Enemy distribution, introduction order, major encounters, statistics, and the full Tactical Squad Member definition | Enemy phases |
 | 9 | Extraction sequence details. **Mostly resolved:** simple escape sequence (§3 item 46). Open: presentation details, any final encounter. | Phase 9 / enemy phases |
 | 10 | Tab inventory contents (must stay simple) | UI phase |

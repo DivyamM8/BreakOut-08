@@ -67,4 +67,3 @@ W. L . . L .#. L . . L . . L#. L . . L . . L#. L . .DV V#
 @room 22 15 lab             // decontamination
 @room 4 16 security         // observation room
 @room 12 17 storage         // archive
-

@@ -71,4 +71,3 @@ W. L . . L . . L .#. L . .W   W.#U UG. L . . L . L K#. LW
 @room 15 5 storage          // store
 @room 15 8 empty            // sealed pocket (empty)
 @room 15 0 hall             // stair room
-

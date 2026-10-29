@@ -67,4 +67,3 @@ W. L . . L K#. L . . L#. L . . L . .#. L . . L .#. L . .W
 @room 11 14 hall            // stair hall
 @room 17 14 meeting         // conference room
 @room 23 14 utility         // comms room
-

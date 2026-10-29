@@ -10,7 +10,7 @@ namespace BreakOut08.Core
     {
         [Header("Countdown")]
         [Tooltip("Length of the escape countdown in seconds (20:00 = 1200).")]
-        [SerializeField, Min(1f)] private float countdownSeconds = 1200f;
+        [SerializeField, Min(1f)] private float countdownSeconds = 1440f;
 
         [Header("Health (decision 12, §2.9)")]
         [SerializeField, Min(1f)] private float maxHealth = 100f;

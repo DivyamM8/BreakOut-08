@@ -353,7 +353,7 @@ namespace BreakOut08.Editor
         }
 
         /// <summary>A URP Lit material from {prefix}_BaseColor.png etc., saved as Materials/Weapons/{materialName}.mat.</summary>
-        private static Material TexturedMaterialAt(string prefix, string materialName)
+        internal static Material TexturedMaterialAt(string prefix, string materialName, string materialFolder = MaterialFolder)
         {
             Texture2D Texture(string suffix, bool linear, bool normal)
             {
@@ -374,7 +374,8 @@ namespace BreakOut08.Editor
             Texture2D metallic = Texture("MetallicSmoothness", true, false);
             Texture2D occlusion = Texture("AO", true, false);
 
-            string materialPath = $"{MaterialFolder}/{materialName}.mat";
+            BlockoutGeometry.EnsureFolder(materialFolder);
+            string materialPath = $"{materialFolder}/{materialName}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
             if (material == null)
             {

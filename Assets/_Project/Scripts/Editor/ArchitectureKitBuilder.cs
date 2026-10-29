@@ -408,7 +408,9 @@ namespace BreakOut08.Editor
 
         /// <summary>
         /// Barred stair gate: a bar wall with an opening in the middle and a gate leaf hinged on its left post.
-        /// The leaf ("Gate") is built swung open (rotated -90 degrees); rotation 0 closes it. The lock comes in a later phase.
+        /// The leaf ("Gate") is built closed (rotation 0) and carries a StairGate (Phase 16): locked until its floor's key
+        /// is used, then it swings open towards local +Z. An invisible panel over the leaf lets the look-at ray hit the
+        /// gate between its bars.
         /// </summary>
         private static void BuildStairGate(Transform root, BuildingConfig config, KitMaterials materials)
         {
@@ -426,7 +428,7 @@ namespace BreakOut08.Editor
 
             Transform gate = BlockoutGeometry.Group(root, "Gate");
             gate.localPosition = new Vector3(doorMin, 0f, 0f);
-            gate.localRotation = Quaternion.Euler(0f, -90f, 0f);
+            gate.localRotation = Quaternion.identity;
 
             BlockoutGeometry.Box(gate, "Stile_Hinge", new Vector3(leafStart, leafBottom, -halfStile), new Vector3(leafStart + PostSize, leafTop, halfStile), materials.Metal);
             BlockoutGeometry.Box(gate, "Stile_Latch", new Vector3(leafEnd - PostSize, leafBottom, -halfStile), new Vector3(leafEnd, leafTop, halfStile), materials.Metal);
@@ -443,7 +445,9 @@ namespace BreakOut08.Editor
                 float x = innerStart + innerWidth * i / (leafBars + 1);
                 BlockoutGeometry.Box(gate, $"Bar_{i:00}", new Vector3(x - halfBar, leafBottom, -halfBar), new Vector3(x + halfBar, leafTop, halfBar), materials.Metal);
             }
-            // The leaf will swing once gates lock (keys phase), so it stays out of the merged static mesh.
+            BlockoutGeometry.InvisibleBlocker(gate, "Leaf_Panel", new Vector3(leafStart, leafBottom, -halfStile), new Vector3(leafEnd, leafTop, halfStile));
+            gate.gameObject.AddComponent<StairGate>();
+            // The leaf swings, so it stays out of the merged static mesh.
             foreach (Transform part in gate.GetComponentsInChildren<Transform>(true))
                 part.gameObject.isStatic = false;
         }

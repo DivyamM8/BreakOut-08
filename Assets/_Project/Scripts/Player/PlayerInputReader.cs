@@ -26,6 +26,7 @@ namespace BreakOut08.Player
         private InputAction switchWeaponAction;
         private InputAction medkitAction;
         private InputAction debugHurtAction;
+        private InputAction debugKeyAction;
 
         public Vector2 Move => moveAction?.ReadValue<Vector2>() ?? Vector2.zero;
         public Vector2 Look => lookAction?.ReadValue<Vector2>() ?? Vector2.zero;
@@ -51,6 +52,8 @@ namespace BreakOut08.Player
         public bool MedkitPressed => medkitAction != null && medkitAction.WasPressedThisFrame();
         /// <summary>F3: hurt yourself (Editor and development builds only).</summary>
         public bool DebugHurtPressed => debugHurtAction != null && debugHurtAction.WasPressedThisFrame();
+        /// <summary>F4 (debug builds): gives the key of the floor the player is on.</summary>
+        public bool DebugGiveKeyPressed => debugKeyAction != null && debugKeyAction.WasPressedThisFrame();
 
         private void Awake()
         {
@@ -77,6 +80,7 @@ namespace BreakOut08.Player
             switchWeaponAction = playerMap.FindAction("SwitchWeapon", throwIfNotFound: true);
             medkitAction = playerMap.FindAction("UseMedkit", throwIfNotFound: true);
             debugHurtAction = playerMap.FindAction("DebugHurt", throwIfNotFound: true);
+            debugKeyAction = playerMap.FindAction("DebugGiveKey", throwIfNotFound: true);
         }
 
         private void OnEnable()

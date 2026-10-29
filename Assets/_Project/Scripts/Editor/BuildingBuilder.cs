@@ -65,6 +65,9 @@ namespace BreakOut08.Editor
             public int Supplies;
             public int Checkpoints;
             public bool WarnedSupplies;
+            public int KeyBoards;
+            public bool WarnedKeys;
+            public int FloorPlans;
         }
 
         /// <summary>The rooms of one layout: groups of cells joined by open edges (stair and watchtower blocks excluded).</summary>
@@ -198,7 +201,7 @@ namespace BreakOut08.Editor
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
             Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
                       $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s), {links.Signs} sign(s) and {links.Props} prop(s).");
-            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s) and {links.Checkpoints} checkpoint(s).");
+            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s), {links.Checkpoints} checkpoint(s), {links.KeyBoards} key board(s) and {links.FloorPlans} floor plan(s).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -574,6 +577,7 @@ namespace BreakOut08.Editor
 
             RoomMap rooms = FindRooms(grid);
             List<DoorSlot> doors = BuildWalls(floor, grid, cell, plan.Outdoor, rooms, signature);
+            SetUpGates(floor, plan.Layout.FloorId, links, signature);
             if (!plan.Outdoor)
                 BuildCeiling(floor, config, grid, above, signature);
             else
@@ -585,6 +589,7 @@ namespace BreakOut08.Editor
             if (!plan.Outdoor)
             {
                 BuildDomes(floor, plan, config, rooms, links, signature);
+                PlaceKeyBoards(floor, plan, config, rooms, usedSlots, links, signature);
                 BuildBeacons(floor, plan, config, rooms, usedSlots, links, signature);
                 BuildEquipment(floor, plan, config, rooms, doors, usedSlots, links, signature);
             }
@@ -596,6 +601,7 @@ namespace BreakOut08.Editor
             {
                 Furnish(floor, plan, config, rooms, usedSlots, links, signature);
                 PlaceSupplies(floor, plan, config, rooms, usedSlots, links, signature);
+                PlaceFloorPlan(floor, plan, config, rooms, usedSlots, links, signature);
             }
             BuildCheckpoints(floor, plan, config, rooms, links, signature);
             AssignLighting(floor, plan);

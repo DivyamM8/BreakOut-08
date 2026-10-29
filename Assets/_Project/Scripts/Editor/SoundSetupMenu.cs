@@ -446,6 +446,10 @@ namespace BreakOut08.Editor
             One("pickupMedkit", "Items/Pickup_Medkit.ogg");
             One("medkitUse", "Items/Medkit_Use.ogg");
             One("respawnSting", "Generated/Respawn_Sting.wav");
+            One("keyPickup", "Items/Key_Pickup.ogg");
+            One("gateLocked", "Items/Gate_Locked.ogg");
+            One("gateUnlock", "Items/Gate_Unlock.ogg");
+            One("wrongKey", "Items/Wrong_Key.ogg");
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(config);
         }

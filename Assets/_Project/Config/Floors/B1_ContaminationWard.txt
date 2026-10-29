@@ -66,4 +66,3 @@
 @room 4 16 showers          // shower room
 @room 10 16 storage         // contaminated store
 @room 16 16 storage         // medical supplies
-

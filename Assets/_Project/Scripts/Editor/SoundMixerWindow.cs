@@ -48,6 +48,8 @@ namespace BreakOut08.Editor
                 ("heartbeatLevel", "Heartbeat (low health)", c => One(c.Heartbeat)),
                 ("pickupLevel", "Pickups and medkit use", c => One(c.PickupAmmo)),
                 ("respawnLevel", "Respawn sting", c => One(c.RespawnSting)),
+                ("keyLevel", "Key ring (taking it, trying a key)", c => One(c.KeyPickup)),
+                ("gateLevel", "Stair gates (locked rattle, wrong key, unlock)", c => One(c.GateUnlock)),
                 ("ringingLevel", "Drone after the Game Over blast", c => One(c.Ringing)),
             }),
             ("Ambience", new (string, string, Func<AudioConfig, AudioClip[]>)[]
