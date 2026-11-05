@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 5 November 2026, **Phase 17 in progress (enemies: the security guard; lag fixes written, decision 86)**; see §7.23. Credits for the guard and its guns come from the developer at the end (§8).
+> **Last updated:** 5 November 2026, **Phase 17 closed (security guard, lag fixes); Phase 18 (infected prisoner) being planned**; see §7.23. Credits for the guard and its guns come from the developer at the end (§8).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -906,7 +906,7 @@ Tests (developer, 29 Oct 2026): full play-through with the first version (keys f
 
 Evidence (Editor.log): 0 compile errors; two builds with the same signature **`50D0435B`** (13234 pieces and markers); **14 key boards and 7 floor plans**, no "no free wall" warnings; `[StairGate] A B2 stair gate was unlocked.` `GameRules`: 1440 s, debug countdown off. `Main.unity` 39.5 MB.
 
-### 7.23 Phase 17 (enemies: the security guard) 🟡 in progress
+### 7.23 Phase 17 (enemies: the security guard) ✅ closed (5 Nov 2026)
 Approved plan (29 Oct 2026): navigation mesh, the security guard with its own guns, simple behaviour, placement by room type, difficulty by floor, lag measurement. Decisions 83–84.
 
 Created so far:
@@ -920,7 +920,9 @@ Evidence (Editor.log, 5 Nov 2026): 0 compile errors, no exceptions; build signat
 
 **Lag fixes (decision 86), tested 5 Nov 2026:** new `Enemies/EnemySpawner.cs`, `GuardAI.Configure`, `Editor/OcclusionBakeMenu.cs`; `MeshMerger` (glass not an occluder), `LightZoneController` (moon shadows), `BuildingBuilder` (fills the controller's moonlight, footprint and roof level; clears occlusion data), `BuildingBuilder.Enemies.cs` (spawn points instead of instances). Evidence: kit rebuilt; build signature `68CCA26C` (unchanged, 13295 pieces and markers); 55 guard spots (B2 26, B1 10, G1 19), guards spawned and killed on all three floors; navigation 7974 triangles; occlusion bake 20 s, `Scenes/Main/OcclusionCullingData.asset` 14 MB; **`Main.unity` 41.2 → 38 MB**. Profiler (Maximize On Play, ~2000 frames): **median 13.8 ms (~72 FPS), was 37.6 ms**; min 9.2 ms; rendering 4.1 ms mean (was 17.4); scripts 1.7 ms; about 30 % of frames above 16.7 ms (editor overhead and ~5 ms garbage collections). Recheck in a Windows build. **Without the Profiler open** (`[Perf]` log, ~3 min on B2 with ~25 guards killed): quiet areas 90–110 FPS, fights 56–85 FPS average; guard scripts 1.3 ms, animation 0.3 ms, physics 0.3 ms; a ~30 ms frame now and then everywhere (not from the guards; likely the editor, check in a build). The Profiler window itself roughly halved the frame rate in fights.
 
-**Still open in Phase 17:** with 55 guards and the lag the developer reported in Phase 16 (needs a Profiler capture); a second build for the signature check; SCAR-L (needs an FBX/glTF download); credits for the guard and guns (developer, at the end).
+Rebuild check: two builds with the same signature `68CCA26C`. Lag: solved in the Editor (decision 86 and the numbers above).
+
+**Carried over from Phase 17 (not blocking):** the occasional ~30 ms frame (check in a Windows build); dead guards keep animating their last pose (cheap so far); SCAR-L (needs an FBX/glTF download); credits for the guard and guns (developer, at the end).
 
 ---
 
