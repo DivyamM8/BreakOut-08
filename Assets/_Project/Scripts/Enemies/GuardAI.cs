@@ -24,9 +24,9 @@ namespace BreakOut08.Enemies
         public enum Role { Patrol, Sentry }
 
         [SerializeField] private EnemyConfig config;
-        [Tooltip("Floor level the guard is on (0 = B2); set by Build Building.")]
+        [Tooltip("Floor level the guard is on (0 = B2); set by its floor's EnemySpawner.")]
         [SerializeField] private int floorLevel;
-        [Tooltip("Set by Build Building from the room type (checkpoints, armouries, guard and security rooms get sentries).")]
+        [Tooltip("Set by the EnemySpawner from the room type (checkpoints, armouries, guard and security rooms get sentries).")]
         [SerializeField] private Role role = Role.Patrol;
         [SerializeField] private Animator animator;
         [SerializeField] private GuardRig rig;
@@ -76,6 +76,13 @@ namespace BreakOut08.Enemies
         private float lookYaw;
         private Vector3 stuckFrom;
         private float stuckTimer;
+
+        /// <summary>Sets the floor and role of a guard placed at runtime (before its first frame).</summary>
+        public void Configure(int level, Role guardRole)
+        {
+            floorLevel = level;
+            role = guardRole;
+        }
 
         private void Awake()
         {

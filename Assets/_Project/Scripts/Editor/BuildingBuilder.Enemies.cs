@@ -14,7 +14,8 @@ namespace BreakOut08.Editor
     /// and 4–5 in every corridor; none in side rooms or little-used rooms. Guards in a room are spread apart (at least
     /// 4.5 m where the room allows). Guards in checkpoints, security rooms, armouries and guard rooms are sentries
     /// holding their post; the rest patrol. Never in the spawn room, prison cells or sealed pockets, never within 15 m of
-    /// the spawn room, and never more than the floor's maximum. Each guard is told its floor level.
+    /// the spawn room, and never more than the floor's maximum. Only the spots are stored (an EnemySpawner per floor);
+    /// the guards themselves are created when the game starts, which keeps Main.unity small (decision 86).
     /// </summary>
     public static partial class BuildingBuilder
     {
@@ -39,6 +40,8 @@ namespace BreakOut08.Editor
             HashSet<Vector2Int> keepClear = KeepClearCells(plan, rooms);
             Physics.SyncTransforms();
             Transform group = BlockoutGeometry.Group(floor, "Enemies");
+            var spawner = group.gameObject.AddComponent<EnemySpawner>();
+            var spawnPoints = new List<EnemySpawner.SpawnPoint>();
             var taken = new List<Vector3>();
             int wanted = 0, placed = 0;
 
@@ -87,12 +90,12 @@ namespace BreakOut08.Editor
                     Vector3 position = spot.Value;
                     Vector3 towards = middle - position;
                     float rotation = towards.sqrMagnitude > 0.5f ? Quaternion.LookRotation(new Vector3(towards.x, 0f, towards.z)).eulerAngles.y : (id * 90f + n * 180f) % 360f;
-                    var guard = (GameObject)PrefabUtility.InstantiatePrefab(prefab, group);
-                    guard.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, rotation, 0f));
-                    var settings = new SerializedObject(guard.GetComponent<GuardAI>());
-                    settings.FindProperty("floorLevel").intValue = plan.LevelIndex;
-                    settings.FindProperty("role").enumValueIndex = (int)(sentry ? GuardAI.Role.Sentry : GuardAI.Role.Patrol);
-                    settings.ApplyModifiedPropertiesWithoutUndo();
+                    spawnPoints.Add(new EnemySpawner.SpawnPoint
+                    {
+                        position = position,
+                        yaw = rotation,
+                        role = sentry ? GuardAI.Role.Sentry : GuardAI.Role.Patrol,
+                    });
                     AppendSignature(signature, group, "Guard", position, rotation);
                     placed++;
                     links.Guards++;
@@ -100,7 +103,21 @@ namespace BreakOut08.Editor
                         links.Sentries++;
                 }
             }
-            Debug.Log($"[BuildingBuilder] {plan.Layout.FloorId}: {placed} guard(s) placed ({wanted} wanted, at most {maximum}).");
+            var settings = new SerializedObject(spawner);
+            settings.FindProperty("prefab").objectReferenceValue = prefab.GetComponent<GuardAI>();
+            settings.FindProperty("floorLevel").intValue = plan.LevelIndex;
+            settings.FindProperty("renderingLayers").uintValue = DefaultLayer | FloorLayer(plan.LevelIndex);
+            SerializedProperty list = settings.FindProperty("points");
+            list.arraySize = spawnPoints.Count;
+            for (int i = 0; i < spawnPoints.Count; i++)
+            {
+                SerializedProperty element = list.GetArrayElementAtIndex(i);
+                element.FindPropertyRelative("position").vector3Value = spawnPoints[i].position;
+                element.FindPropertyRelative("yaw").floatValue = spawnPoints[i].yaw;
+                element.FindPropertyRelative("role").enumValueIndex = (int)spawnPoints[i].role;
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"[BuildingBuilder] {plan.Layout.FloorId}: {placed} guard spot(s) set ({wanted} wanted, at most {maximum}).");
         }
 
         private static bool IsFreeForGuard(Transform floor, Vector3 local)

@@ -76,6 +76,9 @@ namespace BreakOut08.Editor
                     renderer.sharedMaterial = material;
                     renderer.shadowCastingMode = shadows;
                     merged.isStatic = true;
+                    // See-through materials (glass) must not hide what is behind them in the occlusion bake.
+                    if (material != null && material.renderQueue >= (int)RenderQueue.AlphaTest + 50)
+                        GameObjectUtility.SetStaticEditorFlags(merged, GameObjectUtility.GetStaticEditorFlags(merged) & ~StaticEditorFlags.OccluderStatic);
                 }
             }
         }

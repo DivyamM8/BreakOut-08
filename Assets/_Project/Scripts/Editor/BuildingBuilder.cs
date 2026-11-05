@@ -194,8 +194,13 @@ namespace BreakOut08.Editor
             EnsurePlayer(scene, building);
             EnsureLightZoneController(scene, config);
             MeshMerger.SaveIfDirty(MeshMerger.FloorAssetPath);
+            // The old occlusion data no longer matches the rebuilt objects; it is baked again with Phase 17 > Bake Occlusion.
+            bool hadOcclusion = StaticOcclusionCulling.isRunning || StaticOcclusionCulling.umbraDataSize > 0;
+            StaticOcclusionCulling.Clear();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+            if (hadOcclusion)
+                Debug.Log("[BuildingBuilder] Occlusion data cleared; run BreakOut08 > Phase 17 > Bake Navigation and Occlusion again.");
 
             int objectCount = signature.ToString().Split('\n').Length - 1;
             Debug.Log($"[BuildingBuilder] Built {plans.Count} floor(s) and {annexes.Count} extra area(s), {objectCount} pieces and markers, into {scene.path}. " +
@@ -204,7 +209,7 @@ namespace BreakOut08.Editor
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
             Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
                       $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s), {links.Signs} sign(s) and {links.Props} prop(s).");
-            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s), {links.Checkpoints} checkpoint(s), {links.KeyBoards} key board(s), {links.FloorPlans} floor plan(s) and {links.Guards} guard(s) ({links.Sentries} sentries).");
+            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s), {links.Checkpoints} checkpoint(s), {links.KeyBoards} key board(s), {links.FloorPlans} floor plan(s) and {links.Guards} guard spot(s) ({links.Sentries} sentries).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -681,6 +686,19 @@ namespace BreakOut08.Editor
             }
             var serialized = new SerializedObject(controller);
             serialized.FindProperty("building").objectReferenceValue = config;
+            Light moon = RenderSettings.sun;
+            if (moon == null)
+                moon = Object.FindObjectsByType<Light>(FindObjectsInactive.Exclude).FirstOrDefault(l => l.type == LightType.Directional);
+            serialized.FindProperty("moonlight").objectReferenceValue = moon;
+            FloorLayout first = config.Floors.FirstOrDefault(f => f != null);
+            if (first != null)
+            {
+                FloorGrid grid = FloorLayoutParser.Parse(first.LayoutText.text, first.FloorId, new List<string>());
+                if (grid != null)
+                    serialized.FindProperty("footprint").vector2Value = new Vector2(grid.Width, grid.Depth) * config.CellSize;
+            }
+            int roof = config.Floors.ToList().FindIndex(f => f != null && f.Outdoor);
+            serialized.FindProperty("roofLevel").intValue = roof >= 0 ? roof : config.Floors.Count;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
