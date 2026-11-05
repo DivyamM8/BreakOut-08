@@ -68,6 +68,9 @@ namespace BreakOut08.Editor
             public int KeyBoards;
             public bool WarnedKeys;
             public int FloorPlans;
+            public int Guards;
+            public int Sentries;
+            public bool WarnedGuards;
         }
 
         /// <summary>The rooms of one layout: groups of cells joined by open edges (stair and watchtower blocks excluded).</summary>
@@ -201,7 +204,7 @@ namespace BreakOut08.Editor
                       (links.Timer != null ? $"connected to {links.Timer.name}." : "NOT connected (no CountdownTimer in the scene)."));
             Debug.Log($"[BuildingBuilder] Placed {links.Cameras} security camera(s), {links.Domes} dome camera(s), {links.Detectors} motion detector(s), " +
                       $"{links.Beacons} emergency beacon(s), {links.Equipment} other security fitting(s), {links.Markings} floor marking(s), {links.Signs} sign(s) and {links.Props} prop(s).");
-            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s), {links.Checkpoints} checkpoint(s), {links.KeyBoards} key board(s) and {links.FloorPlans} floor plan(s).");
+            Debug.Log($"[BuildingBuilder] Placed {links.Supplies} supply pickup(s), {links.Checkpoints} checkpoint(s), {links.KeyBoards} key board(s), {links.FloorPlans} floor plan(s) and {links.Guards} guard(s) ({links.Sentries} sentries).");
         }
 
         // ---------------------------------------------------------------- Reading and validation
@@ -602,6 +605,7 @@ namespace BreakOut08.Editor
                 Furnish(floor, plan, config, rooms, usedSlots, links, signature);
                 PlaceSupplies(floor, plan, config, rooms, usedSlots, links, signature);
                 PlaceFloorPlan(floor, plan, config, rooms, usedSlots, links, signature);
+                PlaceGuards(floor, plan, config, rooms, links, signature);
             }
             BuildCheckpoints(floor, plan, config, rooms, links, signature);
             AssignLighting(floor, plan);

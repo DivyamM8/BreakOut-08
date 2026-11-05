@@ -4,7 +4,7 @@
 >
 > **Maintenance rule:** Update this file whenever anything in the project is modified or added (files, settings, packages, decisions, status), and commit it together with the change.
 >
-> **Last updated:** 29 October 2026, **Phase 16 closed (locked stair gates with key boards, "YOU ARE HERE" floor plans, countdown 24:00)**. Next: plan Phase 17 (proposed: enemies; needs §11 Q8 first). All models and sounds are credited (the AK-47 is non-commercial only).
+> **Last updated:** 5 November 2026, **Phase 17 in progress (enemies: the security guard)**, checkpoint commit; see §7.23. Credits for the guard and its guns come from the developer at the end (§8).
 >
 > **Status labels used in this document:**
 > - ✅ **Verified**: confirmed by command output or file inspection.
@@ -168,11 +168,9 @@ Ctrl is currently unassigned. Debug keys (Editor and development builds only): *
 
 Keep this practical. No complex AI, scripted-encounter frameworks, or extra mechanics.
 
-❓ **Not yet defined:**
-- Which enemy types appear on which floors, and in what order they are introduced.
-- Specific major encounters.
-- Enemy statistics.
-- The Tactical Squad Member's description beyond "human enemy" (the original brief is incomplete there).
+**Roster revised by the developer (29 Oct 2026, decision 83; replaces the table above):** one biological enemy and four human ones, getting tougher floor by floor: **Infected Prisoner** (fast melee, all floors), **Prison/Security Guard** (rifle, B2–G1), **Riot Officer** (armour, shotgun, G1–G3), **SWAT Officer** (rifle, groups, G3–G5 and the yard), **Military Soldier** (heavy armour, G5–G6, final roof fight). The Mutant Crawler, Bloated Mutant and Feral Horror are dropped. Every enemy's stats rise per floor (decision 84).
+
+❓ **Not yet defined:** specific major encounters; the infected prisoner, riot officer, SWAT and soldier (later phases).
 
 ### 2.11 Extraction and ending
 - A helicopter extraction on the rooftop (G6).
@@ -299,6 +297,8 @@ These were explicitly agreed. Do not change them without the developer's approva
 80. **Key boards at the stair gates (29 Oct 2026, replaces the hidden floor key of decision 32):** every stair gate (real and dead end) is closed and locked and has its **own key board** on a free wall of the room in front of it, preferably 1–3 cells away (`FindWallNear` walks the room from the gate). The board ("STAIR KEYS") holds **six numbered keys in two rows of three**; one fits, chosen at random each run. E takes a key (the key held before goes back on its hook; the HUD shows "KEY 3"); E on the gate tries it (about 1.5 s): a wrong key plays the error sound and its tag turns from yellow to red once it is back on the hook; the right key opens the gate (it swings into the room and stays open) and stays in the lock. A key from the other gate's board does not fit. Each board has the normal white ceiling lamp 0.9 m in front of it (unless that cell already has one). Keys are the "Old Key" model (decision 82). Rejected on the way: a single key hidden on each floor (too small, too long to find), and a ring of keys taken to the gate (the developer wanted single keys fetched one by one).
 81. **"YOU ARE HERE" floor plans (29 Oct 2026):** one wall map per indoor floor near where the player enters (outside the stair arrival; on B2, where the corridor has no free wall, inside the spawn room by the exit), drawn by Build Building from the layout: rooms, walls, doorways, windows, prison bars, both stair gates and stair blocks alike in yellow (it never shows which stair is real), and a red dot where the reader stands. It is turned so the direction the reader faces is "up". Unlit material, title and legend.
 82. **Key model and gate sounds (29 Oct 2026):** the keys are "Old Key" by Meerschaum Digital (Sketchfab, CC BY 4.0; textures reduced from 4K to 1K), hung bow-up with the flat side out, 13 cm long, each with a small tag. Gate unlock: Pixabay "heavy door unlocking" (dragon-studio); wrong key: Pixabay "error" (u_31vnwfmzt6); locked rattle (no key) and key pickup: mixed from Kenney CC0 sounds already in the project. Kenney's site now refuses automated downloads (HTTP 403).
+83. **Enemy roster (29 Oct 2026, developer's choice):** see §2.10: infected prisoners plus guards, riot officers, SWAT and soldiers; no other mutants. Characters from Sketchfab or Mixamo, animations from Mixamo (Humanoid, shared between characters), guns of their own (never the player's models).
+84. **Security guard (Phase 17, 29 Oct–5 Nov 2026):** the developer's Sketchfab security guard (Mixamo skeleton) with Mixamo rifle animations (no run: the walk played faster stands in, the developer is happy with it); five guard guns of their own (MP5, HK MP5, Thompson, AR-18, M4A1; SCAR-L waits for an FBX/glTF download), one picked at random; the gun is placed in front of the chest pointing at the target and Humanoid IK pulls the hands onto it (holding approved by the developer). Behaviour: patrol or sentry post, sight (view cone, line of sight, crouching helps) and hearing of the player's shots, bursts of fire, keep distance, chase, search, give up, alert nearby guards; doors are left out of the navigation mesh and guards open them. Stats per floor in `Config/Enemies/Guard.asset`.
 
 **Working assumptions** 🔵 (proposed and not objected to; all values must be configurable):
 
@@ -904,6 +904,16 @@ Tests (developer, 29 Oct 2026): full play-through with the first version (keys f
 
 Evidence (Editor.log): 0 compile errors; two builds with the same signature **`50D0435B`** (13234 pieces and markers); **14 key boards and 7 floor plans**, no "no free wall" warnings; `[StairGate] A B2 stair gate was unlocked.` `GameRules`: 1440 s, debug countdown off. `Main.unity` 39.5 MB.
 
+### 7.23 Phase 17 (enemies: the security guard) 🟡 in progress
+Approved plan (29 Oct 2026): navigation mesh, the security guard with its own guns, simple behaviour, placement by room type, difficulty by floor, lag measurement. Decisions 83–84.
+
+Created so far:
+- Runtime (`BreakOut08.Enemies`): `EnemyConfig`, `EnemyHealth`, `EnemyHitbox` (head ×2), `EnemyGun` (muzzle, grip, handguard, flash, 3D gunshot, dropped on death), `GuardRig` (gun placement and hand IK, look-at), `GuardAI` (patrol / sentry, investigate, combat, search; `NavMeshAgent`). `PlayerWeapons.ShotFired` (guards hear shots).
+- Editor: `EnemySetupMenu.cs` (**BreakOut08 → Phase 17 → Set Up Guards**: agent size 0.35 m / 1.8 m, guard model Humanoid import, 15 animations, `Animations/Guard.controller`, gun prefabs `Prefabs/Enemies/Guns/*`, `Prefabs/Enemies/Security_Guard.prefab`, `Config/Enemies/Guard.asset`, kit and building rebuild, navigation bake; **Bake Navigation** on its own, data in `Scenes/Main_NavMesh.asset` on the `Building` root's `NavMeshSurface`), `BuildingBuilder.Enemies.cs` (placement), `ArchitectureKitBuilder` (door leaves carry a `NavMeshModifier` that leaves them out of the bake), `BreakOut08.Editor.asmdef` references `Unity.AI.Navigation`; `BuildingConfig` supplies per floor (B2 4 medkits, 4 primary ammo, 3 pistol ammo).
+- Assets: `Art/Models/Enemies/SecurityGuard/`, `Art/Models/Enemies/Weapons/*` (converted to FBX with Blender 5.2 from the developer's downloads; M4A1 reduced from 32k to 8k triangles; textures ≤ 1K), `Art/Animations/Guard/*.fbx`.
+
+Tests so far (developer, 29 Oct–5 Nov 2026): guards shoot, are killed with death animations (log: guards killed on B2 and B1); "till now it's good"; gun holding approved. **Too deadly on the low floors** (they react in under a second and hit most shots): rebalance and new placement (2 per major room, 4–5 per corridor, none in side rooms) are the next step.
+
 ---
 
 ## 8. Current project state
@@ -931,12 +941,12 @@ Evidence (Editor.log): 0 compile errors; two builds with the same signature **`5
 - Phase 2 architecture kit: `BuildingConfig.asset`, 10 generated prefabs in `Prefabs/Architecture/`, materials in `Materials/Architecture/`, and the `Sandbox_Kit` test scene.
 
 ### Not implemented
-- No enemies, pause or main menu, music, or in-game settings yet.
+- Enemies: only the security guard so far (Phase 17 in progress). No pause or main menu, music, or in-game settings yet.
 - No Asset Store assets. The guns and arms are the developer's downloads (decision 74); everything else is generated (the helicopter is still the placeholder built from boxes).
 
 ### Immediate next tasks
 1. **Push every commit to `origin`** (`git push`); evaluation repos only receive evaluation snapshots.
-2. ~~Credits~~ done (decision 74): every model and sound is credited. **The AK-47 is CC BY-NC: no commercial use while it is in the game.** A helicopter model may still replace the placeholder (decision 48).
+2. Credits: every model and sound up to Phase 16 is credited (decision 74). **The AK-47 is CC BY-NC: no commercial use while it is in the game.** **Still to credit (the developer gives them at the end):** the security guard and the five guard guns. A helicopter model may still replace the placeholder (decision 48).
 2a. **Next phase (proposed, needs the developer's approval):** enemies (needs §11 Q8 first). Before the enemy phase, consider moving the generated building out of `Main.unity` (39.5 MB; GitHub warns at 50 MB). **Credits must ship with the game** (CC BY needs attribution visible to players): a Credits screen in the main menu or a `CREDITS.txt` next to the `.exe` in every Windows build.
 2b. ~~Update the evaluation version~~ done: `evaluation-1.1` in `BreakOut-08` and, squashed, in `BreakOut-E1` (§7.10).
 3. ~~Phase 12 (furnishing)~~ done (§7.17). **Next:** plan the next phase with the developer; weapons and the spawn-room weapon selection need open question 6 first. `Main.unity` is 38.9 MB: before adding many more placed objects, consider splitting the generated building out of `Main` (GitHub warns at 50 MB). Remaining after that (§5.4): weapons and the spawn-room weapon selection (needs §11 Q6); health, medkits, ammunition, checkpoints and respawn; keys and locked stair gates; enemies (needs §11 Q8); HUD, pause menu, main menu; audio and visual polish.

@@ -357,6 +357,10 @@ namespace BreakOut08.Editor
             foreach (Transform part in hinge.GetComponentsInChildren<Transform>(true))
                 part.gameObject.isStatic = false;
             hinge.gameObject.AddComponent<Door>();
+            // Doors open for guards, so the navigation mesh is baked as if they were not there (Phase 17).
+            var modifier = hinge.gameObject.AddComponent<Unity.AI.Navigation.NavMeshModifier>();
+            modifier.ignoreFromBuild = true;
+            modifier.applyToChildren = true;
         }
 
         private static void BuildWallWindow(Transform root, BuildingConfig config, KitMaterials materials)

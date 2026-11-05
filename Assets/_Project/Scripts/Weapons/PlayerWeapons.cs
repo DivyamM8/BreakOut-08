@@ -54,6 +54,8 @@ namespace BreakOut08.Weapons
 
         /// <summary>Raised when the weapon, its ammunition or its reload state changes (the HUD listens).</summary>
         public event Action Changed;
+        /// <summary>Every shot the player fires, with where it was fired from (enemies hear it, Phase 17).</summary>
+        public static event Action<Vector3> ShotFired;
 
         public WeaponData Current => current?.Data;
         public int Magazine => current?.Magazine ?? 0;
@@ -267,6 +269,7 @@ namespace BreakOut08.Weapons
 
         private void Fire(WeaponData weapon)
         {
+            ShotFired?.Invoke(transform.position);
             current.Magazine--;
             nextShot = Time.time + weapon.SecondsPerShot;
 

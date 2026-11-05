@@ -97,9 +97,9 @@ namespace BreakOut08.Editor
                 }
             }
 
-            Spread(Pickup.Kind.Medkit, config.MedkitsPerFloor, MedkitRooms);
-            Spread(Pickup.Kind.PrimaryAmmo, config.PrimaryAmmoPerFloor, AmmoRooms);
-            Spread(Pickup.Kind.PistolAmmo, config.PistolAmmoPerFloor, AmmoRooms);
+            Spread(Pickup.Kind.Medkit, config.MedkitsOn(plan.LevelIndex), MedkitRooms);
+            Spread(Pickup.Kind.PrimaryAmmo, config.PrimaryAmmoOn(plan.LevelIndex), AmmoRooms);
+            Spread(Pickup.Kind.PistolAmmo, config.PistolAmmoOn(plan.LevelIndex), AmmoRooms);
         }
 
         /// <summary>

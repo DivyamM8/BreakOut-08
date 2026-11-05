@@ -130,9 +130,10 @@ namespace BreakOut08.Environment
         [SerializeField, Min(0)] private int barricadesPerFloor = 3;
 
         [Header("Supplies (Phase 15; side rooms by room type, sealed 'supplies' pockets get a bundle)")]
-        [SerializeField, Min(0)] private int medkitsPerFloor = 2;
-        [SerializeField, Min(0)] private int primaryAmmoPerFloor = 2;
-        [SerializeField, Min(0)] private int pistolAmmoPerFloor = 1;
+        [Tooltip("Per floor: B2, B1, G1, G2, G3, G4, G5, G6.")]
+        [SerializeField] private int[] medkitsPerFloor = { 4, 2, 2, 2, 2, 2, 2, 0 };
+        [SerializeField] private int[] primaryAmmoPerFloor = { 4, 2, 2, 2, 2, 2, 2, 0 };
+        [SerializeField] private int[] pistolAmmoPerFloor = { 3, 1, 1, 1, 1, 1, 1, 0 };
         [SerializeField] private Color searchlightColor = new Color(0.88f, 0.94f, 1f);
         [SerializeField, Min(0f)] private float searchlightIntensity = 60f;
         [SerializeField, Min(1f)] private float searchlightRange = 55f;
@@ -229,9 +230,11 @@ namespace BreakOut08.Environment
         public int OutdoorWarningSigns => outdoorWarningSigns;
         public float FurnishingDensity => furnishingDensity;
         public int BarricadesPerFloor => barricadesPerFloor;
-        public int MedkitsPerFloor => medkitsPerFloor;
-        public int PrimaryAmmoPerFloor => primaryAmmoPerFloor;
-        public int PistolAmmoPerFloor => pistolAmmoPerFloor;
+        public int MedkitsOn(int floor) => CountOn(medkitsPerFloor, floor);
+        public int PrimaryAmmoOn(int floor) => CountOn(primaryAmmoPerFloor, floor);
+        public int PistolAmmoOn(int floor) => CountOn(pistolAmmoPerFloor, floor);
+
+        private static int CountOn(int[] counts, int floor) => counts != null && floor >= 0 && floor < counts.Length ? Mathf.Max(0, counts[floor]) : 0;
         public Color SearchlightColor => searchlightColor;
         public float SearchlightIntensity => searchlightIntensity;
         public float SearchlightRange => searchlightRange;
