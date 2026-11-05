@@ -70,6 +70,7 @@ namespace BreakOut08.Enemies
         private float nextBurst;
         private float nextShot;
         private int burstLeft;
+        private bool warningGiven;
         private bool crouching;
         private float homeYaw;
         private float lookYaw;
@@ -276,7 +277,7 @@ namespace BreakOut08.Enemies
                 return;
             if (burstLeft <= 0 && now >= nextBurst)
             {
-                burstLeft = Random.Range(config.BurstMin, config.BurstMax + 1);
+                burstLeft = Random.Range(config.BurstMin(floorLevel), config.BurstMax(floorLevel) + 1);
                 crouching = Random.value < config.CrouchChance && distance > config.KeepDistance + 1f;
                 nextShot = now;
             }
@@ -287,7 +288,8 @@ namespace BreakOut08.Enemies
                 nextShot = now + config.ShotInterval;
                 if (burstLeft == 0)
                 {
-                    nextBurst = now + Random.Range(config.BurstPauseMin, config.BurstPauseMax);
+                    nextBurst = now + Random.Range(config.BurstPauseMin(floorLevel), config.BurstPauseMax(floorLevel));
+                    warningGiven = true;
                     crouching = false;
                 }
             }
@@ -320,7 +322,7 @@ namespace BreakOut08.Enemies
                 if (other == this || other.state == State.Combat || other.state == State.Dead)
                     continue;
                 Vector3 offset = other.transform.position - transform.position;
-                if (Mathf.Abs(offset.y) < 2f && offset.sqrMagnitude < config.AlertRadius * config.AlertRadius)
+                if (Mathf.Abs(offset.y) < 2f && offset.sqrMagnitude < config.AlertRadius(floorLevel) * config.AlertRadius(floorLevel))
                     other.Investigate(lastSeen);
             }
         }
@@ -373,7 +375,7 @@ namespace BreakOut08.Enemies
             if (distance > view)
                 return false;
             Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
-            if (distance > config.CloseAwareness && Vector3.Angle(transform.forward, flat) > config.ViewAngle * 0.5f && state != State.Combat)
+            if (distance > config.CloseAwareness && Vector3.Angle(transform.forward, flat) > config.ViewAngle(floorLevel) * 0.5f && state != State.Combat)
                 return false;
             return FirstHitIsPlayer(from, offset / distance, distance + 0.5f);
         }
@@ -383,7 +385,7 @@ namespace BreakOut08.Enemies
             if (state == State.Dead || state == State.Combat || config == null)
                 return;
             Vector3 offset = position - transform.position;
-            if (Mathf.Abs(offset.y) < 2f && offset.sqrMagnitude < config.Hearing * config.Hearing)
+            if (Mathf.Abs(offset.y) < 2f && offset.sqrMagnitude < config.Hearing(floorLevel) * config.Hearing(floorLevel))
                 Investigate(position);
         }
 
@@ -440,8 +442,12 @@ namespace BreakOut08.Enemies
                 spread *= config.MovingTargetSpread;
             if (crouching)
                 spread *= 0.8f;
+            // Low floors: the first burst at the player is a warning that always misses (passes over a shoulder).
+            bool warning = !warningGiven && config.WarningBurst(floorLevel);
+            if (warning)
+                aimAt += (Random.value < 0.5f ? -1f : 1f) * transform.right * 0.9f + Vector3.up * 0.7f;
             Vector3 direction = (aimAt - from).normalized;
-            Vector2 offset = Random.insideUnitCircle * Mathf.Tan(spread * Mathf.Deg2Rad);
+            Vector2 offset = warning ? Vector2.zero : Random.insideUnitCircle * Mathf.Tan(spread * Mathf.Deg2Rad);
             Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
             Vector3 up = Vector3.Cross(direction, right);
             direction = (direction + right * offset.x + up * offset.y).normalized;

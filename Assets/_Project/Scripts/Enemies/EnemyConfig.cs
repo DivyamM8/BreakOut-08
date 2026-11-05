@@ -1,45 +1,73 @@
+using System;
 using UnityEngine;
 
 namespace BreakOut08.Enemies
 {
     /// <summary>
-    /// Settings for one enemy type (Config/Enemies/Guard.asset): how many on each floor, its stats on B2, and how much
-    /// each stat changes per floor up (difficulty rises as the player climbs). Floor level 0 = B2 … 7 = G6.
-    /// Read live, so values changed in Play Mode take effect for new shots and checks.
+    /// Settings for one enemy type (Config/Enemies/Guard.asset). Every combat stat has a value on B2 (the easiest
+    /// floor) and on G6 (the hardest); the floors in between are blended along a curve (decision 85), so difficulty
+    /// rises as the player climbs. Placement: how many guards stand in each major room and each corridor, on which
+    /// floors. Read live, so values changed in Play Mode take effect at once.
     /// </summary>
     [CreateAssetMenu(fileName = "Guard", menuName = "BreakOut08/Enemy Config")]
     public class EnemyConfig : ScriptableObject
     {
-        [Header("How many (index = floor: B2, B1, G1, G2, G3, G4, G5, G6)")]
-        [SerializeField] private int[] perFloor = { 8, 4, 4, 0, 0, 0, 0, 0 };
+        private const int TopFloor = 7;
 
-        [Header("Stats on B2, and the change per floor up")]
-        [SerializeField, Min(1f)] private float health = 100f;
-        [SerializeField] private float healthPerFloor = 15f;
+        /// <summary>A stat from its B2 value to its G6 value.</summary>
+        [Serializable]
+        public struct Scaled
+        {
+            public float b2;
+            public float g6;
+
+            public Scaled(float atB2, float atG6)
+            {
+                b2 = atB2;
+                g6 = atG6;
+            }
+        }
+
+        [Header("Placement (Build Building)")]
+        [Tooltip("Room types that count as major rooms (each gets 'Guards Per Major Room').")]
+        [SerializeField] private string[] majorRooms = { "hall", "checkpoint", "security", "armoury", "guardroom", "mess", "warden" };
+        [SerializeField, Min(0)] private int guardsPerMajorRoom = 2;
+        [SerializeField, Min(0)] private int corridorGuardsMin = 4;
+        [SerializeField, Min(0)] private int corridorGuardsMax = 5;
+        [Tooltip("Room types whose guards hold their post (sentries); everyone else patrols.")]
+        [SerializeField] private string[] sentryRooms = { "checkpoint", "security", "armoury", "guardroom" };
+        [Tooltip("Most guards on each floor (B2, B1, G1, G2, G3, G4, G5, G6); 0 = none on that floor.")]
+        [SerializeField] private int[] maxPerFloor = { 40, 40, 40, 0, 0, 0, 0, 0 };
+
+        [Header("Difficulty: value on B2 → value on G6")]
+        [Tooltip("1 = straight line; above 1 the first floors stay easy for longer.")]
+        [SerializeField, Range(0.3f, 3f)] private float curve = 1.3f;
+        [SerializeField] private Scaled health = new Scaled(60f, 200f);
         [Tooltip("Damage of one hit on the player.")]
-        [SerializeField, Min(0f)] private float damage = 7f;
-        [SerializeField] private float damagePerFloor = 1.5f;
+        [SerializeField] private Scaled damage = new Scaled(3f, 12f);
         [Tooltip("Aiming spread in degrees (smaller = more accurate).")]
-        [SerializeField, Min(0.1f)] private float spread = 4.5f;
-        [SerializeField] private float spreadPerFloor = -0.5f;
-        [SerializeField, Min(0.1f)] private float minSpread = 1.5f;
+        [SerializeField] private Scaled spread = new Scaled(10f, 2.5f);
         [Tooltip("Seconds from first seeing the player to shooting.")]
-        [SerializeField, Min(0f)] private float reaction = 0.9f;
-        [SerializeField] private float reactionPerFloor = -0.12f;
-        [SerializeField, Min(0f)] private float minReaction = 0.25f;
-        [SerializeField, Min(1f)] private float viewDistance = 22f;
-        [SerializeField] private float viewDistancePerFloor = 2f;
+        [SerializeField] private Scaled reaction = new Scaled(1.8f, 0.4f);
+        [SerializeField] private Scaled viewDistance = new Scaled(14f, 35f);
+        [SerializeField] private Scaled viewAngle = new Scaled(90f, 130f);
+        [Tooltip("The player's shots are heard within this distance (same floor).")]
+        [SerializeField] private Scaled hearing = new Scaled(10f, 30f);
+        [Tooltip("A guard that starts fighting alerts other guards within this distance.")]
+        [SerializeField] private Scaled alertRadius = new Scaled(6f, 20f);
+        [SerializeField] private Scaled burstMin = new Scaled(2f, 4f);
+        [SerializeField] private Scaled burstMax = new Scaled(3f, 6f);
+        [Tooltip("Seconds between bursts.")]
+        [SerializeField] private Scaled burstPauseMin = new Scaled(2f, 0.6f);
+        [SerializeField] private Scaled burstPauseMax = new Scaled(3f, 1f);
+        [Tooltip("Up to this floor (0 = B2, 2 = G1) a guard's first burst at the player always misses: a warning.")]
+        [SerializeField, Range(-1, 7)] private int warningBurstUpToFloor = 2;
 
         [Header("Senses")]
-        [SerializeField, Range(10f, 360f)] private float viewAngle = 110f;
         [Tooltip("Within this distance the player is noticed in any direction (if in line of sight).")]
         [SerializeField, Min(0f)] private float closeAwareness = 3f;
         [Tooltip("Crouching shortens the distance the player is seen from by this factor.")]
         [SerializeField, Range(0.1f, 1f)] private float crouchedVisibility = 0.6f;
-        [Tooltip("Gunshots within this distance on the same floor are heard and investigated.")]
-        [SerializeField, Min(0f)] private float hearing = 25f;
-        [Tooltip("A guard that starts fighting alerts other guards within this distance.")]
-        [SerializeField, Min(0f)] private float alertRadius = 15f;
 
         [Header("Movement")]
         [SerializeField, Min(0.1f)] private float walkSpeed = 1.3f;
@@ -48,7 +76,7 @@ namespace BreakOut08.Enemies
         [SerializeField, Min(1f)] private float patrolRadius = 18f;
         [Tooltip("Seconds between a sentry's looks around.")]
         [SerializeField, Min(0.5f)] private float sentryLookInterval = 5f;
-        [Tooltip("How far a sentry turns its head and body from its post's facing (degrees).")]
+        [Tooltip("How far a sentry turns from its post's facing (degrees).")]
         [SerializeField, Range(0f, 180f)] private float sentryLookAngle = 70f;
         [Tooltip("Backs off when the player is closer than this.")]
         [SerializeField, Min(0f)] private float keepDistance = 4f;
@@ -58,11 +86,7 @@ namespace BreakOut08.Enemies
         [SerializeField, Min(0f)] private float searchTime = 7f;
 
         [Header("Shooting")]
-        [SerializeField, Min(1)] private int burstMin = 3;
-        [SerializeField, Min(1)] private int burstMax = 5;
         [SerializeField, Min(0.03f)] private float shotInterval = 0.12f;
-        [SerializeField, Min(0f)] private float burstPauseMin = 0.9f;
-        [SerializeField, Min(0f)] private float burstPauseMax = 1.8f;
         [Tooltip("Chance that a burst is fired crouching.")]
         [SerializeField, Range(0f, 1f)] private float crouchChance = 0.3f;
         [SerializeField, Min(1f)] private float range = 60f;
@@ -72,17 +96,37 @@ namespace BreakOut08.Enemies
         [SerializeField, Min(1f)] private float headMultiplier = 2f;
         [SerializeField, Range(0f, 1f)] private float shotVolume = 0.9f;
 
-        public int CountOn(int floor) => floor >= 0 && floor < perFloor.Length ? Mathf.Max(0, perFloor[floor]) : 0;
-        public float Health(int floor) => Mathf.Max(1f, health + healthPerFloor * floor);
-        public float Damage(int floor) => Mathf.Max(0f, damage + damagePerFloor * floor);
-        public float Spread(int floor) => Mathf.Max(minSpread, spread + spreadPerFloor * floor);
-        public float Reaction(int floor) => Mathf.Max(minReaction, reaction + reactionPerFloor * floor);
-        public float ViewDistance(int floor) => Mathf.Max(1f, viewDistance + viewDistancePerFloor * floor);
-        public float ViewAngle => viewAngle;
+        private float At(Scaled stat, int floor)
+        {
+            float t = Mathf.Pow(Mathf.Clamp01(floor / (float)TopFloor), curve);
+            return Mathf.Lerp(stat.b2, stat.g6, t);
+        }
+
+        // Placement
+        public bool IsMajorRoom(string type) => Array.IndexOf(majorRooms, type) >= 0;
+        public bool IsSentryRoom(string type) => Array.IndexOf(sentryRooms, type) >= 0;
+        public int GuardsPerMajorRoom => guardsPerMajorRoom;
+        public int CorridorGuardsMin => corridorGuardsMin;
+        public int CorridorGuardsMax => Mathf.Max(corridorGuardsMin, corridorGuardsMax);
+        public int MaxOn(int floor) => floor >= 0 && floor < maxPerFloor.Length ? Mathf.Max(0, maxPerFloor[floor]) : 0;
+
+        // Difficulty by floor
+        public float Health(int floor) => Mathf.Max(1f, At(health, floor));
+        public float Damage(int floor) => Mathf.Max(0f, At(damage, floor));
+        public float Spread(int floor) => Mathf.Max(0.1f, At(spread, floor));
+        public float Reaction(int floor) => Mathf.Max(0f, At(reaction, floor));
+        public float ViewDistance(int floor) => Mathf.Max(1f, At(viewDistance, floor));
+        public float ViewAngle(int floor) => Mathf.Clamp(At(viewAngle, floor), 10f, 360f);
+        public float Hearing(int floor) => Mathf.Max(0f, At(hearing, floor));
+        public float AlertRadius(int floor) => Mathf.Max(0f, At(alertRadius, floor));
+        public int BurstMin(int floor) => Mathf.Max(1, Mathf.RoundToInt(At(burstMin, floor)));
+        public int BurstMax(int floor) => Mathf.Max(BurstMin(floor), Mathf.RoundToInt(At(burstMax, floor)));
+        public float BurstPauseMin(int floor) => Mathf.Max(0f, At(burstPauseMin, floor));
+        public float BurstPauseMax(int floor) => Mathf.Max(BurstPauseMin(floor), At(burstPauseMax, floor));
+        public bool WarningBurst(int floor) => floor <= warningBurstUpToFloor;
+
         public float CloseAwareness => closeAwareness;
         public float CrouchedVisibility => crouchedVisibility;
-        public float Hearing => hearing;
-        public float AlertRadius => alertRadius;
         public float WalkSpeed => walkSpeed;
         public float RunSpeed => runSpeed;
         public float PatrolRadius => patrolRadius;
@@ -91,11 +135,7 @@ namespace BreakOut08.Enemies
         public float KeepDistance => keepDistance;
         public float EngageDistance => engageDistance;
         public float SearchTime => searchTime;
-        public int BurstMin => burstMin;
-        public int BurstMax => Mathf.Max(burstMin, burstMax);
         public float ShotInterval => shotInterval;
-        public float BurstPauseMin => burstPauseMin;
-        public float BurstPauseMax => Mathf.Max(burstPauseMin, burstPauseMax);
         public float CrouchChance => crouchChance;
         public float Range => range;
         public float MovingTargetSpread => movingTargetSpread;
