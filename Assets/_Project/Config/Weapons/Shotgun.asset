@@ -31,7 +31,7 @@ MonoBehaviour:
   kickBack: 0.12
   magazineSize: 6
   startingReserve: 24
-  maxReserve: 0
+  maxReserve: 72
   reloadSeconds: 0.5
   reloadsOneByOne: 1
   aimFieldOfView: 60
@@ -43,7 +43,7 @@ MonoBehaviour:
   ejectionPort: {x: 0.026020944, y: 0.05080411, z: 0.1}
   rightHandPosition: {x: 0, y: -0.01752114, z: -0.29000002}
   rightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
-  leftHandPosition: {x: 0, y: 0.029478863, z: 0.18}
+  leftHandPosition: {x: -0.02, y: -0.05, z: 0.18}
   leftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   ownArmSettings: 1
   armScale: 1.15
@@ -61,7 +61,7 @@ MonoBehaviour:
   aimLeftElbowHint: {x: -0.7, y: -1, z: -0.1}
   aimRightHandPosition: {x: 0, y: -0.01752114, z: -0.29000002}
   aimRightHandRotation: {x: 27.263794, y: -13.2404785, z: 83.84808}
-  aimLeftHandPosition: {x: 0, y: 0.029478863, z: 0.18}
+  aimLeftHandPosition: {x: -0.02, y: -0.07, z: 0.18}
   aimLeftHandRotation: {x: -11.464539, y: 30.465546, z: -24.871277}
   shots:
   - {fileID: 8300000, guid: 1b203eb888bb7267c9f60ceecbb28238, type: 3}

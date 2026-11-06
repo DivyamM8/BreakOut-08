@@ -31,19 +31,19 @@ MonoBehaviour:
   kickBack: 0.05
   magazineSize: 12
   startingReserve: 36
-  maxReserve: 0
+  maxReserve: 144
   reloadSeconds: 1.5
   reloadsOneByOne: 0
   aimFieldOfView: 60
-  hipPosition: {x: 0, y: 0, z: 0.28}
+  hipPosition: {x: 0, y: -0.07, z: 0.3}
   hipRotation: {x: 0, y: 0, z: 0}
-  aimPosition: {x: 0.05, y: -0.24, z: 0.35}
-  aimRotation: {x: 83, y: 113, z: 121}
+  aimPosition: {x: 0, y: -0.07, z: 0.19}
+  aimRotation: {x: -180, y: -180, z: -180}
   muzzle: {x: 1.9554136e-11, y: 0.05357793, z: 0.099999994}
   ejectionPort: {x: 0.015297666, y: 0.033516128, z: 0.02}
-  rightHandPosition: {x: 0.05, y: -0.03, z: -0.09}
-  rightHandRotation: {x: 32, y: 2, z: 53}
-  leftHandPosition: {x: -0.02, y: -0.08, z: -0.02}
+  rightHandPosition: {x: 0.05, y: -0.04, z: -0.09}
+  rightHandRotation: {x: 18, y: -11, z: 53}
+  leftHandPosition: {x: -0.02, y: -0.07, z: -0.04}
   leftHandRotation: {x: -25, y: 31, z: -38}
   ownArmSettings: 1
   armScale: 0.85
@@ -59,7 +59,7 @@ MonoBehaviour:
   aimShoulderRotation: {x: -104, y: 0, z: 0}
   aimRightElbowHint: {x: 1.5, y: 1.5, z: -1.5}
   aimLeftElbowHint: {x: 1.5, y: 1.01, z: 1.5}
-  aimRightHandPosition: {x: 0.05, y: -0.04, z: -0.08}
+  aimRightHandPosition: {x: 0.03, y: -0.04, z: -0.13}
   aimRightHandRotation: {x: -20, y: 35, z: 98}
   aimLeftHandPosition: {x: -0.02, y: -0.08, z: -0.02}
   aimLeftHandRotation: {x: -25, y: 31, z: -38}

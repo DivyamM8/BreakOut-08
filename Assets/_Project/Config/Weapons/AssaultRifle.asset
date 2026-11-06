@@ -31,7 +31,7 @@ MonoBehaviour:
   kickBack: 0.04
   magazineSize: 30
   startingReserve: 90
-  maxReserve: 0
+  maxReserve: 360
   reloadSeconds: 2.1
   reloadsOneByOne: 0
   aimFieldOfView: 48
