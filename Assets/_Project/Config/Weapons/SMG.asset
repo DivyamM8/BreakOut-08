@@ -18,7 +18,7 @@ MonoBehaviour:
   measuredModel: MPX/MPX@v5
   fireMode: 0
   roundsPerMinute: 840
-  damage: 16
+  damage: 22
   pellets: 1
   range: 80
   falloffStart: 20

@@ -99,16 +99,16 @@ namespace BreakOut08.Editor
         private static readonly Spec[] Specs =
         {
             new Spec { Id = "AssaultRifle", Model = "AK47/AK47_2", Name = "Assault Rifle", Summary = "automatic · 30 rounds · steady at range", Length = 0.88f, RightGrip = new Vector3(0f, -0.085f, 0.275f), LeftGrip = new Vector3(0f, 0f, 0.68f),
-                Mode = WeaponData.FireMode.Automatic, Rpm = 600f, Damage = 24f, Range = 150f, Falloff = 50f, Hip = 2.2f, Aim = 0.35f, Moving = 2.5f, PerShot = 0.35f,
+                Mode = WeaponData.FireMode.Automatic, Rpm = 600f, Damage = 34f, Range = 150f, Falloff = 50f, Hip = 2.2f, Aim = 0.35f, Moving = 2.5f, PerShot = 0.35f,
                 RecoilUp = 0.9f, RecoilSide = 0.35f, Kick = 0.04f, Magazine = 30, Reserve = 90, Reload = 2.1f, AimFov = 48f },
             new Spec { Id = "SMG", Model = "MPX/MPX", Name = "SMG", Summary = "automatic · 35 rounds · fast, close range", Length = 0.68f, RightGrip = new Vector3(0f, -0.12f, 0.45f), LeftGrip = new Vector3(0f, 0.035f, 0.84f),
-                Mode = WeaponData.FireMode.Automatic, Rpm = 840f, Damage = 16f, Range = 80f, Falloff = 20f, Hip = 3f, Aim = 0.9f, Moving = 1.5f, PerShot = 0.3f,
+                Mode = WeaponData.FireMode.Automatic, Rpm = 840f, Damage = 22f, Range = 80f, Falloff = 20f, Hip = 3f, Aim = 0.9f, Moving = 1.5f, PerShot = 0.3f,
                 RecoilUp = 0.55f, RecoilSide = 0.45f, Kick = 0.03f, Magazine = 35, Reserve = 105, Reload = 1.8f, AimFov = 55f },
             new Spec { Id = "Shotgun", Model = "Remington870/Remington870", Name = "Shotgun", Summary = "pump · 6 shells · devastating up close", Length = 1f, RightGrip = new Vector3(0f, -0.075f, 0.21f), LeftGrip = new Vector3(0f, -0.028f, 0.68f), Exclude = new[] { "Bullet_l", "Circle" },
-                Mode = WeaponData.FireMode.Pump, Rpm = 70f, Damage = 14f, Pellets = 8, Range = 40f, Falloff = 8f, Hip = 5.5f, Aim = 4f, Moving = 1f, PerShot = 0f,
+                Mode = WeaponData.FireMode.Pump, Rpm = 70f, Damage = 20f, Pellets = 8, Range = 40f, Falloff = 8f, Hip = 5.5f, Aim = 4f, Moving = 1f, PerShot = 0f,
                 RecoilUp = 4f, RecoilSide = 1.2f, Kick = 0.12f, Magazine = 6, Reserve = 24, Reload = 0.5f, OneByOne = true, AimFov = 60f },
             new Spec { Id = "Pistol", Model = "Pistol/Pistol", Name = "Pistol", Summary = "semi-automatic · 12 rounds · always with you", Length = 0.2f, Exclude = new[] { "bullet", "bullet_1" }, RightGrip = new Vector3(0f, -0.3f, 0.25f), LeftGrip = new Vector3(-0.025f, -0.4f, 0.22f),
-                Mode = WeaponData.FireMode.SemiAutomatic, Rpm = 400f, Damage = 26f, Range = 80f, Falloff = 25f, Hip = 1.8f, Aim = 0.5f, Moving = 1.5f, PerShot = 0.6f,
+                Mode = WeaponData.FireMode.SemiAutomatic, Rpm = 400f, Damage = 36f, Range = 80f, Falloff = 25f, Hip = 1.8f, Aim = 0.5f, Moving = 1.5f, PerShot = 0.6f,
                 RecoilUp = 1.6f, RecoilSide = 0.5f, Kick = 0.05f, Magazine = 12, Reserve = 36, Reload = 1.5f, AimFov = 60f },
         };
 

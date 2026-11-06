@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cad8c0ddde07d65f84b77a9ecda4db7, type: 3}
+  m_Name: Soldier
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyConfig
+  majorRooms:
+  - hall
+  - security
+  - armoury
+  - guardroom
+  - warden
+  - mess
+  - office
+  - meeting
+  - outdoor
+  guardsPerMajorRoom: 1
+  corridorGuardsMin: 2
+  corridorGuardsMax: 2
+  sentryRooms:
+  - security
+  - armoury
+  - warden
+  maxPerFloor: 0000000000000000000000000000000000000000000000000600000008000000i
+  outdoorCount: 6
+  bodyArmour: 0.5
+  ammoDropChance: 0.35
+  ammoDrops:
+  - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
+  - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
+  - {fileID: 2112911537849161040, guid: f1fbeab14cf1eb1cda3f5c22eed69832, type: 3}
+  curve: 1.3
+  health:
+    b2: 160
+    g6: 300
+  damage:
+    b2: 4
+    g6: 8
+  spread:
+    b2: 7
+    g6: 3.5
+  reaction:
+    b2: 1.2
+    g6: 0.8
+  viewDistance:
+    b2: 30
+    g6: 45
+  viewAngle:
+    b2: 120
+    g6: 150
+  hearing:
+    b2: 24
+    g6: 40
+  alertRadius:
+    b2: 20
+    g6: 30
+  burstMin:
+    b2: 2
+    g6: 3
+  burstMax:
+    b2: 3
+    g6: 4
+  burstPauseMin:
+    b2: 1.6
+    g6: 1
+  burstPauseMax:
+    b2: 2.2
+    g6: 1.4
+  warningBurstUpToFloor: 7
+  closeAwareness: 3
+  crouchedVisibility: 0.6
+  walkSpeed: 1.3
+  runSpeed: 3.6
+  patrolRadius: 18
+  sentryLookInterval: 5
+  sentryLookAngle: 70
+  keepDistance: 5
+  engageDistance: 22
+  searchTime: 7
+  shotInterval: 0.15
+  crouchChance: 0.3
+  range: 60
+  movingTargetSpread: 1.6
+  headMultiplier: 2
+  shotVolume: 0.9

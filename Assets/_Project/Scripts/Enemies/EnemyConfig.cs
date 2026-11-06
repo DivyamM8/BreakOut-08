@@ -8,6 +8,7 @@ namespace BreakOut08.Enemies
     /// floor) and on G6 (the hardest); the floors in between are blended along a curve (decision 85), so difficulty
     /// rises as the player climbs. Placement: how many guards stand in each major room and each corridor, on which
     /// floors. Read live, so values changed in Play Mode take effect at once.
+    /// Every enemy type (guard, riot officer, SWAT, soldier) has its own asset in Config/Enemies (decision 89).
     /// </summary>
     [CreateAssetMenu(fileName = "Guard", menuName = "BreakOut08/Enemy Config")]
     public class EnemyConfig : ScriptableObject
@@ -31,13 +32,22 @@ namespace BreakOut08.Enemies
         [Header("Placement (Build Building)")]
         [Tooltip("Room types that count as major rooms (each gets 'Guards Per Major Room').")]
         [SerializeField] private string[] majorRooms = { "hall", "checkpoint", "security", "armoury", "guardroom", "mess", "warden" };
-        [SerializeField, Min(0)] private int guardsPerMajorRoom = 2;
-        [SerializeField, Min(0)] private int corridorGuardsMin = 4;
-        [SerializeField, Min(0)] private int corridorGuardsMax = 5;
+        [SerializeField, Min(0)] private int guardsPerMajorRoom = 1;
+        [SerializeField, Min(0)] private int corridorGuardsMin = 2;
+        [SerializeField, Min(0)] private int corridorGuardsMax = 3;
         [Tooltip("Room types whose guards hold their post (sentries); everyone else patrols.")]
         [SerializeField] private string[] sentryRooms = { "checkpoint", "security", "armoury", "guardroom" };
-        [Tooltip("Most guards on each floor (B2, B1, G1, G2, G3, G4, G5, G6); 0 = none on that floor.")]
-        [SerializeField] private int[] maxPerFloor = { 40, 40, 40, 0, 0, 0, 0, 0 };
+        [Tooltip("Most of this enemy on each floor (B2, B1, G1, G2, G3, G4, G5, G6); 0 = none on that floor. The G4 yard and the G6 roof count on their own.")]
+        [SerializeField] private int[] maxPerFloor = { 14, 8, 8, 0, 0, 0, 0, 0 };
+        [Tooltip("How many stand in an open outdoor area (the G4 yard, the G6 roof), if 'outdoor' is a major room.")]
+        [SerializeField, Min(0)] private int outdoorCount = 8;
+
+        [Header("Armour and drops")]
+        [Tooltip("Share of every body hit the armour takes away (0 = none, 0.5 = half). Head shots ignore it.")]
+        [SerializeField, Range(0f, 0.9f)] private float bodyArmour;
+        [Tooltip("Chance that a dead enemy drops one of the ammo boxes below.")]
+        [SerializeField, Range(0f, 1f)] private float ammoDropChance = 0.35f;
+        [SerializeField] private GameObject[] ammoDrops = new GameObject[0];
 
         [Header("Difficulty: value on B2 → value on G6")]
         [Tooltip("1 = straight line; above 1 the first floors stay easy for longer.")]
@@ -108,6 +118,10 @@ namespace BreakOut08.Enemies
         public int GuardsPerMajorRoom => guardsPerMajorRoom;
         public int CorridorGuardsMin => corridorGuardsMin;
         public int CorridorGuardsMax => Mathf.Max(corridorGuardsMin, corridorGuardsMax);
+        public int OutdoorCount => outdoorCount;
+        public float BodyArmour => bodyArmour;
+        public float AmmoDropChance => ammoDropChance;
+        public GameObject RandomAmmoDrop => ammoDrops != null && ammoDrops.Length > 0 ? ammoDrops[UnityEngine.Random.Range(0, ammoDrops.Length)] : null;
         public int MaxOn(int floor) => floor >= 0 && floor < maxPerFloor.Length ? Mathf.Max(0, maxPerFloor[floor]) : 0;
 
         // Difficulty by floor

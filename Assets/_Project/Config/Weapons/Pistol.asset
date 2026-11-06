@@ -18,7 +18,7 @@ MonoBehaviour:
   measuredModel: Pistol/Pistol@v5
   fireMode: 1
   roundsPerMinute: 400
-  damage: 26
+  damage: 36
   pellets: 1
   range: 80
   falloffStart: 25

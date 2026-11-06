@@ -21,7 +21,7 @@ namespace BreakOut08.Enemies
         public void TakeDamage(float amount, Vector3 point, Vector3 direction)
         {
             if (health != null)
-                health.TakeDamage(amount * multiplier, point, direction);
+                health.TakeUnarmoured(amount * multiplier, point, direction);
         }
     }
 }

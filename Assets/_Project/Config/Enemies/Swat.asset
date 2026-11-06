@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cad8c0ddde07d65f84b77a9ecda4db7, type: 3}
+  m_Name: Swat
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyConfig
+  majorRooms:
+  - hall
+  - security
+  - armoury
+  - guardroom
+  - warden
+  - mess
+  - outdoor
+  guardsPerMajorRoom: 1
+  corridorGuardsMin: 2
+  corridorGuardsMax: 2
+  sentryRooms:
+  - security
+  - armoury
+  maxPerFloor: 00000000000000000000000000000000050000000a0000000800000000000000i
+  outdoorCount: 6
+  bodyArmour: 0.3
+  ammoDropChance: 0.35
+  ammoDrops:
+  - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
+  - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
+  - {fileID: 2112911537849161040, guid: f1fbeab14cf1eb1cda3f5c22eed69832, type: 3}
+  curve: 1.3
+  health:
+    b2: 110
+    g6: 240
+  damage:
+    b2: 3
+    g6: 7
+  spread:
+    b2: 8
+    g6: 4
+  reaction:
+    b2: 1.4
+    g6: 0.9
+  viewDistance:
+    b2: 24
+    g6: 40
+  viewAngle:
+    b2: 110
+    g6: 140
+  hearing:
+    b2: 18
+    g6: 34
+  alertRadius:
+    b2: 14
+    g6: 26
+  burstMin:
+    b2: 2
+    g6: 3
+  burstMax:
+    b2: 3
+    g6: 4
+  burstPauseMin:
+    b2: 1.8
+    g6: 1.2
+  burstPauseMax:
+    b2: 2.5
+    g6: 1.6
+  warningBurstUpToFloor: 7
+  closeAwareness: 3
+  crouchedVisibility: 0.6
+  walkSpeed: 1.3
+  runSpeed: 3.6
+  patrolRadius: 18
+  sentryLookInterval: 5
+  sentryLookAngle: 70
+  keepDistance: 6
+  engageDistance: 20
+  searchTime: 7
+  shotInterval: 0.15
+  crouchChance: 0.3
+  range: 60
+  movingTargetSpread: 1.6
+  headMultiplier: 2
+  shotVolume: 0.9

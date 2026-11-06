@@ -610,8 +610,8 @@ namespace BreakOut08.Editor
                 Furnish(floor, plan, config, rooms, usedSlots, links, signature);
                 PlaceSupplies(floor, plan, config, rooms, usedSlots, links, signature);
                 PlaceFloorPlan(floor, plan, config, rooms, usedSlots, links, signature);
-                PlaceGuards(floor, plan, config, rooms, links, signature);
             }
+            PlaceGuards(floor, plan, config, rooms, links, signature);
             BuildCheckpoints(floor, plan, config, rooms, links, signature);
             AssignLighting(floor, plan);
         }

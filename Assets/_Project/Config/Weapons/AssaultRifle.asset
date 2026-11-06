@@ -18,7 +18,7 @@ MonoBehaviour:
   measuredModel: AK47/AK47_2@v5
   fireMode: 0
   roundsPerMinute: 600
-  damage: 24
+  damage: 34
   pellets: 1
   range: 150
   falloffStart: 50

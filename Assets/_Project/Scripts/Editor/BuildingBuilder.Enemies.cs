@@ -9,7 +9,7 @@ using UnityEngine;
 namespace BreakOut08.Editor
 {
     /// <summary>
-    /// Phase 17: security guards placed by room type (decision 85): Config/Enemies/Guard.asset's "Guards Per Major
+    /// Phase 17–18: enemies placed by room type (decision 85): Config/Enemies/Guard.asset's "Guards Per Major
     /// Room" in every major room (halls, checkpoints, security, armouries, guard rooms, mess halls, the warden's office)
     /// and 4–5 in every corridor; none in side rooms or little-used rooms. Guards in a room are spread apart (at least
     /// 4.5 m where the room allows). Guards in checkpoints, security rooms, armouries and guard rooms are sentries
@@ -19,44 +19,71 @@ namespace BreakOut08.Editor
     /// </summary>
     public static partial class BuildingBuilder
     {
+        private const string OutdoorType = "outdoor";
+
+        /// <summary>
+        /// Places every enemy type on this floor: the tougher types first (soldier, SWAT, riot officer), then the
+        /// earlier types take the rooms that are left (decision 89). A room used by one type is not used by another.
+        /// </summary>
         private static void PlaceGuards(Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms, SceneLinks links, StringBuilder signature)
         {
-            var enemyConfig = AssetDatabase.LoadAssetAtPath<EnemyConfig>(EnemySetupMenu.GuardConfigPath);
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(EnemySetupMenu.GuardPrefabPath);
-            if (enemyConfig == null || prefab == null)
+            var taken = new List<Vector3>();
+            var usedRooms = new HashSet<int>();
+            for (int t = EnemySetupMenu.Types.Length - 1; t >= 0; t--)
+                PlaceEnemyType(EnemySetupMenu.Types[t], floor, plan, config, rooms, taken, usedRooms, links, signature);
+        }
+
+        private static void PlaceEnemyType(EnemySetupMenu.EnemyType type, Transform floor, FloorPlan plan, BuildingConfig config, RoomMap rooms,
+                                           List<Vector3> taken, HashSet<int> usedRooms, SceneLinks links, StringBuilder signature)
+        {
+            var enemyConfig = AssetDatabase.LoadAssetAtPath<EnemyConfig>(type.ConfigPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(type.PrefabPath);
+            int maximum = enemyConfig != null ? enemyConfig.MaxOn(plan.LevelIndex) : 0;
+            if (maximum <= 0)
+                return;
+            if (prefab == null || prefab.GetComponent<GuardAI>() == null)
             {
                 if (!links.WarnedGuards)
-                    Debug.LogWarning("[BuildingBuilder] No guard prefab or config yet; run BreakOut08 > Phase 17 > Set Up Guards.");
+                    Debug.LogWarning($"[BuildingBuilder] No {type.Name} prefab yet; run BreakOut08 > Phase 18 > Set Up Enemies.");
                 links.WarnedGuards = true;
                 return;
             }
-            int maximum = enemyConfig.MaxOn(plan.LevelIndex);
-            if (maximum <= 0)
-                return;
 
             FloorGrid grid = plan.Grid;
             float cell = config.CellSize;
             string[] types = RoomTypesOf(plan, rooms);
+            if (plan.Outdoor)
+            {
+                // Open yard or roof areas (not stair houses or watchtowers) count as "outdoor".
+                for (int id = 0; id < rooms.Rooms.Count; id++)
+                {
+                    if (types[id] == null && rooms.Rooms[id].Count >= 20)
+                        types[id] = OutdoorType;
+                }
+            }
             HashSet<Vector2Int> keepClear = KeepClearCells(plan, rooms);
             Physics.SyncTransforms();
-            Transform group = BlockoutGeometry.Group(floor, "Enemies");
+            Transform enemies = BlockoutGeometry.Group(floor, "Enemies");
+            Transform group = BlockoutGeometry.Group(enemies, type.Name);
             var spawner = group.gameObject.AddComponent<EnemySpawner>();
             var spawnPoints = new List<EnemySpawner.SpawnPoint>();
-            var taken = new List<Vector3>();
             int wanted = 0, placed = 0;
 
             // Major rooms first (larger first), then corridors.
             IEnumerable<int> order = Enumerable.Range(0, rooms.Rooms.Count)
-                .Where(id => types[id] != null && !IsPocket(grid, rooms.Rooms[id]))
+                .Where(id => types[id] != null && !usedRooms.Contains(id) && !IsPocket(grid, rooms.Rooms[id]))
                 .OrderBy(id => types[id] == CorridorType ? 1 : 0)
                 .ThenByDescending(id => rooms.Rooms[id].Count)
                 .ThenBy(id => id);
             foreach (int id in order)
             {
-                string type = types[id];
-                int count = type == CorridorType
+                if (placed >= maximum)
+                    break;
+                string roomType = types[id];
+                int count = roomType == CorridorType
                     ? enemyConfig.CorridorGuardsMin + id % (enemyConfig.CorridorGuardsMax - enemyConfig.CorridorGuardsMin + 1)
-                    : enemyConfig.IsMajorRoom(type) ? enemyConfig.GuardsPerMajorRoom : 0;
+                    : !enemyConfig.IsMajorRoom(roomType) ? 0
+                    : roomType == OutdoorType ? enemyConfig.OutdoorCount : enemyConfig.GuardsPerMajorRoom;
                 if (count <= 0)
                     continue;
                 wanted += count;
@@ -68,15 +95,16 @@ namespace BreakOut08.Editor
                     .Where(p => IsFreeForGuard(floor, p))
                     .OrderBy(p => (p - middle).sqrMagnitude)
                     .ToList();
-                bool sentry = enemyConfig.IsSentryRoom(type);
+                bool sentry = enemyConfig.IsSentryRoom(roomType);
+                int inRoom = 0;
                 for (int n = 0; n < count && placed < maximum; n++)
                 {
-                    // The first guard near the middle, the others as far as possible from the guards already placed.
+                    // The first one near the middle, the others as far as possible from the ones already placed.
                     Vector3? spot = null;
                     float best = -1f;
                     foreach (Vector3 p in free)
                     {
-                        float nearest = taken.Count == 0 ? float.MaxValue : taken.Min(t => (t - p).sqrMagnitude);
+                        float nearest = taken.Count == 0 ? float.MaxValue : taken.Min(o => (o - p).sqrMagnitude);
                         if (nearest < 3f * 3f)
                             continue;
                         if (n == 0 && nearest >= 4.5f * 4.5f) { spot = p; break; }
@@ -96,17 +124,23 @@ namespace BreakOut08.Editor
                         yaw = rotation,
                         role = sentry ? GuardAI.Role.Sentry : GuardAI.Role.Patrol,
                     });
-                    AppendSignature(signature, group, "Guard", position, rotation);
+                    AppendSignature(signature, group, type.Name, position, rotation);
                     placed++;
+                    inRoom++;
                     links.Guards++;
                     if (sentry)
                         links.Sentries++;
                 }
+                if (inRoom > 0)
+                    usedRooms.Add(id);
             }
+
             var settings = new SerializedObject(spawner);
             settings.FindProperty("prefab").objectReferenceValue = prefab.GetComponent<GuardAI>();
             settings.FindProperty("floorLevel").intValue = plan.LevelIndex;
-            settings.FindProperty("renderingLayers").uintValue = DefaultLayer | FloorLayer(plan.LevelIndex);
+            settings.FindProperty("renderingLayers").uintValue = DefaultLayer | (plan.IsAnnex ? YardLayer : plan.Outdoor ? RoofLayer : FloorLayer(plan.LevelIndex));
+            settings.FindProperty("floorY").floatValue = floor.position.y;
+            settings.FindProperty("floorHeight").floatValue = config.FloorHeight;
             SerializedProperty list = settings.FindProperty("points");
             list.arraySize = spawnPoints.Count;
             for (int i = 0; i < spawnPoints.Count; i++)
@@ -117,7 +151,7 @@ namespace BreakOut08.Editor
                 element.FindPropertyRelative("role").enumValueIndex = (int)spawnPoints[i].role;
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"[BuildingBuilder] {plan.Layout.FloorId}: {placed} guard spot(s) set ({wanted} wanted, at most {maximum}).");
+            Debug.Log($"[BuildingBuilder] {plan.Layout.FloorId}: {placed} {type.Name} spot(s) set ({wanted} wanted, at most {maximum}).");
         }
 
         private static bool IsFreeForGuard(Transform floor, Vector3 local)

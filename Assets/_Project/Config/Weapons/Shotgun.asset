@@ -18,7 +18,7 @@ MonoBehaviour:
   measuredModel: Remington870/Remington870@v5
   fireMode: 2
   roundsPerMinute: 70
-  damage: 14
+  damage: 20
   pellets: 8
   range: 40
   falloffStart: 8

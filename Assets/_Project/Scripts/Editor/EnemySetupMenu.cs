@@ -24,6 +24,8 @@ namespace BreakOut08.Editor
     /// - rebuilds the kit (doors are left out of the navigation mesh, guards open them) and the building (places the
     ///   guards), then bakes the navigation mesh of the building.
     /// BreakOut08 > Phase 17 > Bake Navigation re-bakes only the navigation mesh.
+    /// Phase 18 (decision 89): the same setup builds every enemy type in <see cref="Types"/> (guard, riot officer, SWAT,
+    /// soldier): its own model and textures, the shared animations and controller, its own guns and config.
     /// </summary>
     public static class EnemySetupMenu
     {
@@ -39,6 +41,40 @@ namespace BreakOut08.Editor
         private const string NavMeshDataPath = "Assets/_Project/Scenes/Main_NavMesh.asset";
         private const string SoundFolder = "Assets/_Project/Audio/Weapons";
         private const float GuardHeight = 1.8f;
+        private const string PickupFolder = "Assets/_Project/Prefabs/Props/Pickups";
+
+        /// <summary>How a character's renderers get their materials.</summary>
+        internal enum Look { SecurityGuard, RiotOfficer, Soldier, Swat }
+
+        /// <summary>One enemy type: model, look, guns, prefab and config.</summary>
+        internal sealed class EnemyType
+        {
+            public string Name;
+            public string ModelPath;
+            public Look Look;
+            public string[] Guns;
+            public string PrefabPath;
+            public string ConfigPath;
+        }
+
+        /// <summary>
+        /// Every enemy type, from the first floors to the last. Build Building fills each floor with the later (tougher)
+        /// types first, then the earlier ones take the rooms that are left.
+        /// </summary>
+        internal static readonly EnemyType[] Types =
+        {
+            new EnemyType { Name = "Guard", ModelPath = GuardModelPath, Look = Look.SecurityGuard, Guns = new[] { "MP5", "Thompson", "AR18" },
+                            PrefabPath = GuardPrefabPath, ConfigPath = GuardConfigPath },
+            new EnemyType { Name = "RiotOfficer", ModelPath = "Assets/_Project/Art/Models/Enemies/RiotOfficer/RiotOfficer.fbx", Look = Look.RiotOfficer,
+                            Guns = new[] { "HK_MP5", "Thompson" }, PrefabPath = "Assets/_Project/Prefabs/Enemies/Riot_Officer.prefab",
+                            ConfigPath = "Assets/_Project/Config/Enemies/RiotOfficer.asset" },
+            new EnemyType { Name = "Swat", ModelPath = "Assets/_Project/Art/Models/Enemies/Soldier/Soldier.fbx", Look = Look.Swat,
+                            Guns = new[] { "M4A1", "HK_MP5" }, PrefabPath = "Assets/_Project/Prefabs/Enemies/Swat_Officer.prefab",
+                            ConfigPath = "Assets/_Project/Config/Enemies/Swat.asset" },
+            new EnemyType { Name = "Soldier", ModelPath = "Assets/_Project/Art/Models/Enemies/Soldier/Soldier.fbx", Look = Look.Soldier,
+                            Guns = new[] { "M4A1", "AR18" }, PrefabPath = "Assets/_Project/Prefabs/Enemies/Military_Soldier.prefab",
+                            ConfigPath = "Assets/_Project/Config/Enemies/Soldier.asset" },
+        };
 
         private sealed class GunSpec
         {
@@ -61,6 +97,7 @@ namespace BreakOut08.Editor
         private static readonly string[] DeathClips = { "Death", "Dying", "CrouchDeath", "DeathCrouchingHeadshotFront", "WalkingToDying" };
 
         [MenuItem("BreakOut08/Phase 17/Set Up Guards")]
+        [MenuItem("BreakOut08/Phase 18/Set Up Enemies")]
         private static void SetUp()
         {
             Scene scene = SceneManager.GetActiveScene();
@@ -70,7 +107,7 @@ namespace BreakOut08.Editor
                 return;
             }
             SetAgentSize();
-            Avatar avatar = ImportGuardModel();
+            Avatar avatar = ImportCharacter(GuardModelPath);
             if (avatar == null)
             {
                 Debug.LogError($"[EnemySetup] The guard model at {GuardModelPath} has no Humanoid avatar; see the importer's Rig tab.");
@@ -78,11 +115,24 @@ namespace BreakOut08.Editor
             }
             Dictionary<string, AnimationClip> clips = ImportAnimations(avatar);
             AnimatorController controller = BuildController(clips);
-            List<EnemyGun> guns = Guns.Select(BuildGun).Where(g => g != null).ToList();
-            EnemyConfig config = GetOrCreateConfig();
-            BuildGuardPrefab(controller, avatar, guns, config);
+            Dictionary<string, EnemyGun> guns = Guns.Select(BuildGun).Where(g => g != null).ToDictionary(g => g.name);
+            Debug.Log($"[EnemySetup] {clips.Count} animations, {guns.Count} guns" + (clips.ContainsKey("RifleRun") ? "." : "; no RifleRun, the walk stands in for running."));
+
+            foreach (EnemyType type in Types)
+            {
+                Avatar typeAvatar = type.ModelPath == GuardModelPath ? avatar : ImportCharacter(type.ModelPath);
+                if (typeAvatar == null)
+                {
+                    Debug.LogError($"[EnemySetup] {type.Name}: the model at {type.ModelPath} is missing or has no valid Humanoid avatar " +
+                                   "(select it, Rig tab, Configure...); this type is skipped.");
+                    continue;
+                }
+                EnemyConfig config = GetOrCreateConfig(type);
+                List<EnemyGun> carried = type.Guns.Where(guns.ContainsKey).Select(n => guns[n]).ToList();
+                BuildPrefab(type, controller, typeAvatar, carried, config);
+                Debug.Log($"[EnemySetup] {type.Name}: prefab {type.PrefabPath}, {carried.Count} gun(s), armour {config.BodyArmour:0.##}.");
+            }
             AssetDatabase.SaveAssets();
-            Debug.Log($"[EnemySetup] Guard set up: {clips.Count} animations, {guns.Count} guns" + (clips.ContainsKey("RifleRun") ? "." : "; no RifleRun yet, the walk stands in for running."));
 
             ArchitectureKitBuilder.BuildKit();
             BuildingBuilder.BuildBuilding();
@@ -139,16 +189,19 @@ namespace BreakOut08.Editor
 
         // ------------------------------------------------------------------ Guard model and animations
 
-        private static Avatar ImportGuardModel()
+        /// <summary>Imports a character as Humanoid (its own avatar) and returns the avatar, or null if it is not valid.</summary>
+        private static Avatar ImportCharacter(string path)
         {
-            if (!(AssetImporter.GetAtPath(GuardModelPath) is ModelImporter importer))
+            if (!(AssetImporter.GetAtPath(path) is ModelImporter importer))
                 return null;
             importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importAnimation = false;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            // The guard's materials are matched by mesh name; the others by their material names.
+            importer.materialImportMode = path == GuardModelPath ? ModelImporterMaterialImportMode.None : ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             importer.SaveAndReimport();
-            return AssetDatabase.LoadAllAssetsAtPath(GuardModelPath).OfType<Avatar>().FirstOrDefault(a => a.isHuman);
+            Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
+            return avatar != null && avatar.isHuman && avatar.isValid ? avatar : null;
         }
 
         private static Dictionary<string, AnimationClip> ImportAnimations(Avatar avatar)
@@ -458,37 +511,135 @@ namespace BreakOut08.Editor
 
         // ------------------------------------------------------------------ Guard prefab and config
 
-        private static EnemyConfig GetOrCreateConfig()
+        /// <summary>The type's config, created with its starting values (kept once made); the ammo boxes are always set.</summary>
+        private static EnemyConfig GetOrCreateConfig(EnemyType type)
         {
-            var config = AssetDatabase.LoadAssetAtPath<EnemyConfig>(GuardConfigPath);
-            if (config != null)
-                return config;
-            BlockoutGeometry.EnsureFolder(Path.GetDirectoryName(GuardConfigPath).Replace('\\', '/'));
-            config = ScriptableObject.CreateInstance<EnemyConfig>();
-            AssetDatabase.CreateAsset(config, GuardConfigPath);
+            var config = AssetDatabase.LoadAssetAtPath<EnemyConfig>(type.ConfigPath);
+            if (config == null)
+            {
+                BlockoutGeometry.EnsureFolder(Path.GetDirectoryName(type.ConfigPath).Replace('\\', '/'));
+                config = ScriptableObject.CreateInstance<EnemyConfig>();
+                AssetDatabase.CreateAsset(config, type.ConfigPath);
+                ApplyStartingValues(type.Name, new SerializedObject(config));
+            }
+            var settings = new SerializedObject(config);
+            SerializedProperty drops = settings.FindProperty("ammoDrops");
+            GameObject[] boxes = { AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Primary.prefab"),
+                                   AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Primary.prefab"),
+                                   AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Pistol.prefab") };
+            boxes = boxes.Where(b => b != null).ToArray();
+            drops.arraySize = boxes.Length;
+            for (int i = 0; i < boxes.Length; i++)
+                drops.GetArrayElementAtIndex(i).objectReferenceValue = boxes[i];
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
             return config;
         }
 
-        private static void BuildGuardPrefab(AnimatorController controller, Avatar avatar, List<EnemyGun> guns, EnemyConfig config)
+        /// <summary>Starting values of a new type's config (B2 value, G6 value); tune them in the asset afterwards.</summary>
+        private static void ApplyStartingValues(string type, SerializedObject settings)
         {
-            BlockoutGeometry.EnsureFolder(Path.GetDirectoryName(GuardPrefabPath).Replace('\\', '/'));
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>(GuardModelPath);
-            var root = new GameObject("Security_Guard");
+            void Scaled(string name, float b2, float g6)
+            {
+                SerializedProperty stat = settings.FindProperty(name);
+                stat.FindPropertyRelative("b2").floatValue = b2;
+                stat.FindPropertyRelative("g6").floatValue = g6;
+            }
+            void Set(string name, float value) => settings.FindProperty(name).floatValue = value;
+            void SetInt(string name, int value) => settings.FindProperty(name).intValue = value;
+            void Strings(string name, params string[] values)
+            {
+                SerializedProperty list = settings.FindProperty(name);
+                list.arraySize = values.Length;
+                for (int i = 0; i < values.Length; i++)
+                    list.GetArrayElementAtIndex(i).stringValue = values[i];
+            }
+            void Floors(params int[] counts)
+            {
+                SerializedProperty list = settings.FindProperty("maxPerFloor");
+                list.arraySize = counts.Length;
+                for (int i = 0; i < counts.Length; i++)
+                    list.GetArrayElementAtIndex(i).intValue = counts[i];
+            }
+            switch (type)
+            {
+                case "Guard":
+                    Floors(14, 8, 8, 0, 0, 0, 0, 0);
+                    break;
+                case "RiotOfficer":
+                    // Slow, armoured, pushes in close: G1 to G3.
+                    Floors(0, 0, 4, 10, 6, 0, 0, 0);
+                    Strings("majorRooms", "checkpoint", "security", "armoury", "guardroom", "hall", "warden", "mess", "lab", "medical");
+                    Strings("sentryRooms", "checkpoint", "security", "armoury");
+                    SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2);
+                    Set("bodyArmour", 0.5f); Set("shotInterval", 0.15f); SetInt("warningBurstUpToFloor", 7);
+                    Scaled("health", 120f, 260f); Scaled("damage", 3f, 6f); Scaled("spread", 9f, 5f); Scaled("reaction", 1.6f, 1f);
+                    Scaled("burstMin", 2f, 2f); Scaled("burstMax", 3f, 3f); Scaled("burstPauseMin", 2f, 1.5f); Scaled("burstPauseMax", 2.8f, 2f);
+                    Scaled("viewDistance", 18f, 30f); Scaled("hearing", 14f, 28f); Scaled("alertRadius", 10f, 20f);
+                    Set("walkSpeed", 1.1f); Set("runSpeed", 3f); Set("keepDistance", 2.5f); Set("engageDistance", 9f);
+                    break;
+                case "Swat":
+                    // Accurate, keeps its distance: G3 to G5 and the yard.
+                    Floors(0, 0, 0, 0, 5, 10, 8, 0);
+                    Strings("majorRooms", "hall", "security", "armoury", "guardroom", "warden", "mess", "outdoor");
+                    Strings("sentryRooms", "security", "armoury");
+                    SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2); SetInt("outdoorCount", 6);
+                    SetInt("warningBurstUpToFloor", 7);
+                    Set("bodyArmour", 0.3f);
+                    Scaled("health", 110f, 240f); Scaled("damage", 3f, 7f); Scaled("spread", 8f, 4f); Scaled("reaction", 1.4f, 0.9f);
+                    Scaled("viewDistance", 24f, 40f); Scaled("viewAngle", 110f, 140f); Scaled("hearing", 18f, 34f); Scaled("alertRadius", 14f, 26f);
+                    Scaled("burstMin", 2f, 3f); Scaled("burstMax", 3f, 4f); Scaled("burstPauseMin", 1.8f, 1.2f); Scaled("burstPauseMax", 2.5f, 1.6f);
+                    Set("keepDistance", 6f); Set("engageDistance", 20f);
+                    break;
+                case "Soldier":
+                    // The toughest: G5 and the roof around the helicopter.
+                    Floors(0, 0, 0, 0, 0, 0, 6, 8);
+                    Strings("majorRooms", "hall", "security", "armoury", "guardroom", "warden", "mess", "office", "meeting", "outdoor");
+                    Strings("sentryRooms", "security", "armoury", "warden");
+                    SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2); SetInt("outdoorCount", 6);
+                    SetInt("warningBurstUpToFloor", 7);
+                    Set("bodyArmour", 0.5f);
+                    Scaled("health", 160f, 300f); Scaled("damage", 4f, 8f); Scaled("spread", 7f, 3.5f); Scaled("reaction", 1.2f, 0.8f);
+                    Scaled("viewDistance", 30f, 45f); Scaled("viewAngle", 120f, 150f); Scaled("hearing", 24f, 40f); Scaled("alertRadius", 20f, 30f);
+                    Scaled("burstMin", 2f, 3f); Scaled("burstMax", 3f, 4f); Scaled("burstPauseMin", 1.6f, 1f); Scaled("burstPauseMax", 2.2f, 1.4f);
+                    Set("keepDistance", 5f); Set("engageDistance", 22f);
+                    break;
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void BuildPrefab(EnemyType type, AnimatorController controller, Avatar avatar, List<EnemyGun> guns, EnemyConfig config)
+        {
+            BlockoutGeometry.EnsureFolder(Path.GetDirectoryName(type.PrefabPath).Replace('\\', '/'));
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(type.ModelPath);
+            var root = new GameObject(Path.GetFileNameWithoutExtension(type.PrefabPath));
             try
             {
                 var holder = new GameObject("Model").transform;
                 holder.SetParent(root.transform, false);
                 var character = (GameObject)PrefabUtility.InstantiatePrefab(model, holder);
-                ApplyGuardMaterials(character);
+                ApplyLook(type.Look, character);
 
-                // 1.8 m tall, feet on the ground: measured from the head-top and toe bones.
+                // 1.8 m tall, feet on the ground: measured from the head-top and toe bones (Mixamo rigs), otherwise from
+                // the visible meshes.
                 Transform headTop = FindBone(character.transform, "HeadTop_End");
                 Transform[] toes = { FindBone(character.transform, "LeftToe_End"), FindBone(character.transform, "RightToe_End") };
-                float bottom = toes.Where(t => t != null).Select(t => t.position.y).DefaultIfEmpty(0f).Min();
-                float top = headTop != null ? headTop.position.y : bottom + GuardHeight;
-                holder.localScale = Vector3.one * (GuardHeight / Mathf.Max(0.01f, top - bottom));
-                bottom = toes.Where(t => t != null).Select(t => t.position.y).DefaultIfEmpty(0f).Min();
-                holder.localPosition = new Vector3(0f, -bottom, 0f);
+                bool bones = headTop != null && toes.All(t => t != null);
+                (float bottom, float top) Measure()
+                {
+                    if (bones)
+                        return (toes.Min(t => t.position.y), headTop.position.y);
+                    Renderer[] visible = character.GetComponentsInChildren<Renderer>(true).Where(r => r.enabled).ToArray();
+                    if (visible.Length == 0)
+                        return (0f, GuardHeight);
+                    Bounds all = visible[0].bounds;
+                    foreach (Renderer part in visible)
+                        all.Encapsulate(part.bounds);
+                    return (all.min.y, all.max.y);
+                }
+                (float low, float high) = Measure();
+                holder.localScale = Vector3.one * (GuardHeight / Mathf.Max(0.01f, high - low));
+                holder.localPosition = new Vector3(0f, -Measure().bottom, 0f);
 
                 if (!character.TryGetComponent(out Animator animator))
                     animator = character.AddComponent<Animator>();
@@ -517,7 +668,7 @@ namespace BreakOut08.Editor
                 modifier.applyToChildren = true;
 
                 // The head is its own hitbox: head shots do more damage.
-                Transform head = FindBone(character.transform, "Head");
+                Transform head = FindBone(character.transform, "Head") ?? HumanBone(character.transform, avatar, "Head");
                 if (head != null)
                 {
                     var hitboxObject = new GameObject("Head_Hitbox");
@@ -552,12 +703,120 @@ namespace BreakOut08.Editor
 
                 foreach (Transform part in root.GetComponentsInChildren<Transform>(true))
                     part.gameObject.isStatic = false;
-                PrefabUtility.SaveAsPrefabAsset(root, GuardPrefabPath);
+                PrefabUtility.SaveAsPrefabAsset(root, type.PrefabPath);
             }
             finally
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        private static void ApplyLook(Look look, GameObject character)
+        {
+            switch (look)
+            {
+                case Look.SecurityGuard: ApplyGuardMaterials(character); break;
+                case Look.RiotOfficer: ApplyRiotMaterials(character); break;
+                default: ApplySoldierMaterials(character, look == Look.Swat); break;
+            }
+            foreach (SkinnedMeshRenderer skinned in character.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skinned.updateWhenOffscreen = false;
+        }
+
+        private const string ModelFolder = "Assets/_Project/Art/Models/Enemies";
+
+        /// <summary>A URP Lit material with a base colour and (if found) a normal map.</summary>
+        private static Material CharacterMaterial(string name, string baseColour, string normal)
+        {
+            Material material = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, name, Color.white, 0f, 0.3f);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(baseColour));
+            material.SetColor("_BaseColor", Color.white);
+            if (normal != null && AssetImporter.GetAtPath(normal) is TextureImporter importer)
+            {
+                if (importer.textureType != TextureImporterType.NormalMap)
+                {
+                    importer.textureType = TextureImporterType.NormalMap;
+                    importer.SaveAndReimport();
+                }
+                material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normal));
+                material.EnableKeyword("_NORMALMAP");
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>
+        /// Gives every material slot the material made from its original name; slots <paramref name="map"/> returns
+        /// null for are hidden (their renderer is switched off when all its slots are hidden).
+        /// </summary>
+        private static void MapMaterials(GameObject character, System.Func<string, Material> map)
+        {
+            foreach (Renderer renderer in character.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] slots = renderer.sharedMaterials;
+                bool anyShown = false;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    Material mapped = map(slots[i] != null ? slots[i].name : "");
+                    anyShown |= mapped != null;
+                    slots[i] = mapped ?? slots[i];
+                }
+                renderer.sharedMaterials = slots;
+                if (!anyShown)
+                    renderer.enabled = false;
+            }
+        }
+
+        /// <summary>Riot officer: body, boots and face textures; its own pistol and cigarette are hidden.</summary>
+        private static void ApplyRiotMaterials(GameObject character)
+        {
+            string folder = $"{ModelFolder}/RiotOfficer";
+            Material Make(string part) => CharacterMaterial($"Riot_{part}", $"{folder}/{part}_BaseColor.png", $"{folder}/{part}_Normal.png");
+            Material body = Make("body"), boots = Make("boots"), face = Make("face");
+            MapMaterials(character, name =>
+            {
+                string n = name.ToLowerInvariant();
+                if (n.Contains("cigarette") || n.Contains("pistol"))
+                    return null;
+                return n.Contains("boot") ? boots : n.Contains("face") ? face : body;
+            });
+        }
+
+        /// <summary>Soldier and SWAT (one model): olive gear for the soldier, the darkened gear set for SWAT.</summary>
+        private static void ApplySoldierMaterials(GameObject character, bool swat)
+        {
+            string folder = $"{ModelFolder}/Soldier";
+            string dark = $"{ModelFolder}/Swat";
+            var made = new Dictionary<string, Material>();
+            Material glasses = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Soldier_Glasses", new Color(0.03f, 0.03f, 0.035f), 0.6f, 0.9f);
+            MapMaterials(character, name =>
+            {
+                if (name.Contains("SunGlus"))
+                    return glasses;
+                string part = name.Replace("Mark_", "").Replace(" (Instance)", "");
+                if (part.StartsWith("Head"))
+                    part = "Head";
+                string colour = swat && File.Exists($"{dark}/{part}_BaseColor.png") ? $"{dark}/{part}_BaseColor.png" : $"{folder}/{part}_BaseColor.png";
+                if (!File.Exists(colour))
+                    return null;
+                string key = (swat ? "Swat_" : "Soldier_") + part;
+                if (!made.TryGetValue(key, out Material material))
+                {
+                    string normal = $"{folder}/{part}_Normal.png";
+                    material = CharacterMaterial(key, colour, File.Exists(normal) ? normal : null);
+                    made[key] = material;
+                }
+                return material;
+            });
+        }
+
+        /// <summary>The transform the avatar maps to a human bone (for rigs without Mixamo names).</summary>
+        private static Transform HumanBone(Transform root, Avatar avatar, string humanName)
+        {
+            if (avatar == null)
+                return null;
+            HumanBone mapping = avatar.humanDescription.human.FirstOrDefault(b => b.humanName == humanName);
+            return string.IsNullOrEmpty(mapping.boneName) ? null : root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == mapping.boneName);
         }
 
         /// <summary>The guard's three textures on URP Lit materials, by mesh name (body, head, gear on "items").</summary>

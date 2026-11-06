@@ -161,14 +161,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.GuardAI
   config: {fileID: 11400000, guid: 7b1386e836f94110fa445863c6502f33, type: 2}
   floorLevel: 0
+  role: 0
   animator: {fileID: 2385632552583534688}
   rig: {fileID: 696137306424102183}
   guns:
-  - {fileID: 5221803998872759119}
-  - {fileID: 1450051843977118435}
+  - {fileID: 8447556851397007016}
   - {fileID: 7174076660955610263}
   - {fileID: 4290143710622164241}
-  - {fileID: 3836094799088171287}
   deathAnimations: 5
   crouchDeathIndex: 2
 --- !u!1 &3631288617405584918
@@ -200,11 +199,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 8227395596772028894}
-  - {fileID: 2776861181088581659}
+  - {fileID: 5720072446394780729}
   - {fileID: 8204493498532677075}
   - {fileID: 2236456087472579682}
-  - {fileID: 7074214023466664306}
   m_Father: {fileID: 2518355823902393513}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4197574774236886555
@@ -275,84 +272,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyHitbox
   health: {fileID: 3387012509829945077}
   multiplier: 2
---- !u!1001 &1841117036975221953
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 4750710182051723739}
-    m_Modifications:
-    - target: {fileID: 2890183030527773265, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_Name
-      value: MP5
-      objectReference: {fileID: 0}
-    - target: {fileID: 2890183030527773265, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
---- !u!114 &5221803998872759119 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 5907426536508983182, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-  m_PrefabInstance: {fileID: 1841117036975221953}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea66c5dee3c33130f9327e42090438af, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyGun
---- !u!4 &8227395596772028894 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
-  m_PrefabInstance: {fileID: 1841117036975221953}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &2648298076921008422
+--- !u!1001 &367498984255814859
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -416,11 +336,88 @@ PrefabInstance:
 --- !u!4 &2236456087472579682 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4308214107127559492, guid: 7dcf8205af5fe920ebe117bd24aa21a0, type: 3}
-  m_PrefabInstance: {fileID: 2648298076921008422}
+  m_PrefabInstance: {fileID: 367498984255814859}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &4290143710622164241 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2254337384872719415, guid: 7dcf8205af5fe920ebe117bd24aa21a0, type: 3}
+  m_PrefabInstance: {fileID: 367498984255814859}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea66c5dee3c33130f9327e42090438af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyGun
+--- !u!1001 &2648298076921008422
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4750710182051723739}
+    m_Modifications:
+    - target: {fileID: 2890183030527773265, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_Name
+      value: MP5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2890183030527773265, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+--- !u!4 &5720072446394780729 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7755588355184024863, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
+  m_PrefabInstance: {fileID: 2648298076921008422}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &8447556851397007016 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5907426536508983182, guid: cf2e342b07503cd0fa72ab2333f9daec, type: 3}
   m_PrefabInstance: {fileID: 2648298076921008422}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
@@ -429,160 +426,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea66c5dee3c33130f9327e42090438af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyGun
---- !u!1001 &4409337317392121879
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 4750710182051723739}
-    m_Modifications:
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6754554382482201326, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_Name
-      value: HK_MP5
-      objectReference: {fileID: 0}
-    - target: {fileID: 6754554382482201326, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
---- !u!114 &1450051843977118435 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2967452783497708276, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-  m_PrefabInstance: {fileID: 4409337317392121879}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea66c5dee3c33130f9327e42090438af, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyGun
---- !u!4 &2776861181088581659 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1997478812397553676, guid: 9f5dc46be6fd8f042a5d95960cf1443c, type: 3}
-  m_PrefabInstance: {fileID: 4409337317392121879}
-  m_PrefabAsset: {fileID: 0}
---- !u!1001 &4616036978298226276
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 4750710182051723739}
-    m_Modifications:
-    - target: {fileID: 1803980008550657835, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_Name
-      value: M4A1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1803980008550657835, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
---- !u!114 &3836094799088171287 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 8445373869683326835, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-  m_PrefabInstance: {fileID: 4616036978298226276}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ea66c5dee3c33130f9327e42090438af, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BreakOut08.Runtime::BreakOut08.Enemies.EnemyGun
---- !u!4 &7074214023466664306 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2460052816301508374, guid: c1f2e71c3c8e45321b122e77091093c9, type: 3}
-  m_PrefabInstance: {fileID: 4616036978298226276}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5497590095880066492
 PrefabInstance:
   m_ObjectHideFlags: 0

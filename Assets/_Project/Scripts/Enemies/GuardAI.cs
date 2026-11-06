@@ -102,7 +102,11 @@ namespace BreakOut08.Enemies
             if (rig != null)
                 rig.SetGun(gun);
             if (animator != null)
+            {
                 eye = animator.GetBoneTransform(HumanBodyBones.Head);
+                // Switched off and on again with its floor (EnemySpawner): keep the pose, so a body stays down.
+                animator.keepAnimatorStateOnDisable = true;
+            }
             if (eye == null)
                 eye = transform;
         }
@@ -113,6 +117,9 @@ namespace BreakOut08.Enemies
             PlayerWeapons.ShotFired += OnShotHeard;
             health.Damaged += OnDamaged;
             health.Died += OnDied;
+            // A body whose floor was switched off before it finished falling finishes now.
+            if (state == State.Dead && animator != null && animator.enabled)
+                StartCoroutine(FreezeBody());
         }
 
         private void OnDisable()
@@ -125,7 +132,7 @@ namespace BreakOut08.Enemies
 
         private void Start()
         {
-            health.Init(config != null ? config.Health(floorLevel) : 100f);
+            health.Init(config != null ? config.Health(floorLevel) : 100f, config != null ? config.BodyArmour : 0f);
             home = transform.position;
             homeYaw = lookYaw = transform.eulerAngles.y;
             GameObject found = GameObject.FindWithTag("Player");
@@ -412,6 +419,56 @@ namespace BreakOut08.Enemies
             EnterCombat(Time.time, true);
         }
 
+        /// <summary>Sometimes leaves an ammo box at the body (config: chance and boxes).</summary>
+        private void DropAmmo()
+        {
+            if (config == null || Random.value >= config.AmmoDropChance)
+                return;
+            GameObject drop = config.RandomAmmoDrop;
+            if (drop == null)
+                return;
+            Vector3 spot = transform.position + transform.right * 0.5f;
+            if (Physics.Raycast(spot + Vector3.up, Vector3.down, out RaycastHit ground, 3f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                spot = ground.point;
+            Instantiate(drop, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), transform.parent);
+        }
+
+        /// <summary>
+        /// Once the death animation has fully played, the body stops being animated (saves time with many bodies).
+        /// The animator keeps animating off-screen until then, so a body never stops mid-fall or standing.
+        /// </summary>
+        private bool IsDeathState(AnimatorStateInfo state)
+        {
+            for (int i = 0; i < Mathf.Max(1, deathAnimations); i++)
+            {
+                if (state.IsName($"Death_{i}"))
+                    return true;
+            }
+            return false;
+        }
+
+        private System.Collections.IEnumerator FreezeBody()
+        {
+            if (animator != null)
+            {
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                float giveUp = Time.time + 15f;
+                yield return new WaitForSeconds(1f);
+                while (Time.time < giveUp)
+                {
+                    AnimatorStateInfo now = animator.GetCurrentAnimatorStateInfo(0);
+                    if (!animator.IsInTransition(0) && IsDeathState(now) && now.normalizedTime >= 1f)
+                        break;
+                    yield return null;
+                }
+                yield return new WaitForSeconds(0.5f);
+                animator.enabled = false;
+            }
+            if (rig != null)
+                rig.enabled = false;
+            enabled = false;
+        }
+
         private void OnDied()
         {
             bool wasCrouching = crouching;
@@ -431,8 +488,13 @@ namespace BreakOut08.Enemies
             if (rig != null)
                 rig.LetGo();
             if (gun != null)
+            {
                 gun.Drop();
-            Debug.Log($"[GuardAI] A guard on floor {floorLevel} was killed.");
+                gun.transform.SetParent(transform.parent, true);
+            }
+            DropAmmo();
+            StartCoroutine(FreezeBody());
+            Debug.Log($"[GuardAI] A {(config != null ? config.name : "guard")} on floor {floorLevel} was killed.");
         }
 
         // ------------------------------------------------------------------ Shooting
