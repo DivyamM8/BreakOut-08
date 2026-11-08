@@ -29,8 +29,8 @@ MonoBehaviour:
   - security
   - armoury
   - warden
-  maxPerFloor: 0000000000000000000000000000000000000000000000000600000008000000i
-  outdoorCount: 6
+  maxPerFloor: 000000000000000000000000000000000000000000000000060000000b000000i
+  outdoorCount: 9
   bodyArmour: 0.5
   ammoDropChance: 0.35
   ammoDrops:

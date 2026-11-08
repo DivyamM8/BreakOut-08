@@ -82,6 +82,12 @@ namespace BreakOut08.Editor
 
         private static void BuildHelicopterPrefab()
         {
+            if (AssetDatabase.LoadAssetAtPath<Object>(HelicopterModelFolder + "/Helicopter_Body.obj") != null)
+            {
+                BuildModelHelicopterPrefab();
+                return;
+            }
+
             Material body = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Helicopter_Body", new Color(0.17f, 0.19f, 0.15f), 0.4f, 0.35f);
             Material metal = BlockoutGeometry.GetOrCreateLitMaterial(MaterialFolder, "Helicopter_Metal", new Color(0.08f, 0.08f, 0.09f), 0.8f, 0.4f);
             Material glass = BlockoutGeometry.GetOrCreateTransparentMaterial(MaterialFolder, "Helicopter_Glass", new Color(0.4f, 0.55f, 0.6f, 0.35f), 0.9f);
@@ -139,6 +145,161 @@ namespace BreakOut08.Editor
             {
                 Object.DestroyImmediate(root);
             }
+        }
+
+        // ---------------------------------------------------------------- Helicopter from the downloaded model
+
+        private const string HelicopterModelFolder = "Assets/_Project/Art/Models/Helicopter";
+        /// <summary>Size factor on the prepared model (prepared in metres from centimetres; 1.5 gives a ~10 m helicopter).</summary>
+        private const float HelicopterModelSize = 1.5f;
+        // Rotor hubs in the prepared model's space (metres, before the size factor); see Art/Models/Helicopter/CREDITS.md.
+        private static readonly Vector3 MainRotorPivot = new Vector3(0f, 2.333f, 0f);
+        // The tail rotor's sideways offset is part of its mesh; it turns about its local X axis through this point.
+        private static readonly Vector3 TailRotorPivot = new Vector3(0f, 2.047f, -4.204f);
+
+        /// <summary>
+        /// The helicopter built from the prepared model files: body, main rotor and tail rotor (each rotor's pivot at its
+        /// hub, so the Spinners turn it in place), one textured material, and simple box colliders round the cabin and tail.
+        /// Same conventions as the box helicopter: skids at y = 0, nose along +Z.
+        /// </summary>
+        private static void BuildModelHelicopterPrefab()
+        {
+            Material material = GetOrCreateHelicopterModelMaterial();
+            var root = new GameObject("Helicopter");
+            try
+            {
+                Transform t = root.transform;
+                Transform model = BlockoutGeometry.Group(t, "Model");
+                model.localScale = Vector3.one * HelicopterModelSize;
+
+                ModelPart(model, "Body", "Helicopter_Body.obj", material);
+
+                Transform mainRotor = BlockoutGeometry.Group(model, "MainRotor");
+                mainRotor.localPosition = MainRotorPivot;
+                ModelPart(mainRotor, "Rotor", "Helicopter_MainRotor.obj", material);
+                Spinner mainSpinner = AddSpinner(mainRotor, Vector3.up, 1200f);
+
+                Transform tailRotor = BlockoutGeometry.Group(model, "TailRotor");
+                tailRotor.localPosition = TailRotorPivot;
+                ModelPart(tailRotor, "Rotor", "Helicopter_TailRotor.obj", material);
+                Spinner tailSpinner = AddSpinner(tailRotor, Vector3.right, 2400f);
+
+                // Colliders so the player cannot walk through it: the cabin with its skids, and the tail boom and fin.
+                Bounds body = LoadModelMesh("Helicopter_Body.obj").bounds;
+                const float tailStart = -1f;
+                AddBoxCollider(model, "Collider_Cabin", new Vector3(body.min.x, 0f, tailStart), new Vector3(body.max.x, body.max.y, body.max.z));
+                AddBoxCollider(model, "Collider_Tail", new Vector3(-0.25f, 0.6f, body.min.z), new Vector3(0.25f, body.max.y, tailStart));
+
+                // The whole helicopter moves during the escape, so nothing in it is static.
+                foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                    child.gameObject.isStatic = false;
+
+                var helicopter = root.AddComponent<Helicopter>();
+                var serialized = new SerializedObject(helicopter);
+                SerializedProperty rotors = serialized.FindProperty("rotors");
+                rotors.arraySize = 2;
+                rotors.GetArrayElementAtIndex(0).objectReferenceValue = mainSpinner;
+                rotors.GetArrayElementAtIndex(1).objectReferenceValue = tailSpinner;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                PrefabUtility.SaveAsPrefabAsset(root, HelicopterPrefabPath);
+                Debug.Log($"[EscapeSetup] Built {HelicopterPrefabPath} from the model in {HelicopterModelFolder}");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        private static void ModelPart(Transform parent, string partName, string file, Material material)
+        {
+            var part = new GameObject(partName);
+            part.transform.SetParent(parent, false);
+            part.AddComponent<MeshFilter>().sharedMesh = LoadModelMesh(file);
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private static void AddBoxCollider(Transform parent, string colliderName, Vector3 min, Vector3 max)
+        {
+            var box = new GameObject(colliderName);
+            box.transform.SetParent(parent, false);
+            var collider = box.AddComponent<BoxCollider>();
+            collider.center = (min + max) * 0.5f;
+            collider.size = max - min;
+        }
+
+        /// <summary>The mesh of a prepared model file; sets its import settings first (no generated materials, metres).</summary>
+        private static Mesh LoadModelMesh(string file)
+        {
+            string path = $"{HelicopterModelFolder}/{file}";
+            var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+            if (importer.materialImportMode != ModelImporterMaterialImportMode.None || !Mathf.Approximately(importer.globalScale, 1f)
+                || importer.importTangents != ModelImporterTangents.CalculateMikk)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.globalScale = 1f;
+                importer.importNormals = ModelImporterNormals.Import;
+                importer.importTangents = ModelImporterTangents.CalculateMikk;
+                importer.SaveAndReimport();
+            }
+            foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+            {
+                if (asset is Mesh mesh)
+                    return mesh;
+            }
+            throw new System.InvalidOperationException($"[EscapeSetup] No mesh found in {path}.");
+        }
+
+        /// <summary>URP Lit material with the model's albedo, normal, metallic/smoothness, occlusion and emission maps. Kept once created.</summary>
+        private static Material GetOrCreateHelicopterModelMaterial()
+        {
+            string path = $"{MaterialFolder}/Helicopter_Model.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+                return material;
+
+            Texture2D albedo = ModelTexture("Helicopter_Albedo.png", TextureImporterType.Default, true);
+            Texture2D normal = ModelTexture("Helicopter_Normal.png", TextureImporterType.NormalMap, false);
+            Texture2D metallic = ModelTexture("Helicopter_MetallicSmoothness.png", TextureImporterType.Default, false);
+            Texture2D occlusion = ModelTexture("Helicopter_Occlusion.png", TextureImporterType.Default, false);
+            Texture2D emission = ModelTexture("Helicopter_Emission.png", TextureImporterType.Default, true);
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.SetColor("_BaseColor", Color.white);
+            material.SetTexture("_BaseMap", albedo);
+            material.SetTexture("_MainTex", albedo);
+            material.SetTexture("_BumpMap", normal);
+            material.SetFloat("_BumpScale", 1f);
+            material.EnableKeyword("_NORMALMAP");
+            material.SetTexture("_MetallicGlossMap", metallic);
+            material.SetFloat("_Metallic", 1f);
+            material.SetFloat("_Smoothness", 1f);
+            material.SetFloat("_SmoothnessTextureChannel", 0f);
+            material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            material.SetTexture("_OcclusionMap", occlusion);
+            material.SetFloat("_OcclusionStrength", 1f);
+            material.EnableKeyword("_OCCLUSIONMAP");
+            material.SetTexture("_EmissionMap", emission);
+            material.SetColor("_EmissionColor", Color.white);
+            material.EnableKeyword("_EMISSION");
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static Texture2D ModelTexture(string file, TextureImporterType type, bool sRGB)
+        {
+            string path = $"{HelicopterModelFolder}/{file}";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            if (importer.textureType != type || importer.sRGBTexture != sRGB || importer.maxTextureSize != 2048)
+            {
+                importer.textureType = type;
+                importer.sRGBTexture = sRGB;
+                importer.maxTextureSize = 2048;
+                importer.mipmapEnabled = true;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Spinner AddSpinner(Transform target, Vector3 axis, float degreesPerSecond)

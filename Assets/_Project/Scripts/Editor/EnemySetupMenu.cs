@@ -594,10 +594,10 @@ namespace BreakOut08.Editor
                     break;
                 case "Soldier":
                     // The toughest: G5 and the roof around the helicopter.
-                    Floors(0, 0, 0, 0, 0, 0, 6, 8);
+                    Floors(0, 0, 0, 0, 0, 0, 6, 11);
                     Strings("majorRooms", "hall", "security", "armoury", "guardroom", "warden", "mess", "office", "meeting", "outdoor");
                     Strings("sentryRooms", "security", "armoury", "warden");
-                    SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2); SetInt("outdoorCount", 6);
+                    SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2); SetInt("outdoorCount", 9);
                     SetInt("warningBurstUpToFloor", 7);
                     Set("bodyArmour", 0.5f);
                     Scaled("health", 136f, 255f); Scaled("damage", 3.4f, 6.8f); Scaled("spread", 7f, 3.5f); Scaled("reaction", 1.2f, 0.8f);
