@@ -38,7 +38,6 @@ namespace BreakOut08.Enemies
 
         private static readonly List<GuardAI> All = new List<GuardAI>();
         private static readonly RaycastHit[] Hits = new RaycastHit[24];
-        private static readonly Collider[] Nearby = new Collider[16];
 
         private static readonly int SpeedId = Animator.StringToHash("Speed");
         private static readonly int AlertId = Animator.StringToHash("Alert");
@@ -64,7 +63,6 @@ namespace BreakOut08.Enemies
         private float seenFor;
         private bool canSee;
         private float senseTimer;
-        private float doorTimer;
         private float waitUntil;
         private float searchUntil;
         private float nextBurst;
@@ -184,7 +182,6 @@ namespace BreakOut08.Enemies
                 case State.Search: Search(now); break;
             }
 
-            OpenDoorsAhead();
             UnstickIfNeeded();
             Turn();
             Animate();
@@ -583,23 +580,6 @@ namespace BreakOut08.Enemies
                     return hit.position;
             }
             return centre;
-        }
-
-        /// <summary>Opens a closed (unlocked) door just ahead of the guard.</summary>
-        private void OpenDoorsAhead()
-        {
-            doorTimer -= Time.deltaTime;
-            if (doorTimer > 0f || agent.velocity.sqrMagnitude < 0.04f && !agent.hasPath)
-                return;
-            doorTimer = 0.25f;
-            Vector3 ahead = transform.position + Vector3.up + (agent.desiredVelocity.sqrMagnitude > 0.01f ? agent.desiredVelocity.normalized : transform.forward) * 0.9f;
-            int count = Physics.OverlapSphereNonAlloc(ahead, 0.8f, Nearby, ~0, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                Door door = Nearby[i].GetComponentInParent<Door>();
-                if (door != null && !door.IsOpen && !door.IsLocked)
-                    door.Open(transform);
-            }
         }
 
         /// <summary>A guard that has not moved for two seconds while trying to (a locked door, a crowd) picks a new spot.</summary>

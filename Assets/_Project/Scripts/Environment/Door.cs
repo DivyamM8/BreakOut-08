@@ -1,6 +1,7 @@
 using BreakOut08.Audio;
 using BreakOut08.Core;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace BreakOut08.Environment
 {
@@ -10,6 +11,8 @@ namespace BreakOut08.Environment
     /// building tool turns each door so that side is the corridor or larger room (out of the smaller room).
     /// While open, the leaf does not block whoever opened it, so it never snags or shoves the player; only a closed door
     /// blocks. Placed by the Wall_Door kit pieces.
+    /// Enemies cannot open doors (decision 96): a closed door also cuts its doorway out of the navigation mesh, so
+    /// enemies stay on their side until the player opens it, and closing a door gives the player time to reload or heal.
     /// </summary>
     public class Door : Interactable
     {
@@ -18,6 +21,7 @@ namespace BreakOut08.Environment
         [SerializeField] private bool startOpen;
 
         private Collider[] leafColliders;
+        private NavMeshObstacle blocker;
         private Collider passingUser;
         private float currentAngle;
         private float targetAngle;
@@ -66,12 +70,44 @@ namespace BreakOut08.Environment
         private void Awake()
         {
             leafColliders = GetComponentsInChildren<Collider>(true);
+            CreateNavigationBlocker();
             if (startOpen)
             {
                 IsOpen = true;
                 currentAngle = targetAngle = OpenAngle;
                 transform.localRotation = Quaternion.Euler(0f, currentAngle, 0f);
             }
+            if (blocker != null)
+                blocker.enabled = !IsOpen;
+        }
+
+        /// <summary>
+        /// A carving obstacle over the doorway, measured from the closed leaf. It sits on the wall piece (not on the
+        /// swinging leaf), so it stays in the doorway and is simply switched on while the door is shut.
+        /// </summary>
+        private void CreateNavigationBlocker()
+        {
+            Transform wall = transform.parent != null ? transform.parent : transform;
+            Bounds closed = default;
+            bool any = false;
+            foreach (Collider leaf in leafColliders)
+            {
+                if (leaf == null || leaf.isTrigger)
+                    continue;
+                if (!any) { closed = leaf.bounds; any = true; }
+                else closed.Encapsulate(leaf.bounds);
+            }
+            if (!any)
+                return;
+            var holder = new GameObject("Door_NavBlocker");
+            holder.transform.SetParent(wall, false);
+            holder.transform.position = closed.center;
+            blocker = holder.AddComponent<NavMeshObstacle>();
+            blocker.shape = NavMeshObstacleShape.Box;
+            Vector3 size = wall.InverseTransformVector(closed.size);
+            blocker.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Max(0.6f, Mathf.Abs(size.z)));
+            blocker.carving = true;
+            blocker.carveOnlyStationary = true;
         }
 
         public override void Interact(Transform user)
@@ -89,6 +125,8 @@ namespace BreakOut08.Environment
                 SetPassThrough(userCollider);
             targetAngle = OpenAngle;
             IsOpen = true;
+            if (blocker != null)
+                blocker.enabled = false;
             SoundSystem.Play(SoundCue.DoorOpen, transform.position + Vector3.up);
         }
 
@@ -110,6 +148,8 @@ namespace BreakOut08.Environment
             if (!IsOpen && Mathf.Approximately(currentAngle, 0f))
             {
                 SetPassThrough(null);
+                if (blocker != null)
+                    blocker.enabled = true;
                 SoundSystem.Play(SoundCue.DoorClose, transform.position + Vector3.up);
             }
         }
