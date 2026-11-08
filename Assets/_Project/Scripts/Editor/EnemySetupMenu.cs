@@ -526,7 +526,8 @@ namespace BreakOut08.Editor
             SerializedProperty drops = settings.FindProperty("ammoDrops");
             GameObject[] boxes = { AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Primary.prefab"),
                                    AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Primary.prefab"),
-                                   AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Pistol.prefab") };
+                                   AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Ammo_Pistol.prefab"),
+                                   AssetDatabase.LoadAssetAtPath<GameObject>($"{PickupFolder}/Medkit.prefab") };
             boxes = boxes.Where(b => b != null).ToArray();
             drops.arraySize = boxes.Length;
             for (int i = 0; i < boxes.Length; i++)

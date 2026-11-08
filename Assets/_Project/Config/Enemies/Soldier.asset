@@ -37,6 +37,7 @@ MonoBehaviour:
   - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
   - {fileID: 6869794809514680310, guid: ee4f43508f094cfae820799f21a0c6e7, type: 3}
   - {fileID: 2112911537849161040, guid: f1fbeab14cf1eb1cda3f5c22eed69832, type: 3}
+  - {fileID: 7283546613431134901, guid: 5da4a8fd657ef12ee907fd4740dfea6e, type: 3}
   curve: 1.3
   health:
     b2: 160

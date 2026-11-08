@@ -131,8 +131,8 @@ namespace BreakOut08.Environment
 
         [Header("Supplies (Phase 15; side rooms by room type, sealed 'supplies' pockets get a bundle)")]
         [Tooltip("Per floor: B2, B1, G1, G2, G3, G4, G5, G6.")]
-        [SerializeField] private int[] medkitsPerFloor = { 4, 2, 2, 2, 2, 2, 2, 0 };
-        [SerializeField] private int[] primaryAmmoPerFloor = { 4, 2, 2, 2, 2, 2, 2, 0 };
+        [SerializeField] private int[] medkitsPerFloor = { 4, 3, 3, 3, 4, 4, 4, 0 };
+        [SerializeField] private int[] primaryAmmoPerFloor = { 4, 2, 3, 3, 3, 3, 3, 0 };
         [SerializeField] private int[] pistolAmmoPerFloor = { 3, 1, 1, 1, 1, 1, 1, 0 };
         [SerializeField] private Color searchlightColor = new Color(0.88f, 0.94f, 1f);
         [SerializeField, Min(0f)] private float searchlightIntensity = 60f;
@@ -151,9 +151,9 @@ namespace BreakOut08.Environment
         [Tooltip("Height of the watchtower roof above its lookout floor.")]
         [SerializeField, Min(2.2f)] private float watchtowerRoofHeight = 3f;
         [SerializeField] private Color floodlightColor = new Color(0.85f, 0.9f, 1f);
-        [SerializeField, Min(0f)] private float floodlightIntensity = 20f;
-        [SerializeField, Min(1f)] private float floodlightRange = 25f;
-        [SerializeField, Range(10f, 170f)] private float floodlightAngle = 110f;
+        [SerializeField, Min(0f)] private float floodlightIntensity = 45f;
+        [SerializeField, Min(1f)] private float floodlightRange = 32f;
+        [SerializeField, Range(10f, 170f)] private float floodlightAngle = 150f;
         [SerializeField, Min(2f)] private float floodlightHeight = 6f;
 
         [Header("Roof")]

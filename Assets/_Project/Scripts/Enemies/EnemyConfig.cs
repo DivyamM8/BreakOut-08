@@ -45,7 +45,7 @@ namespace BreakOut08.Enemies
         [Header("Armour and drops")]
         [Tooltip("Share of every body hit the armour takes away (0 = none, 0.5 = half). Head shots ignore it.")]
         [SerializeField, Range(0f, 0.9f)] private float bodyArmour;
-        [Tooltip("Chance that a dead enemy drops one of the ammo boxes below.")]
+        [Tooltip("Chance that a dead enemy drops one of the pickups below (ammo boxes and a medkit).")]
         [SerializeField, Range(0f, 1f)] private float ammoDropChance = 0.35f;
         [SerializeField] private GameObject[] ammoDrops = new GameObject[0];
 
