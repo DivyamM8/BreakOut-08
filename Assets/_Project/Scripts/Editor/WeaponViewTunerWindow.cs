@@ -60,7 +60,7 @@ namespace BreakOut08.Editor
             if (Application.isPlaying)
             {
                 // Show what is being tuned: this weapon in the hands, held in this pose.
-                var player = Object.FindFirstObjectByType<PlayerWeapons>();
+                var player = Object.FindAnyObjectByType<PlayerWeapons>();
                 if (player != null && player.Current != weapon)
                     player.EquipForTuning(weapon);
                 PlayerWeapons.PreviewAim = aim;

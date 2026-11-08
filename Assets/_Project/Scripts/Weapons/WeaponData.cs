@@ -20,6 +20,9 @@ namespace BreakOut08.Weapons
         [Tooltip("Model file the view positions were measured from; when the model changes, Set Up Weapons measures again.")]
         [SerializeField, HideInInspector] private string measuredModel = "";
 
+        /// <summary>Model file the view positions were measured from (written by Set Up Weapons).</summary>
+        public string MeasuredModel => measuredModel;
+
         [Header("Firing")]
         [SerializeField] private FireMode fireMode = FireMode.SemiAutomatic;
         [SerializeField, Min(1f)] private float roundsPerMinute = 400f;
