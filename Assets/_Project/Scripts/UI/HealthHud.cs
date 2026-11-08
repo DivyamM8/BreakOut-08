@@ -61,7 +61,7 @@ namespace BreakOut08.UI
                 barFill.sizeDelta = new Vector2(barWidth * fraction, barFill.sizeDelta.y);
             healthText.text = Mathf.CeilToInt(health.Health).ToString();
             healthText.color = health.IsLow ? new Color(0.95f, 0.3f, 0.25f) : new Color(0.92f, 0.92f, 0.88f);
-            medkitText.text = $"x{health.Medkits}";
+            medkitText.text = $"x{health.Medkits}" + (health.Invulnerable ? "   NO DAMAGE (F7)" : "");
 
             flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * flashFade * 0.5f);
             float pulse = health.IsLow ? 0.25f + 0.2f * Mathf.Sin(Time.unscaledTime * pulseSpeed) : 0f;

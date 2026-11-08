@@ -2,6 +2,7 @@ using System;
 using BreakOut08.Audio;
 using BreakOut08.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BreakOut08.Player
 {
@@ -56,9 +57,12 @@ namespace BreakOut08.Player
             }
         }
 
+        /// <summary>Debug only (F7): no damage is taken, so the roof and the escape can be tested without fighting.</summary>
+        public bool Invulnerable { get; private set; }
+
         public void TakeDamage(float amount, Vector3 point, Vector3 direction)
         {
-            if (IsDead || amount <= 0f)
+            if (IsDead || amount <= 0f || Invulnerable)
                 return;
             Health = Mathf.Max(0f, Health - amount);
             healLeft = 0f;
@@ -102,6 +106,12 @@ namespace BreakOut08.Player
                     UseMedkit();
                 if (input.DebugHurtPressed && Debug.isDebugBuild && rules != null)
                     TakeDamage(rules.DebugHurtAmount, transform.position, Vector3.zero);
+                if (Debug.isDebugBuild && Keyboard.current != null && Keyboard.current.f7Key.wasPressedThisFrame)
+                {
+                    Invulnerable = !Invulnerable;
+                    Debug.Log($"[PlayerHealth] No-damage mode {(Invulnerable ? "on" : "off")} (F7).");
+                    Changed?.Invoke();
+                }
             }
 
             if (healLeft > 0f && !IsDead)

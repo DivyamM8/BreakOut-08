@@ -600,7 +600,7 @@ namespace BreakOut08.Editor
                     SetInt("corridorGuardsMin", 2); SetInt("corridorGuardsMax", 2); SetInt("outdoorCount", 6);
                     SetInt("warningBurstUpToFloor", 7);
                     Set("bodyArmour", 0.5f);
-                    Scaled("health", 160f, 300f); Scaled("damage", 4f, 8f); Scaled("spread", 7f, 3.5f); Scaled("reaction", 1.2f, 0.8f);
+                    Scaled("health", 136f, 255f); Scaled("damage", 3.4f, 6.8f); Scaled("spread", 7f, 3.5f); Scaled("reaction", 1.2f, 0.8f);
                     Scaled("viewDistance", 30f, 45f); Scaled("viewAngle", 120f, 150f); Scaled("hearing", 24f, 40f); Scaled("alertRadius", 20f, 30f);
                     Scaled("burstMin", 2f, 3f); Scaled("burstMax", 3f, 4f); Scaled("burstPauseMin", 1.6f, 1f); Scaled("burstPauseMax", 2.2f, 1.4f);
                     Set("keepDistance", 5f); Set("engageDistance", 22f);
