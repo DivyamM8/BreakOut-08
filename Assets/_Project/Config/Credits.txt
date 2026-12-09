@@ -1,0 +1,54 @@
+BREAKOUT: 08
+A game by Divyam
+
+Made with Unity 6.6 (Universal Render Pipeline)
+
+
+3D MODELS  (Sketchfab, used under Creative Commons licences)
+
+Player weapons
+"AK-47" by Lokeig - CC BY-NC 4.0 (non-commercial)
+"MPX SMG" by nebula075 - CC BY 4.0
+"Remington 870 with Magpul furniture" by Medji - CC BY 4.0
+"Pistol" by DJMaesen - CC BY 4.0
+"First Person arms" by DJMaesen - CC BY 4.0
+
+Enemies
+"Security Guard - Rigged 3D Model" by Q.SARDOR - CC BY 4.0
+"guard" by DJMaesen - CC BY 4.0 (riot officer)
+"Soldier Full Tactical Gear (LowPolyGameReady)" by DanlyVostok - CC BY 4.0 (soldier and SWAT)
+
+Enemy weapons
+"sub machine gun MP5" by harway - CC BY 4.0
+"hk-mp5-9mm-submachine-gun" by spelunkygamer12 - CC BY 4.0
+"Thompson Submachine Gun- Luis Novoa" by ljnovoa - CC BY 4.0
+"Low-Poly AR-18" by TastyTony - CC BY 4.0
+"Low-Poly M4A1 SOPMOD Block II" by Harberth - CC BY 4.0
+
+Props
+"Helicopter" by irs1182 - CC BY 4.0
+"Old Key" by Meerschaum Digital - CC BY 4.0
+
+Models were resized, merged, reduced and retextured for the game.
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC BY-NC 4.0: https://creativecommons.org/licenses/by-nc/4.0/
+
+
+ANIMATIONS
+Mixamo (Adobe)
+
+
+SOUNDS
+Kenney (www.kenney.nl) - Impact Sounds, RPG Audio, Sci-fi Sounds - CC0
+jasinski, RandomMind - sea waves (OpenGameArt) - CC0
+Ecrivain - wind (OpenGameArt, "Icy Heights") - CC0
+OpenGameArt "Gun reload sounds" - CC0
+Pixabay contributors (freesound_community, dragon-studio, u_31vnwfmzt6 and others) - Pixabay Content License
+Other sounds were made for this game.
+
+
+FONT
+Liberation Sans (TextMeshPro) - SIL Open Font License
+
+
+Thank you for playing.

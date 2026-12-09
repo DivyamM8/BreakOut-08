@@ -23,8 +23,8 @@ namespace BreakOut08.Core
     /// <summary>
     /// Small game state machine. Countdown expiry, or a death with no respawn left (Die), means Failed (Reason says which;
     /// expiry is always final, §2.8): the listed player components are
-    /// switched off and the world freezes (Time.timeScale = 0). Pausing also works through Time.timeScale; the pause
-    /// menu that calls SetPaused comes in a later phase. Reaching the helicopter means Escaped (Escape): the countdown
+    /// switched off and the world freezes (Time.timeScale = 0). The pause menu (Esc) calls SetPaused: time and sound
+    /// freeze, the same player components are switched off, and on resume each gets back the state it had. Reaching the helicopter means Escaped (Escape): the countdown
     /// stops and the same player components are switched off, but the world keeps running for the escape sequence.
     /// </summary>
     public class GameStateController : MonoBehaviour
@@ -34,6 +34,8 @@ namespace BreakOut08.Core
         [SerializeField] private Behaviour[] disableOnFailure = new Behaviour[0];
 
         public GameState State { get; private set; } = GameState.Playing;
+
+        private bool[] enabledBeforePause;
 
         /// <summary>Why the run failed (valid once State is Failed).</summary>
         public FailReason Reason { get; private set; }
@@ -45,6 +47,7 @@ namespace BreakOut08.Core
         {
             // A restart reloads the scene; make sure the new run is not frozen.
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             if (timer == null)
                 Debug.LogError("GameStateController needs the CountdownTimer.", this);
         }
@@ -66,14 +69,41 @@ namespace BreakOut08.Core
             if (State == GameState.Failed || State == GameState.Escaped)
                 return;
 
+            if (paused == (State == GameState.Paused))
+                return;
+            if (paused)
+            {
+                enabledBeforePause = new bool[disableOnFailure.Length];
+                for (int i = 0; i < disableOnFailure.Length; i++)
+                    enabledBeforePause[i] = disableOnFailure[i] != null && disableOnFailure[i].enabled;
+                DisablePlayer();
+            }
+            else if (enabledBeforePause != null)
+            {
+                for (int i = 0; i < disableOnFailure.Length && i < enabledBeforePause.Length; i++)
+                {
+                    if (disableOnFailure[i] != null)
+                        disableOnFailure[i].enabled = enabledBeforePause[i];
+                }
+            }
             Time.timeScale = paused ? 0f : 1f;
+            AudioListener.pause = paused;
             ChangeState(paused ? GameState.Paused : GameState.Playing);
+        }
+
+        /// <summary>Back to the title screen (the first scene in the build).</summary>
+        public void QuitToMenu()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            SceneManager.LoadScene(0);
         }
 
         /// <summary>Reloads the scene for a fresh run.</summary>
         public void Restart()
         {
             Time.timeScale = 1f;
+            AudioListener.pause = false;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 

@@ -226,7 +226,7 @@ namespace BreakOut08.Audio
 
         private void Update()
         {
-            AudioListener.volume = config.MasterVolume;
+            AudioListener.volume = config.MasterVolume * GameSettings.MasterVolume;
             klaxon.pitch = config.KlaxonPitch;
             alarm.pitch = config.AlarmWailPitch;
             if (Time.unscaledTime < testAlarmUntil)

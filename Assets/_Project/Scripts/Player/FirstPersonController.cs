@@ -1,3 +1,4 @@
+using BreakOut08.Core;
 using UnityEngine;
 
 namespace BreakOut08.Player
@@ -61,7 +62,7 @@ namespace BreakOut08.Player
         private void UpdateLook()
         {
             // Mouse delta is already per frame, so it is not scaled by deltaTime.
-            Vector2 look = input.Look * config.MouseSensitivity;
+            Vector2 look = input.Look * config.MouseSensitivity * GameSettings.MouseSensitivity;
             float vertical = config.InvertLookY ? look.y : -look.y;
 
             transform.Rotate(0f, look.x, 0f);
