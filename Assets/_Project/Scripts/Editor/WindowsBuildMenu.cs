@@ -19,6 +19,9 @@ namespace BreakOut08.Editor
         // No colon: Windows uses the product name in folder paths (e.g. the player's saved data).
         private const string ProductName = "BREAKOUT 08";
         private const string ExecutableName = "BREAKOUT08.exe";
+        // The company name is part of where Windows keeps the saved settings (PlayerPrefs).
+        private const string CompanyName = "Divyam";
+        private const string Version = "1.0";
 
         private const string ReadMe =
             "BREAKOUT: 08\r\n" +
@@ -68,6 +71,8 @@ namespace BreakOut08.Editor
             }
 
             PlayerSettings.productName = ProductName;
+            PlayerSettings.companyName = CompanyName;
+            PlayerSettings.bundleVersion = Version;
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
 
             string folder = development ? "Builds/Windows-Development" : "Builds/Windows";
@@ -89,6 +94,9 @@ namespace BreakOut08.Editor
                           $"({summary.totalSize / (1024f * 1024f):0.0} MB, {summary.totalTime.TotalSeconds:0} s, {summary.totalWarnings} warnings).");
                 File.Copy(ReleaseSetupMenu.CreditsPath, Path.Combine(folder, "CREDITS.txt"), true);
                 File.WriteAllText(Path.Combine(folder, "README.txt"), ReadMe);
+                // Burst debug information: Unity says not to ship it, so it is removed from the build folder.
+                foreach (string backup in Directory.GetDirectories(folder, "*_BackUpThisFolder_ButDontShipItWithYourGame"))
+                    Directory.Delete(backup, true);
                 EditorUtility.RevealInFinder(folder);
             }
             else
