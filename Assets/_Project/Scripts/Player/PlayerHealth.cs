@@ -60,9 +60,27 @@ namespace BreakOut08.Player
         /// <summary>Debug only (F7): no damage is taken, so the roof and the escape can be tested without fighting.</summary>
         public bool Invulnerable { get; private set; }
 
+        private float protectedUntil;
+
+        /// <summary>True for a few seconds after a respawn: no damage is taken.</summary>
+        public bool IsProtected => Time.time < protectedUntil;
+
+        /// <summary>Set when the player boards the helicopter: enemies stop aiming at them and no damage is taken.</summary>
+        public bool OutOfReach { get; set; }
+
+        /// <summary>Whether enemies should fight the player (alive and still in the building).</summary>
+        public bool IsTarget => !IsDead && !OutOfReach;
+
+        /// <summary>No damage for the given time (after a respawn).</summary>
+        public void Protect(float seconds)
+        {
+            protectedUntil = Time.time + seconds;
+            Changed?.Invoke();
+        }
+
         public void TakeDamage(float amount, Vector3 point, Vector3 direction)
         {
-            if (IsDead || amount <= 0f || Invulnerable)
+            if (IsDead || amount <= 0f || Invulnerable || IsProtected || OutOfReach)
                 return;
             Health = Mathf.Max(0f, Health - amount);
             healLeft = 0f;

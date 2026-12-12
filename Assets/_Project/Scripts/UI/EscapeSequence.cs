@@ -10,10 +10,11 @@ using UnityEngine.UI;
 namespace BreakOut08.UI
 {
     /// <summary>
-    /// Escape ending when the game state becomes Escaped: the camera moves out to a chase position beside the
-    /// helicopter, which lifts off and flies away while the view looks back past it at the prison; the prison explodes (flash, shake, fireballs) and keeps burning
-    /// (fires and smoke columns on the roof and walls); then the ESCAPED screen shows the time that was left, with
-    /// Restart and Quit, over the burning prison.
+    /// Escape ending when the game state becomes Escaped. A short fade to black, then a cinematic with letterbox bars
+    /// (the HUD, the player's gun and arms are hidden and the enemies stop shooting): the helicopter's rotors spin up
+    /// and it lifts off, seen from the roof; the camera then follows it out to sea, looking back at the prison, which
+    /// explodes (flash, shake, fire, smoke and sparks along the roof and walls) and keeps burning. Then the ESCAPED
+    /// screen shows the time that was left, with Play Again, Main Menu and Quit, over the burning prison.
     /// </summary>
     public class EscapeSequence : MonoBehaviour
     {
@@ -25,30 +26,39 @@ namespace BreakOut08.UI
         [SerializeField] private TMP_Text timeLeftLabel;
         [SerializeField] private Button restartButton;
         [SerializeField] private Button quitButton;
+        [Tooltip("Not used since the particle explosions (ExplosionEffect); kept so Set Up Escape still fills it.")]
         [SerializeField] private Fireball fireballPrefab;
         [SerializeField] private GameObject firePrefab;
         [SerializeField] private GameObject smokePrefab;
-        [Tooltip("The building's volume in world space; fireballs spawn inside it and the camera looks at its centre.")]
+        [Tooltip("The building's volume in world space; explosions go on its roof and walls and the camera looks at its centre.")]
         [SerializeField] private Bounds buildingBounds = new Bounds(new Vector3(42f, 16f, 30f), new Vector3(84f, 32f, 60f));
 
         [Header("Timing (seconds)")]
-        [SerializeField, Min(0.1f)] private float boardDuration = 1.5f;
-        [SerializeField, Min(0.1f)] private float flightDuration = 6f;
-        [SerializeField, Min(0f)] private float explosionTime = 4.5f;
-        [SerializeField, Min(0f)] private float explosionSpread = 1.8f;
+        [SerializeField, Min(0.1f)] private float blackoutDuration = 0.6f;
+        [Tooltip("From the cut until the helicopter leaves the pad (the rotors spin up meanwhile).")]
+        [SerializeField, Min(0.1f)] private float spinUpDuration = 1.6f;
+        [SerializeField, Min(0.1f)] private float flightDuration = 7f;
+        [Tooltip("When the camera starts to move from the roof to the chase position.")]
+        [SerializeField, Min(0f)] private float chaseTime = 3.2f;
+        [SerializeField, Min(0.1f)] private float chaseBlend = 2f;
+        [SerializeField, Min(0f)] private float explosionTime = 6f;
+        [SerializeField, Min(0f)] private float explosionSpread = 2.2f;
         [SerializeField, Min(1)] private int fireballCount = 9;
         [Tooltip("Fires with smoke that keep burning after the explosion, half on the roof and half on the outer walls.")]
         [SerializeField, Min(0)] private int burnPoints = 14;
         [SerializeField, Min(0f)] private float burnSpread = 2.5f;
-        [SerializeField, Min(0f)] private float screenTime = 10f;
+        [SerializeField, Min(0f)] private float screenTime = 12.5f;
         [SerializeField, Min(0.1f)] private float fadeDuration = 1.5f;
 
         [Header("Flight (metres)")]
         [SerializeField, Min(0f)] private float climb = 18f;
-        [SerializeField, Min(0f)] private float travel = 45f;
+        [SerializeField, Min(0f)] private float travel = 55f;
         [SerializeField, Min(0f)] private float shakeStrength = 0.35f;
 
-        [Header("Chase camera (metres from the helicopter)")]
+        [Header("Cameras (metres from the helicopter)")]
+        [Tooltip("Roof shot: how far to the side of the helipad and how high the camera stands.")]
+        [SerializeField] private float roofSide = 13f;
+        [SerializeField] private float roofHeight = 2.5f;
         [Tooltip("Sideways offset, so the helicopter sits at the side of the frame instead of hiding the prison.")]
         [SerializeField] private float chaseSide = 8f;
         [SerializeField] private float chaseHeight = 3f;
@@ -57,13 +67,19 @@ namespace BreakOut08.UI
         [Tooltip("0 looks at the helicopter, 1 looks at the prison's centre.")]
         [SerializeField, Range(0f, 1f)] private float lookAtPrison = 0.75f;
 
+        private const float LetterboxHeight = 0.11f;
+
         private float shake;
+        private CanvasGroup blackout;
+        private RectTransform[] letterbox;
 
         private void Awake()
         {
             Hide(flash);
             Hide(tint);
             Hide(content);
+            AddMainMenuButton();
+            BuildCinemaOverlay();
             if (gameState != null)
             {
                 if (restartButton != null)
@@ -95,14 +111,43 @@ namespace BreakOut08.UI
         {
             int secondsLeft = timer != null ? timer.RemainingWholeSeconds : 0;
             if (timeLeftLabel != null)
-                timeLeftLabel.text = $"with {secondsLeft / 60:00}:{secondsLeft % 60:00} left on the clock";
+                timeLeftLabel.text = $"You made it off the island with {secondsLeft / 60:00}:{secondsLeft % 60:00} left on the clock.";
+
+            // The player is on board: the enemies stop aiming at them.
+            GameObject player = GameObject.FindWithTag("Player");
+            if (player != null && player.TryGetComponent(out Player.PlayerHealth health))
+                health.OutOfReach = true;
 
             Camera view = Camera.main;
             Helicopter helicopter = Helicopter.Current;
+            for (float t = 0f; t < blackoutDuration; t += Time.deltaTime)
+            {
+                blackout.alpha = t / blackoutDuration;
+                yield return null;
+            }
+            blackout.alpha = 1f;
+
+            HideGameplayView(view);
+            SetLetterbox(1f);
             if (view != null && helicopter != null)
                 yield return Fly(view.transform, helicopter);
+            blackout.alpha = 0f;
 
             yield return ShowScreen();
+        }
+
+        /// <summary>Hides every other screen overlay (HUD, prompts, menus) and whatever hangs under the camera (arms, gun).</summary>
+        private void HideGameplayView(Camera view)
+        {
+            foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Exclude))
+            {
+                if (canvas.isRootCanvas && canvas.gameObject != gameObject)
+                    canvas.enabled = false;
+            }
+            if (view == null)
+                return;
+            foreach (Transform child in view.transform)
+                child.gameObject.SetActive(false);
         }
 
         private IEnumerator Fly(Transform view, Helicopter helicopter)
@@ -114,31 +159,38 @@ namespace BreakOut08.UI
             Vector3 away = startPosition - target;
             away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
-            Quaternion flightRotation = Quaternion.LookRotation(away) * Quaternion.Euler(8f, 0f, 0f);
+            Quaternion flightRotation = Quaternion.LookRotation(away) * Quaternion.Euler(10f, 0f, 0f);
             Vector3 side = Vector3.Cross(Vector3.up, away).normalized;
+            float idleRotor = helicopter.RotorSpeed;
 
             view.SetParent(null, true);
-            Vector3 viewStart = view.position;
-            Quaternion viewStartRotation = view.rotation;
-            helicopter.SetRotorSpeed(1f);
+            // Roof shot: standing on the roof beside the helipad, a little towards the building, looking at the helicopter.
+            Vector3 roofCamera = startPosition + side * roofSide - away * 4f + Vector3.up * roofHeight;
 
             bool exploded = false;
             float elapsed = 0f;
             while (elapsed < screenTime)
             {
                 elapsed += Time.deltaTime;
+                blackout.alpha = 1f - Mathf.Clamp01(elapsed / 0.9f);
+                helicopter.SetRotorSpeed(Mathf.Lerp(idleRotor, 1f, Mathf.Clamp01(elapsed / spinUpDuration)));
 
-                float flight = Mathf.Clamp01((elapsed - boardDuration) / flightDuration);
-                float eased = Mathf.SmoothStep(0f, 1f, flight);
-                body.position = startPosition + Vector3.up * (climb * eased) + away * (travel * flight * flight);
-                body.rotation = Quaternion.Slerp(startRotation, flightRotation, eased);
+                // A short hover straight up, then the nose dips and it speeds away from the prison.
+                float flight = Mathf.Clamp01((elapsed - spinUpDuration) / flightDuration);
+                float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(flight * 2.2f));
+                float forward = Mathf.Clamp01((flight - 0.15f) / 0.85f);
+                body.position = startPosition + Vector3.up * (climb * lift) + away * (travel * forward * forward);
+                body.rotation = Quaternion.Slerp(startRotation, flightRotation, Mathf.SmoothStep(0f, 1f, forward * 1.5f));
+                if (flight > 0f && flight < 0.12f)
+                    body.position += Random.insideUnitSphere * 0.04f;
 
-                // Move out to the chase position, then follow it, looking back past the helicopter at the prison.
-                float board = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / boardDuration));
                 Vector3 chase = body.position + side * chaseSide + Vector3.up * chaseHeight + away * chaseDistance;
-                view.position = Vector3.Lerp(viewStart, chase, board) + Random.insideUnitSphere * shake;
-                Vector3 focus = Vector3.Lerp(body.position, target, lookAtPrison);
-                view.rotation = Quaternion.Slerp(viewStartRotation, Quaternion.LookRotation(focus - view.position), board);
+                Vector3 chaseFocus = Vector3.Lerp(body.position, target, lookAtPrison);
+                Vector3 roofFocus = body.position + Vector3.up * 1.5f;
+                float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - chaseTime) / chaseBlend));
+                view.position = Vector3.Lerp(roofCamera, chase, blend) + Random.insideUnitSphere * shake;
+                Vector3 focus = Vector3.Lerp(roofFocus, chaseFocus, blend);
+                view.rotation = Quaternion.LookRotation(focus - view.position);
 
                 if (!exploded && elapsed >= explosionTime)
                 {
@@ -152,25 +204,25 @@ namespace BreakOut08.UI
 
         private IEnumerator Explode()
         {
+            Material fire = ParticleMaterial(firePrefab);
+            Material smoke = ParticleMaterial(smokePrefab);
             var random = new System.Random(8);
+            Vector3 roofCentre = new Vector3(buildingBounds.center.x, buildingBounds.max.y, buildingBounds.center.z);
             float nextFireball = 0f;
             int spawned = 0;
             float elapsed = 0f;
             while (elapsed < explosionSpread + 1.5f)
             {
                 elapsed += Time.deltaTime;
-                flash.alpha = Mathf.Clamp01(1f - elapsed / 1.2f);
+                flash.alpha = 0.85f * Mathf.Clamp01(1f - elapsed / 1.2f);
                 shake = shakeStrength * Mathf.Clamp01(1f - elapsed / (explosionSpread + 1.5f));
 
-                while (spawned < fireballCount && elapsed >= nextFireball && fireballPrefab != null)
+                while (spawned < fireballCount && elapsed >= nextFireball)
                 {
-                    Vector3 min = buildingBounds.min;
-                    Vector3 size = buildingBounds.size;
-                    var point = new Vector3(
-                        min.x + size.x * (float)random.NextDouble(),
-                        min.y + size.y * (0.3f + 0.7f * (float)random.NextDouble()),
-                        min.z + size.z * (float)random.NextDouble());
-                    Instantiate(fireballPrefab, point, Quaternion.identity);
+                    // The first and biggest blast is in the middle of the roof; the rest run along the roof and walls.
+                    Vector3 point = spawned == 0 ? roofCentre : BurnPoint(random, spawned);
+                    float scale = spawned == 0 ? 2.4f : 1f + 0.6f * (float)random.NextDouble();
+                    ExplosionEffect.Spawn(point, fire, smoke, scale);
                     SoundSystem.Play(spawned == 0 ? SoundCue.BigExplosion : SoundCue.Explosion, point);
                     spawned++;
                     nextFireball = explosionSpread * spawned / fireballCount;
@@ -178,6 +230,11 @@ namespace BreakOut08.UI
                 yield return null;
             }
             shake = 0f;
+        }
+
+        private static Material ParticleMaterial(GameObject prefab)
+        {
+            return prefab != null && prefab.TryGetComponent(out ParticleSystemRenderer particles) ? particles.sharedMaterial : null;
         }
 
         /// <summary>Starts the fires one after another, so the blaze spreads across the building.</summary>
@@ -236,6 +293,71 @@ namespace BreakOut08.UI
             content.blocksRaycasts = true;
             if (EventSystem.current != null && restartButton != null)
                 EventSystem.current.SetSelectedGameObject(restartButton.gameObject);
+        }
+
+        /// <summary>Main Menu button between Play Again and Quit: a copy of the Quit button, which moves down one place.</summary>
+        private void AddMainMenuButton()
+        {
+            if (quitButton == null || gameState == null)
+                return;
+            var quitRect = (RectTransform)quitButton.transform;
+            Button menu = Instantiate(quitButton, quitButton.transform.parent);
+            menu.name = "MainMenuButton";
+            ((RectTransform)menu.transform).anchoredPosition = quitRect.anchoredPosition;
+            quitRect.anchoredPosition -= new Vector2(0f, 110f);
+            TMP_Text label = menu.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+                label.text = "MAIN MENU";
+            menu.onClick.AddListener(gameState.QuitToMenu);
+        }
+
+        /// <summary>The black fade and the two letterbox bars, made here so the canvas needs no new setup run.</summary>
+        private void BuildCinemaOverlay()
+        {
+            letterbox = new[] { NewBar("LetterboxTop", 1f), NewBar("LetterboxBottom", 0f) };
+            var blackObject = new GameObject("Blackout", typeof(RectTransform), typeof(Image));
+            blackObject.transform.SetParent(transform, false);
+            var blackRect = (RectTransform)blackObject.transform;
+            blackRect.anchorMin = Vector2.zero;
+            blackRect.anchorMax = Vector2.one;
+            blackRect.offsetMin = blackRect.offsetMax = Vector2.zero;
+            var image = blackObject.GetComponent<Image>();
+            image.color = Color.black;
+            image.raycastTarget = false;
+            blackout = blackObject.AddComponent<CanvasGroup>();
+            Hide(blackout);
+            // The end screen's text and buttons stay above the bars.
+            if (content != null)
+                content.transform.SetAsLastSibling();
+            if (flash != null)
+                flash.transform.SetAsLastSibling();
+            blackObject.transform.SetAsLastSibling();
+            SetLetterbox(0f);
+        }
+
+        private RectTransform NewBar(string barName, float edge)
+        {
+            var bar = new GameObject(barName, typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(transform, false);
+            var rect = (RectTransform)bar.transform;
+            rect.anchorMin = new Vector2(0f, edge);
+            rect.anchorMax = new Vector2(1f, edge);
+            rect.pivot = new Vector2(0.5f, edge);
+            rect.anchoredPosition = Vector2.zero;
+            var image = bar.GetComponent<Image>();
+            image.color = Color.black;
+            image.raycastTarget = false;
+            return rect;
+        }
+
+        private void SetLetterbox(float amount)
+        {
+            if (letterbox == null)
+                return;
+            var canvasRect = (RectTransform)transform;
+            float height = canvasRect.rect.height * LetterboxHeight * amount;
+            foreach (RectTransform bar in letterbox)
+                bar.sizeDelta = new Vector2(0f, height);
         }
 
         private static void Hide(CanvasGroup group)

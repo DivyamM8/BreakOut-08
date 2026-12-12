@@ -31,6 +31,8 @@ namespace BreakOut08.Enemies
         [Tooltip("World height of this floor and the floor height (set by Build Building); used to switch far enemies off.")]
         [SerializeField] private float floorY;
         [SerializeField, Min(1f)] private float floorHeight = 4f;
+        [Tooltip("No enemy is placed within this distance of a stair arrival (checkpoint), so a respawn never lands in a fight.")]
+        [SerializeField, Min(0f)] private float arrivalClearance = 12f;
         [Tooltip("Enemies stay awake while the camera is within this many floors.")]
         [SerializeField, Min(0)] private int awakeFloors = 1;
 
@@ -47,9 +49,16 @@ namespace BreakOut08.Enemies
                 Debug.LogWarning($"[EnemySpawner] {name} has no guard prefab.", this);
                 return;
             }
+            List<Vector3> arrivals = ArrivalPoints();
+            int skipped = 0;
             foreach (SpawnPoint point in points)
             {
                 Vector3 position = transform.TransformPoint(point.position);
+                if (NearArrival(position, arrivals))
+                {
+                    skipped++;
+                    continue;
+                }
                 Quaternion rotation = transform.rotation * Quaternion.Euler(0f, point.yaw, 0f);
                 GuardAI guard = Instantiate(prefab, position, rotation, transform);
                 guard.Configure(floorLevel, point.role);
@@ -57,6 +66,30 @@ namespace BreakOut08.Enemies
                     part.renderingLayerMask = renderingLayers;
                 spawned.Add(guard.gameObject);
             }
+            if (skipped > 0)
+                Debug.Log($"[EnemySpawner] {name} (floor {floorLevel}): {skipped} enemy spot(s) left empty near a stair arrival.");
+        }
+
+        private static List<Vector3> ArrivalPoints()
+        {
+            var arrivals = new List<Vector3>();
+            foreach (Player.CheckpointTrigger checkpoint in FindObjectsByType<Player.CheckpointTrigger>(FindObjectsInactive.Include))
+                arrivals.Add(checkpoint.transform.position);
+            return arrivals;
+        }
+
+        private bool NearArrival(Vector3 position, List<Vector3> arrivals)
+        {
+            foreach (Vector3 arrival in arrivals)
+            {
+                // Same floor only: a stair arrival directly above or below does not count.
+                if (Mathf.Abs(arrival.y - position.y) > floorHeight * 0.5f)
+                    continue;
+                Vector2 flat = new Vector2(arrival.x - position.x, arrival.z - position.z);
+                if (flat.sqrMagnitude < arrivalClearance * arrivalClearance)
+                    return true;
+            }
+            return false;
         }
 
         private void Update()

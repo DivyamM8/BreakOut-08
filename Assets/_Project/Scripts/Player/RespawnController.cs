@@ -23,6 +23,8 @@ namespace BreakOut08.Player
         [SerializeField, Min(0.05f)] private float fadeInSeconds = 1f;
         [SerializeField, Min(0f)] private float holdSeconds = 1.8f;
         [SerializeField, Min(0.05f)] private float fadeOutSeconds = 1f;
+        [Tooltip("Seconds without damage after coming back, so the player can get into cover.")]
+        [SerializeField, Min(0f)] private float protectionSeconds = 3f;
 
         private Vector3 checkpointPosition;
         private Quaternion checkpointRotation;
@@ -117,6 +119,8 @@ namespace BreakOut08.Player
             if (body != null)
                 body.enabled = true;
             health.Restore();
+            // The protection starts when the screen clears, not while it is still dark.
+            health.Protect(fadeOutSeconds + protectionSeconds);
             SetPlayerEnabled(true);
             AudioConfig config = SoundSystem.Instance != null ? SoundSystem.Instance.Config : null;
             if (config != null && config.RespawnSting != null)

@@ -157,8 +157,8 @@ namespace BreakOut08.Enemies
             }
             float now = Time.time;
 
-            // A downed or respawning player is forgotten: the guards go back to patrolling.
-            bool playerAlive = player != null && (playerHealth == null || !playerHealth.IsDead);
+            // A downed or respawning player (or one in the escaping helicopter) is forgotten: the guards go back to patrolling.
+            bool playerAlive = player != null && (playerHealth == null || playerHealth.IsTarget);
             if (!playerAlive && state != State.Patrol)
                 EnterPatrol();
 
